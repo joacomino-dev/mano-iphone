@@ -288,7 +288,7 @@ textos con hablantes nativos, 1.0.1 para lo que salga.
 - **R-86 · Anuncios constantes, Filtros más claros, Vista ampliada y sello explicado (usuario, 2026-11-25) — Hecho en código · CL.**
   CW-CL-102: carta cada 15–20 fotos (de Google o de CocoWash), siempre en revisión y espacio liberado; «Adiós anuncios»
   bajo la carta y como nombre de la pestaña de compra; Filtros con barra segmentada, filtros rápidos en dos columnas y
-  «Afinar» desplegable; encabezado correcto a 320 pt; tip del sello con «Comprendo». Pendiente: QA en iPhone y versión 1.2.
+  «Afinar» desplegable; encabezado correcto a 320 pt; tip del sello con «Comprendo». 1.2 (53) enviada a revisión el 2026-11-25.
 - **R-85 · Capturas de la App Store que explican la app (usuario, 2026-11-24) — Hecho · CL.**
   CW-CL-101: 5 pantallas (conservar, eliminar, favorita, revisión, espacio liberado) con carrete realista y la carta
   sostenida fuera del teléfono, en 7 idiomas; 1.1.1 (52) aprobada y a la venta el 2026-11-25. Pendiente: vídeo (App Preview) y, si se quiere,
