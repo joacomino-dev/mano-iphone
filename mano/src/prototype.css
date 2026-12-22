@@ -1509,8 +1509,7 @@ button.inspect-set{left:0;right:0;margin-inline:auto;width:fit-content;transform
   .is-session .filter-switch .filter-switch-edit{padding:0 11px 0 4px}
 }
 
-/* Filtros (user, 2026-12-22). Type here is two voices only: Plex for everything one reads or
-   sets, 13 and 15 px in 500/600; Fredoka only for the name on each card. */
+/* Filtros (user, 2026-12-22). Type here is one voice, Plex: 12 to 15 px in 500/600. */
 .sheet-tabs button{min-height:44px;padding:4px 6px;font-size:var(--cw-text-sm);line-height:1.2}
 .sheet-tabs{border-radius:14px;margin-bottom:0}
 .sheet-tabs button{border-radius:10px}
@@ -1551,43 +1550,36 @@ button.inspect-set{left:0;right:0;margin-inline:auto;width:fit-content;transform
 .calendar-jump{display:flex;gap:var(--cw-space-1)}
 .calendar-jump select{min-height:40px;padding:0 var(--cw-space-2);border:0;border-radius:10px;background:var(--cw-paper-light);box-shadow:inset 0 0 0 1px var(--cw-line);color:var(--cw-ink);font:600 1rem/1 var(--cw-font);text-transform:capitalize}
 .calendar-quick{display:grid;grid-template-columns:1fr 1fr;gap:var(--cw-space-2);margin:var(--cw-space-2) 0 var(--cw-space-3)}
-/* The quick filters: the pile's own paper card, small. Same paper, corner and photo; each kind
-   has its paper colour and the text sits on that same paper. Nothing else. */
-.notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;padding:4px}
-.note{--paper:#FFFDF8;position:relative;display:flex;flex-direction:column;gap:9px;min-width:0;padding:7px 7px 11px;border:0;border-radius:4px;background:var(--paper);box-shadow:var(--cw-shadow-card);color:var(--cw-ink);text-align:start;transition:box-shadow var(--cw-base) var(--cw-ease)}
-.note[data-set=similar]{--paper:#E4E0F1}.note[data-set=lowQuality]{--paper:#EFDCCB}.note[data-set=text]{--paper:#E0E5E4}
-.note[data-set=heavy]{--paper:#D6E8D9}.note[data-set=screenshots]{--paper:#D6E5F1}.note[data-set=later]{--paper:#F8E5BE}.note[data-set=favorites]{--paper:#F9D9DC}
-.note-window{position:relative;display:block;aspect-ratio:8/5}
-.note-photo{position:relative;display:block;width:100%;height:100%;overflow:hidden;border-radius:1px;background:color-mix(in srgb,var(--cw-ink) 8%,var(--paper))}
-.note-window>.note-photo,.note-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* The quick filters (user, 2026-12-22): the same white box as the thin bar, with the same type.
+   Colour only tells the kinds apart, in two places: the frame of the photo and behind the name. */
+.notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.note{--kind:#CFE5E0;position:relative;display:flex;flex-direction:column;gap:9px;min-width:0;padding:8px 8px 11px;border:0;border-radius:14px;background:var(--cw-row);box-shadow:inset 0 0 0 1px var(--cw-line);color:var(--cw-ink);text-align:start;transition:box-shadow var(--cw-base) var(--cw-ease)}
+.note[data-set=similar]{--kind:#D3CBEE}.note[data-set=heavy]{--kind:#BFE1C8}.note[data-set=lowQuality]{--kind:#EFCFB4}.note[data-set=text]{--kind:#CDD6D6}
+.note[data-set=screenshots]{--kind:#BFD9EF}.note[data-set=later]{--kind:#F6D995}.note[data-set=favorites]{--kind:#F7C5CB}
+.note-window{display:block;padding:4px;border-radius:8px;background:var(--kind)}
+.note-photo{position:relative;display:block;aspect-ratio:4/3;overflow:hidden;border-radius:4px;background:rgba(255,255,255,.45)}
+.note-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 /* Papers and chats: recognisable, not readable. */
 .note-photo.is-shy img{filter:blur(3px);scale:1.08}
 .note-mini .is-shy img{filter:blur(2px)}
-/* Nothing in it: only its name, flat, after the others. */
-.note.is-empty{align-self:start;padding-top:10px;background:color-mix(in srgb,var(--paper) 45%,var(--cw-sheet-native));box-shadow:inset 0 0 0 1px var(--cw-line)}
-.note.is-empty[aria-pressed=true]{box-shadow:0 0 0 3px var(--cw-turquoise)}
-.is-empty .note-window,.note.is-empty::before,.note.is-empty::after{display:none!important}
-.is-empty .note-label{flex-direction:row;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 8px}
-/* Duplicates lie as a small pile, as they do on the main screen. */
-.note[data-set=similar]{isolation:isolate}
-.note[data-set=similar]::before,.note[data-set=similar]::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:4px;background:inherit}
-.note[data-set=similar]::before{z-index:-2;rotate:2.6deg;background:#CFC9E4;box-shadow:var(--cw-shadow-card)}
-.note-label{display:flex;flex-direction:column;gap:3px;min-width:0;padding:0 3px}
-.note-label strong{font:600 1rem/1.15 var(--cw-font-brand);overflow-wrap:anywhere}
-.note-facts{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1px 10px;font:500 var(--cw-text-sm)/1.25 var(--cw-font);font-variant-numeric:tabular-nums;color:var(--cw-ink-soft)}
-.note-check{position:absolute;top:-7px;inset-inline-end:-7px;display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:var(--cw-turquoise);color:#fff;box-shadow:0 0 0 2px var(--cw-sheet-native)}
-.note[aria-pressed=true],.note[data-set=similar][aria-pressed=true]::after{box-shadow:0 0 0 3px var(--cw-turquoise)}
-/* «Un poco de todo»: a green tray with cards lying at random. */
-.note[data-set=all]{grid-column:1/-1;gap:9px;padding:13px 14px 12px;border-radius:16px;background:var(--cw-turquoise);box-shadow:none;color:#fff}
-.note[data-set=all][aria-pressed=true]{box-shadow:0 0 0 2px var(--cw-sheet-native),0 0 0 5px var(--cw-turquoise)}
-.note-shuffle{display:flex;justify-content:center;align-items:center;min-height:72px;padding:0 6px}
-.note-mini{flex:0 0 21%;margin:0 -.6%;padding:4px 4px 10px;border-radius:3px;background:#FFFDF8;box-shadow:0 1px 2px rgba(8,32,33,.25),0 5px 10px rgba(8,32,33,.22)}
-.note-mini .note-photo{height:auto;aspect-ratio:1}
-.note-mini:nth-child(1){rotate:-8deg;translate:0 4px}.note-mini:nth-child(2){rotate:4deg;translate:0 -3px;z-index:1}.note-mini:nth-child(3){rotate:-3deg;translate:0 5px}.note-mini:nth-child(4){rotate:7deg;translate:0 -2px;z-index:1}.note-mini:nth-child(5){rotate:-5deg;translate:0 3px}
-.note[data-set=all] .note-label{flex-direction:row;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 14px}
-.note[data-set=all] .note-facts{gap:14px;color:rgba(255,255,255,.94)}
+.note-label{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
+.note-label strong{padding:4px 8px;border-radius:7px;background:var(--kind);font:600 .875rem/1.15 var(--cw-font);overflow-wrap:anywhere}
+.note-facts{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1px 8px;box-sizing:border-box;width:100%;padding:0 3px;font:500 var(--cw-text-xs)/1.3 var(--cw-font);font-variant-numeric:tabular-nums;color:var(--cw-ink-soft)}
+.note-check{position:absolute;top:-6px;inset-inline-end:-5px;display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:var(--cw-turquoise);color:#fff;box-shadow:0 0 0 2px var(--cw-sheet-native)}
+.note[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--cw-turquoise)}
+/* Nothing in it: only its name, after the others. */
+.note.is-empty{align-self:start;padding-block:8px}
+.is-empty .note-window{display:none}
+/* «Un poco de todo»: the green frame holds a few loose cards, as they come. */
+.note[data-set=all]{grid-column:1/-1}
+.note-shuffle{display:flex;justify-content:center;align-items:center;min-height:72px;padding:12px 8px;border-radius:8px;background:var(--cw-turquoise)}
+.note-mini{flex:0 0 21%;margin:0 -.6%;padding:4px 4px 10px;border-radius:3px;background:#fff;box-shadow:0 1px 2px rgba(8,32,33,.25),0 4px 8px rgba(8,32,33,.2)}
+.note-mini .note-photo{border-radius:1px;background:rgba(18,45,46,.1)}
+.note-mini:nth-child(1){rotate:-7deg;translate:0 3px}.note-mini:nth-child(2){rotate:4deg;translate:0 -3px;z-index:1}.note-mini:nth-child(3){rotate:-3deg;translate:0 4px}.note-mini:nth-child(4){rotate:6deg;translate:0 -2px;z-index:1}.note-mini:nth-child(5){rotate:-5deg;translate:0 3px}
+:is(.note[data-set=all],.is-empty) .note-label{flex-direction:row;align-items:center;justify-content:space-between;gap:8px}
+:is(.note[data-set=all],.is-empty) .note-facts{flex:1;justify-content:flex-end;gap:1px 14px}
 /* A last card that would sit alone lies across. */
-.note:last-child:nth-child(even):not(.is-empty){grid-column:1/-1;display:grid;grid-template-columns:calc(50% - 13px) minmax(0,1fr);align-items:center;gap:12px;padding-bottom:7px}
+.note:last-child:nth-child(even):not(.is-empty){grid-column:1/-1;display:grid;grid-template-columns:calc(50% - 13px) minmax(0,1fr);align-items:center;gap:10px;padding-bottom:8px}
 /* Below: what the chosen card holds, and the way in with how many. */
 .filter-apply{margin:0 -4px;padding:var(--cw-space-3) 4px var(--cw-space-2);box-shadow:0 -10px 14px -8px rgba(255,255,255,.95)}
 .native-sheet .filter-apply{margin-inline:calc(-1*var(--cw-space-5));padding-inline:var(--cw-space-5);padding-bottom:var(--cw-space-5);box-shadow:0 -10px 14px -8px rgba(250,246,238,.95)}
@@ -1597,5 +1589,5 @@ button.inspect-set{left:0;right:0;margin-inline:auto;width:fit-content;transform
 .filter-actions .sheet-action{flex:1 1 0;width:auto;padding:0 var(--cw-space-3);gap:10px}
 .filter-reset{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 14px 0 12px;border:0;background:color-mix(in srgb,var(--cw-ink) 8%,transparent);color:var(--cw-ink)}
 .filter-actions .filter-reset{font-size:.875rem}
-@container (max-width:320px){.tune-cell{padding-inline:7px 3px;column-gap:0}.tune-name{font-size:.6875rem}.tune-now{font-size:var(--cw-text-sm);letter-spacing:-.01em}.notes{gap:12px 10px}
+@container (max-width:320px){.tune-cell{padding-inline:7px 3px;column-gap:0}.tune-name{font-size:.6875rem}.tune-now{font-size:var(--cw-text-sm);letter-spacing:-.01em}.notes{gap:8px}
  .filter-reset{padding:0;width:var(--cw-control);flex:none;gap:0}.filter-actions .filter-reset{font-size:0}}
