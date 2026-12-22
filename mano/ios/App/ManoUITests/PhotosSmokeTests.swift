@@ -92,7 +92,7 @@ final class PhotosSmokeTests: XCTestCase {
             XCTAssertTrue(order.waitForExistence(timeout:15),"Filters must offer the order row")
             // On the iPhone the «Order» row sits under the pinned «Apply filters» footer (run
             // 45476472393: the tap landed on the footer and closed the sheet). Scroll it into view first.
-            let apply=app.buttons[try label("Aplicar filtros")].firstMatch
+            let apply=app.buttons.matching(NSPredicate(format:"label CONTAINS %@",try label("Aplicar filtros"))).firstMatch
             for _ in 0..<4 where order.exists && apply.exists && order.frame.maxY > apply.frame.minY - 24 {
                 app.coordinate(withNormalizedOffset:CGVector(dx:0.5,dy:0.62)).press(forDuration:0.05,thenDragTo:app.coordinate(withNormalizedOffset:CGVector(dx:0.5,dy:0.32)))
                 Thread.sleep(forTimeInterval:0.8)
@@ -992,7 +992,7 @@ final class PhotosSmokeTests: XCTestCase {
 
     @MainActor private func nativeMediaFilter(_ app:XCUIApplication,_ media:String) throws {
         let query=app.descendants(matching:.any).matching(NSPredicate(format:"label == %@",media))
-        let apply=app.buttons["Aplicar filtros"].firstMatch
+        let apply=app.buttons.matching(NSPredicate(format:"label CONTAINS %@","Aplicar filtros")).firstMatch
         func selected(_ element:XCUIElement)->String { element.value.map{String(describing:$0)} ?? "" }
         func choices()->[XCUIElement] {
             query.allElementsBoundByIndex.filter { ["0","1"].contains(selected($0)) && $0.frame.height>0 && $0.frame.height<=64 }

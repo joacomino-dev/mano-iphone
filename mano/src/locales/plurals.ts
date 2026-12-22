@@ -4,15 +4,17 @@
  * Japanese other only.
  * `{n}` is the number; `{amount}` is filled by the screen (i18n.ts parts). */
 type Forms = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
-export type PluralKey = 'photos' | 'videos' | 'files' | 'pileTail' | 'laterWaiting' | 'pendingFree' | 'pendingFreeAtLeast' | 'similarGroups' | 'sentToDeleted' | 'selected' | 'createAndAdd' | 'freedFiles' | 'groups';
+export type PluralKey = 'photos' | 'videos' | 'files' | 'laterWaiting' | 'pendingFree' | 'pendingFreeAtLeast' | 'similarGroups' | 'sentToDeleted' | 'selected' | 'createAndAdd' | 'freedFiles' | 'groups' | 'seePhotos' | 'seeVideos' | 'seeFiles';
 type Table = Record<PluralKey, Forms>;
 
 const es: Table = {
   groups: { one: '{n} grupo', other: '{n} grupos' },
+  seePhotos: { one: 'Ver {n} foto', other: 'Ver {n} fotos' },
+  seeVideos: { one: 'Ver {n} vídeo', other: 'Ver {n} vídeos' },
+  seeFiles: { one: 'Ver {n} archivo', other: 'Ver {n} archivos' },
   photos: { one: '{n} foto', other: '{n} fotos' },
   videos: { one: '{n} vídeo', other: '{n} vídeos' },
   files: { one: '{n} archivo', other: '{n} archivos' },
-  pileTail: { one: 'archivo en la pila con estos filtros', other: 'archivos en la pila con estos filtros' },
   laterWaiting: { one: '{n} para más tarde: te espera al final de la pila.', other: '{n} para más tarde: te esperan al final de la pila.' },
   pendingFree: { one: 'Si eliminas lo marcado liberas {amount}. Si no, se guarda para la próxima ronda.', other: 'Si eliminas las {n} marcadas liberas {amount}. Si no, se guardan para la próxima ronda.' },
   pendingFreeAtLeast: { one: 'Si eliminas lo marcado liberas al menos {amount}. Si no, se guarda para la próxima ronda.', other: 'Si eliminas las {n} marcadas liberas al menos {amount}. Si no, se guardan para la próxima ronda.' },
@@ -24,10 +26,12 @@ const es: Table = {
 };
 const en: Table = {
   groups: { one: '{n} group', other: '{n} groups' },
+  seePhotos: { one: 'See {n} photo', other: 'See {n} photos' },
+  seeVideos: { one: 'See {n} video', other: 'See {n} videos' },
+  seeFiles: { one: 'See {n} file', other: 'See {n} files' },
   photos: { one: '{n} photo', other: '{n} photos' },
   videos: { one: '{n} video', other: '{n} videos' },
   files: { one: '{n} file', other: '{n} files' },
-  pileTail: { one: 'file in the pile with these filters', other: 'files in the pile with these filters' },
   laterWaiting: { one: '{n} for later: it’s waiting at the end of the pile.', other: '{n} for later: they’re waiting at the end of the pile.' },
   pendingFree: { one: 'Delete what you marked and you free up {amount}. If not, it stays for your next round.', other: 'Delete the {n} you marked and you free up {amount}. If not, they stay for your next round.' },
   pendingFreeAtLeast: { one: 'Delete what you marked and you free up at least {amount}. If not, it stays for your next round.', other: 'Delete the {n} you marked and you free up at least {amount}. If not, they stay for your next round.' },
@@ -39,10 +43,12 @@ const en: Table = {
 };
 const fr: Table = {
   groups: { one: '{n} groupe', other: '{n} groupes' },
+  seePhotos: { one: 'Voir {n} photo', other: 'Voir {n} photos' },
+  seeVideos: { one: 'Voir {n} vidéo', other: 'Voir {n} vidéos' },
+  seeFiles: { one: 'Voir {n} fichier', other: 'Voir {n} fichiers' },
   photos: { one: '{n} photo', other: '{n} photos' },
   videos: { one: '{n} vidéo', other: '{n} vidéos' },
   files: { one: '{n} fichier', other: '{n} fichiers' },
-  pileTail: { one: 'fichier dans la pile avec ces filtres', other: 'fichiers dans la pile avec ces filtres' },
   laterWaiting: { one: '{n} pour plus tard : il t’attend en fin de pile.', other: '{n} pour plus tard : ils t’attendent en fin de pile.' },
   pendingFree: { one: 'Si tu supprimes ce que tu as marqué, tu libères {amount}. Sinon, ça reste pour la prochaine fois.', other: 'Si tu supprimes les {n} éléments marqués, tu libères {amount}. Sinon, ils restent pour la prochaine fois.' },
   pendingFreeAtLeast: { one: 'Si tu supprimes ce que tu as marqué, tu libères au moins {amount}. Sinon, ça reste pour la prochaine fois.', other: 'Si tu supprimes les {n} éléments marqués, tu libères au moins {amount}. Sinon, ils restent pour la prochaine fois.' },
@@ -54,10 +60,12 @@ const fr: Table = {
 };
 const ar: Table = {
   groups: { zero: 'لا مجموعات', one: 'مجموعة واحدة', two: 'مجموعتان', few: '{n} مجموعات', many: '{n} مجموعة', other: '{n} مجموعة' },
+  seePhotos: { other: 'عرض الصور ({n})' },
+  seeVideos: { other: 'عرض الفيديوهات ({n})' },
+  seeFiles: { other: 'عرض الملفات ({n})' },
   photos: { zero: 'لا صور', one: 'صورة واحدة', two: 'صورتان', few: '{n} صور', many: '{n} صورة', other: '{n} صورة' },
   videos: { zero: 'لا فيديوهات', one: 'فيديو واحد', two: 'فيديوان', few: '{n} فيديوهات', many: '{n} فيديو', other: '{n} فيديو' },
   files: { zero: 'لا ملفات', one: 'ملف واحد', two: 'ملفان', few: '{n} ملفات', many: '{n} ملفًا', other: '{n} ملف' },
-  pileTail: { zero: 'ملفات في الكومة بهذه الفلاتر', one: 'ملف في الكومة بهذه الفلاتر', two: 'ملفان في الكومة بهذه الفلاتر', few: 'ملفات في الكومة بهذه الفلاتر', many: 'ملفًا في الكومة بهذه الفلاتر', other: 'ملف في الكومة بهذه الفلاتر' },
   laterWaiting: { one: 'عنصر واحد لوقت لاحق: ينتظرك في آخر الكومة.', two: 'عنصران لوقت لاحق: ينتظرانك في آخر الكومة.', few: '{n} عناصر لوقت لاحق: تنتظرك في آخر الكومة.', many: '{n} عنصرًا لوقت لاحق: تنتظرك في آخر الكومة.', other: '{n} عنصر لوقت لاحق: تنتظرك في آخر الكومة.' },
   pendingFree: { one: 'إذا حذفت ما حدّدته فستوفّر {amount}. وإلا فسيبقى للجولة القادمة.', other: 'إذا حذفت العناصر المحدّدة ({n}) فستوفّر {amount}. وإلا فستبقى للجولة القادمة.' },
   pendingFreeAtLeast: { one: 'إذا حذفت ما حدّدته فستوفّر {amount} على الأقل. وإلا فسيبقى للجولة القادمة.', other: 'إذا حذفت العناصر المحدّدة ({n}) فستوفّر {amount} على الأقل. وإلا فستبقى للجولة القادمة.' },
@@ -69,10 +77,12 @@ const ar: Table = {
 };
 const ja: Table = {
   groups: { other: '{n}グループ' },
+  seePhotos: { other: '{n}枚の写真を見る' },
+  seeVideos: { other: '{n}本の動画を見る' },
+  seeFiles: { other: '{n}件を見る' },
   photos: { other: '{n}枚の写真' },
   videos: { other: '{n}本のビデオ' },
   files: { other: '{n}件' },
-  pileTail: { other: '件がこの条件で山に残っています' },
   laterWaiting: { other: '「あとで」が{n}件：山の最後で待っています。' },
   pendingFree: { other: '印をつけた{n}件を削除すると{amount}空きます。削除しなければ次回に残ります。' },
   pendingFreeAtLeast: { other: '印をつけた{n}件を削除すると少なくとも{amount}空きます。削除しなければ次回に残ります。' },
@@ -84,10 +94,12 @@ const ja: Table = {
 };
 const de: Table = {
   groups: { one: '{n} Gruppe', other: '{n} Gruppen' },
+  seePhotos: { one: '{n} Foto ansehen', other: '{n} Fotos ansehen' },
+  seeVideos: { one: '{n} Video ansehen', other: '{n} Videos ansehen' },
+  seeFiles: { one: '{n} Datei ansehen', other: '{n} Dateien ansehen' },
   photos: { one: '{n} Foto', other: '{n} Fotos' },
   videos: { one: '{n} Video', other: '{n} Videos' },
   files: { one: '{n} Datei', other: '{n} Dateien' },
-  pileTail: { one: 'Datei im Stapel mit diesen Filtern', other: 'Dateien im Stapel mit diesen Filtern' },
   laterWaiting: { one: '{n} für später: wartet am Ende des Stapels.', other: '{n} für später: warten am Ende des Stapels.' },
   pendingFree: { one: 'Löschst du das Markierte, gibst du {amount} frei. Sonst bleibt es für die nächste Runde.', other: 'Löschst du die {n} markierten, gibst du {amount} frei. Sonst bleiben sie für die nächste Runde.' },
   pendingFreeAtLeast: { one: 'Löschst du das Markierte, gibst du mindestens {amount} frei. Sonst bleibt es für die nächste Runde.', other: 'Löschst du die {n} markierten, gibst du mindestens {amount} frei. Sonst bleiben sie für die nächste Runde.' },
@@ -99,10 +111,12 @@ const de: Table = {
 };
 const it: Table = {
   groups: { one: '{n} gruppo', other: '{n} gruppi' },
+  seePhotos: { other: 'Vedi {n} foto' },
+  seeVideos: { other: 'Vedi {n} video' },
+  seeFiles: { other: 'Vedi {n} file' },
   photos: { one: '{n} foto', other: '{n} foto' },
   videos: { one: '{n} video', other: '{n} video' },
   files: { one: '{n} file', other: '{n} file' },
-  pileTail: { one: 'file nella pila con questi filtri', other: 'file nella pila con questi filtri' },
   laterWaiting: { one: '{n} per dopo: ti aspetta in fondo alla pila.', other: '{n} per dopo: ti aspettano in fondo alla pila.' },
   pendingFree: { one: 'Se elimini ciò che hai segnato liberi {amount}. Altrimenti resta per il prossimo giro.', other: 'Se elimini le {n} segnate liberi {amount}. Altrimenti restano per il prossimo giro.' },
   pendingFreeAtLeast: { one: 'Se elimini ciò che hai segnato liberi almeno {amount}. Altrimenti resta per il prossimo giro.', other: 'Se elimini le {n} segnate liberi almeno {amount}. Altrimenti restano per il prossimo giro.' },

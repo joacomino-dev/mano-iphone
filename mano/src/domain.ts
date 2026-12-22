@@ -29,7 +29,7 @@ export type RecordState = { marks: Record<string, Mark>; pending: string[]; favo
 export type Order = 'oldest' | 'newest' | 'largest' | 'smallest' | 'random';
 /** Quick sets, combinable with every other filter. «favorites» is the only
  * one that shows favourites: everywhere else they stay out of the pile. */
-export type Smart = 'all' | 'similar' | 'later' | 'screenshots' | 'lowQuality' | 'text' | 'favorites';
+export type Smart = 'all' | 'similar' | 'heavy' | 'later' | 'screenshots' | 'lowQuality' | 'text' | 'favorites';
 /** `off` (user, 2026-11-12): the Filtros switch is off — the whole library in time order,
  * the chosen filters kept for when it is switched back on. `startAt`: with filters off,
  * the time order starts at this capture date («Revisar en orden desde esta foto»). `startId`:
@@ -37,7 +37,7 @@ export type Smart = 'all' | 'similar' | 'later' | 'screenshots' | 'lowQuality' |
  * point (user, 2026-11-13); it stops leading once it gets a decision. */
 export type Filter = { seal: number | 'all' | 'none'; order: Order; media: 'all' | MediaKind; includeWaiting: boolean; dateRange?: 'all' | '1h' | '24h' | '7d' | '30d' | '1y' | 'custom'; from?: string; to?: string; geek?: boolean; smart?: Smart; v?: 2; off?: boolean; startId?: string; startAt?: number };
 export const ORDERS: Order[] = ['oldest', 'newest', 'largest', 'smallest', 'random'];
-export const SMARTS: Smart[] = ['all', 'similar', 'later', 'screenshots', 'lowQuality', 'text', 'favorites'];
+export const SMARTS: Smart[] = ['all', 'similar', 'heavy', 'later', 'screenshots', 'lowQuality', 'text', 'favorites'];
 export const LEVELS = ['Blanco', 'Rojo', 'Verde', 'Negro', 'Azul'];
 export const DAYS = [7, 14, 30, 60, Infinity];
 const MAX_SEAL = DAYS.length;
@@ -142,11 +142,14 @@ export function restore(state: RecordState, id: string): RecordState {
   return { ...state, pending: state.pending.filter(x => x !== id), history: state.history.map(d => ({ ...d, ids: d.ids.filter(x => x !== id) })).filter(d => d.ids.length > 0) };
 }
 function hash(id: string, seed: number) { let n = seed | 0; for (const c of id) n = Math.imul(n ^ c.charCodeAt(0), 16777619); return n >>> 0; }
+/** «Vídeos pesados»: from this size on (measured, on this phone), heaviest first. */
+export const HEAVY_VIDEO = 50_000_000;
 /** Quick clean-up set membership (screenshots/recordings, low quality, text,
  * postponed). Vision signals arrive progressively; unanalysed items stay out. */
 export function smartMatch(asset: Asset, filter: Filter, later: ReadonlySet<string>, favorites: ReadonlySet<string> = new Set(), groups?: ReadonlySet<string>) {
   switch (filter.smart ?? 'all') {
     case 'similar': return stackable(asset) && !!groups?.has(asset.group!);
+    case 'heavy': return asset.kind === 'video' && (asset.bytes ?? 0) >= HEAVY_VIDEO;
     case 'later': return later.has(asset.id);
     case 'screenshots': return !!asset.screenshot;
     case 'lowQuality': return !!asset.low;
@@ -195,28 +198,27 @@ function pileTest(state: RecordState, filter: Filter, now: number, assets: reado
  * own and those made here) within the media and date filters — the number the
  * person sees in Photos. Unlike the pile, it ignores seals and the wait after
  * «Conservar»: a favourite never stops being one. */
-function favoriteTest(state: RecordState, filter: Filter, now: number) {
-  const favorites = new Set(state.favorites), removed = new Set(state.removed);
-  return (a: Asset) => favorites.has(a.id) && !removed.has(a.id) && (filter.media === 'all' || filter.media === a.kind) && matchesDate(a.date, filter, now);
-}
 export function favoritesTotal(assets: Asset[], state: RecordState, filter: Filter, now = Date.now()) {
-  const test = favoriteTest(state, filter, now); let n = 0;
-  for (const a of assets) if (test(a)) n++;
+  const favorites = new Set(state.favorites), removed = new Set(state.removed);
+  let n = 0;
+  for (const a of assets) if (favorites.has(a.id) && !removed.has(a.id) && (filter.media === 'all' || filter.media === a.kind) && matchesDate(a.date, filter, now)) n++;
   return n;
 }
 /** What a post-it in Filtros says about its set: how many files, what they weigh
  * (`unknown` of them not measured, so the weight is «al menos»), how many groups of
  * similar photos, and a few whose picture stands for the set: the newest, or with `seed` some at random. */
-export type SetSummary = { count: number; bytes: number; unknown: number; groups: number; videos: number; covers: Asset[] };
+/** `freeable`: at most what deleting frees when one photo of each group stays (duplicates only). */
+export type SetSummary = { count: number; bytes: number; freeable: number; unknown: number; groups: number; videos: number; covers: Asset[] };
 export function setSummary(assets: Asset[], state: RecordState, filter: Filter, now = Date.now(), keep = 4, seed?: number): SetSummary {
   const rank = (a: Asset) => seed === undefined ? a.date : hash(a.id, seed); let last = -Infinity; const ranks: number[] = [];
-  const test = filter.smart === 'favorites' ? favoriteTest(state, filter, now) : pileTest(state, filter, now, assets);
-  const groups = new Set<string>(), covers: Asset[] = []; let count = 0, bytes = 0, unknown = 0, videos = 0;
+  const test = pileTest(state, filter, now, assets);
+  // Lightest photo of each group: keeping that one frees the most.
+  const groups = new Map<string, number>(), covers: Asset[] = []; let count = 0, bytes = 0, unknown = 0, videos = 0;
   for (const a of assets) {
     if (!test(a)) continue;
     count++; if (a.bytes) bytes += a.bytes; else unknown++;
     if (a.kind === 'video') videos++;
-    if (stackable(a)) groups.add(a.group!);
+    if (stackable(a)) groups.set(a.group!, Math.min(groups.get(a.group!) ?? Infinity, a.bytes ?? 0));
     const r = rank(a);
     if (covers.length < keep || r > last) {
       const found = ranks.findIndex(c => r > c), at = found < 0 ? covers.length : found;
@@ -225,7 +227,8 @@ export function setSummary(assets: Asset[], state: RecordState, filter: Filter, 
       last = ranks[ranks.length - 1];
     }
   }
-  return { count, bytes, unknown, groups: groups.size, videos, covers };
+  let kept = 0; for (const lightest of groups.values()) kept += lightest;
+  return { count, bytes, freeable: Math.max(0, bytes - kept), unknown, groups: groups.size, videos, covers };
 }
 /** The filters differ from the defaults (Modo Geek and «desde esta foto» are not filters).
  * Compared by meaning: a saved filter carries extra keys, so its text always differed. */
@@ -298,6 +301,7 @@ export function eligibleFrom(ordered: Asset[], state: RecordState, filter: Filte
   let head = levels.flatMap(bucket => bucket ?? []);
   // Stable: within the same text score, the seal-then-sequence order stands.
   if (filter.smart === 'text') head = head.sort((a, b) => (b.text ?? 0) - (a.text ?? 0));
+  if (filter.smart === 'heavy') head = head.sort((a, b) => (b.bytes ?? 0) - (a.bytes ?? 0));
   const result = waiting.length ? [...head, ...waiting.sort((a, b) => rank.get(a.id)! - rank.get(b.id)!)] : head;
   // «Revisar en orden desde aquí»: that photo first, sealed or not (never a deleted one).
   const lead = filter.startId && !state.removed.includes(filter.startId) ? ordered.find(a => a.id === filter.startId) : undefined;

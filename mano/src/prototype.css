@@ -1084,7 +1084,7 @@ input:not([type=checkbox]):not([type=range]),textarea{-webkit-user-select:text;u
 
 /* 0.9.9.1 (40): sheets close with a swipe down from the top (sheetDrag.ts). The
    grabber says so; the header and the tabs take the drag instead of scrolling. */
-.sheet-grabber{position:absolute;top:6px;left:50%;z-index:2;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:color-mix(in srgb,var(--cw-ink) 22%,transparent)}
+.sheet-grabber{position:absolute;top:6px;left:50%;z-index:5;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:color-mix(in srgb,var(--cw-ink) 22%,transparent)}
 .sheet-grabber::after{content:'';position:absolute;inset:-6px -40px -10px}
 .native-sheet>header,.sheet-grabber,.native-sheet .sheet-nav{touch-action:none}
 
@@ -1511,11 +1511,22 @@ button.inspect-set{left:0;right:0;margin-inline:auto;width:fit-content;transform
 
 /* Filtros (user, 2026-12-22). Type here is two voices only: Plex for everything one reads or
    sets, 13 and 15 px in 500/600; Fredoka only for the name on each card. */
-.sheet-tabs button{min-height:40px;padding:4px 6px;font-size:var(--cw-text-sm);line-height:1.2}
+.sheet-tabs button{min-height:44px;padding:4px 6px;font-size:var(--cw-text-sm);line-height:1.2}
 .sheet-tabs{border-radius:14px;margin-bottom:0}
 .sheet-tabs button{border-radius:10px}
 @media (max-width:340px){.sheet-tabs button{padding-inline:2px;font-size:var(--cw-text-xs)}}
-.mano-sheet-body>div:not([hidden])>.settings-panel{margin-top:var(--cw-space-4)}
+.mano-sheet-body>div:not([hidden])>.settings-panel:not(.is-detail){margin-top:var(--cw-space-3)}
+.sheet-tabs~div:last-child:not([hidden])>:first-child:not(.settings-panel,.filters-panel){margin-top:var(--cw-space-3)}
+/* The tabs already say «Filtros»: they take the title's place beside the close button and stay
+   there while the rest scrolls. The title remains for VoiceOver. */
+.native-sheet:has(.sheet-tabs):not(:has(.is-detail)){--close:calc(var(--cw-touch) + 10px)}
+.native-sheet:has(.sheet-tabs):not(:has(.is-detail))>header{position:absolute;top:18px;inset-inline-end:var(--cw-space-5);z-index:4;padding:0}
+.native-sheet:has(.sheet-tabs):not(:has(.is-detail))>header :is(h2,p){position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.native-sheet .sheet-tabs{position:sticky;top:0;z-index:3;touch-action:none;margin:0;margin-inline-end:var(--close,0);padding:3px;background:color-mix(in srgb,var(--cw-ink) 7%,var(--cw-sheet-native));box-shadow:none}
+.native-sheet .sheet-tabs::before{content:"";position:absolute;z-index:-1;inset-block:-18px -8px;inset-inline:calc(-1*var(--cw-space-5)) calc(-1*var(--cw-space-5) - var(--close,0px));background:linear-gradient(var(--cw-sheet-native) calc(100% - 8px),transparent)}
+.native-sheet .sheet-tabs::after{content:"";position:absolute;z-index:-1;inset:0;border-radius:inherit;background:inherit}
+.native-sheet:has(.sheet-tabs):not(:has(.is-detail)) .mano-sheet-body{padding-top:18px;scroll-padding-top:70px}
+.native-sheet:has(.sheet-tabs):not(:has(.is-detail)) .sheet-tabs{top:0}
 .filters-panel{gap:var(--cw-space-4);padding-top:var(--cw-space-3)}
 /* The thin bar: four cells, name over value, one arrow each. */
 .tune-bar{border-radius:14px;background:var(--cw-row);box-shadow:inset 0 0 0 1px var(--cw-line)}
@@ -1545,10 +1556,18 @@ button.inspect-set{left:0;right:0;margin-inline:auto;width:fit-content;transform
 .notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;padding:4px}
 .note{--paper:#FFFDF8;position:relative;display:flex;flex-direction:column;gap:9px;min-width:0;padding:7px 7px 11px;border:0;border-radius:4px;background:var(--paper);box-shadow:var(--cw-shadow-card);color:var(--cw-ink);text-align:start;transition:box-shadow var(--cw-base) var(--cw-ease)}
 .note[data-set=similar]{--paper:#E4E0F1}.note[data-set=lowQuality]{--paper:#EFDCCB}.note[data-set=text]{--paper:#E0E5E4}
-.note[data-set=screenshots]{--paper:#D6E5F1}.note[data-set=later]{--paper:#F8E5BE}.note[data-set=favorites]{--paper:#F9D9DC}
-.note-window{position:relative;display:block;aspect-ratio:4/3}
+.note[data-set=heavy]{--paper:#D6E8D9}.note[data-set=screenshots]{--paper:#D6E5F1}.note[data-set=later]{--paper:#F8E5BE}.note[data-set=favorites]{--paper:#F9D9DC}
+.note-window{position:relative;display:block;aspect-ratio:8/5}
 .note-photo{position:relative;display:block;width:100%;height:100%;overflow:hidden;border-radius:1px;background:color-mix(in srgb,var(--cw-ink) 8%,var(--paper))}
 .note-window>.note-photo,.note-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* Papers and chats: recognisable, not readable. */
+.note-photo.is-shy img{filter:blur(3px);scale:1.08}
+.note-mini .is-shy img{filter:blur(2px)}
+/* Nothing in it: only its name, flat, after the others. */
+.note.is-empty{align-self:start;padding-top:10px;background:color-mix(in srgb,var(--paper) 45%,var(--cw-sheet-native));box-shadow:inset 0 0 0 1px var(--cw-line)}
+.note.is-empty[aria-pressed=true]{box-shadow:0 0 0 3px var(--cw-turquoise)}
+.is-empty .note-window,.note.is-empty::before,.note.is-empty::after{display:none!important}
+.is-empty .note-label{flex-direction:row;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 8px}
 /* Duplicates lie as a small pile, as they do on the main screen. */
 .note[data-set=similar]{isolation:isolate}
 .note[data-set=similar]::before,.note[data-set=similar]::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:4px;background:inherit}
@@ -1559,16 +1578,16 @@ button.inspect-set{left:0;right:0;margin-inline:auto;width:fit-content;transform
 .note-check{position:absolute;top:-7px;inset-inline-end:-7px;display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:var(--cw-turquoise);color:#fff;box-shadow:0 0 0 2px var(--cw-sheet-native)}
 .note[aria-pressed=true],.note[data-set=similar][aria-pressed=true]::after{box-shadow:0 0 0 3px var(--cw-turquoise)}
 /* «Un poco de todo»: a green tray with cards lying at random. */
-.note[data-set=all]{grid-column:1/-1;gap:12px;padding:16px 14px 13px;border-radius:16px;background:var(--cw-turquoise);box-shadow:none;color:#fff}
+.note[data-set=all]{grid-column:1/-1;gap:9px;padding:13px 14px 12px;border-radius:16px;background:var(--cw-turquoise);box-shadow:none;color:#fff}
 .note[data-set=all][aria-pressed=true]{box-shadow:0 0 0 2px var(--cw-sheet-native),0 0 0 5px var(--cw-turquoise)}
-.note-shuffle{display:flex;justify-content:center;align-items:center;min-height:84px;padding:0 6px}
-.note-mini{flex:0 0 24%;margin:0 -1.7%;padding:4px 4px 12px;border-radius:3px;background:#FFFDF8;box-shadow:0 1px 2px rgba(8,32,33,.25),0 5px 10px rgba(8,32,33,.22)}
+.note-shuffle{display:flex;justify-content:center;align-items:center;min-height:72px;padding:0 6px}
+.note-mini{flex:0 0 21%;margin:0 -.6%;padding:4px 4px 10px;border-radius:3px;background:#FFFDF8;box-shadow:0 1px 2px rgba(8,32,33,.25),0 5px 10px rgba(8,32,33,.22)}
 .note-mini .note-photo{height:auto;aspect-ratio:1}
 .note-mini:nth-child(1){rotate:-8deg;translate:0 4px}.note-mini:nth-child(2){rotate:4deg;translate:0 -3px;z-index:1}.note-mini:nth-child(3){rotate:-3deg;translate:0 5px}.note-mini:nth-child(4){rotate:7deg;translate:0 -2px;z-index:1}.note-mini:nth-child(5){rotate:-5deg;translate:0 3px}
 .note[data-set=all] .note-label{flex-direction:row;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 14px}
 .note[data-set=all] .note-facts{gap:14px;color:rgba(255,255,255,.94)}
-/* Android has one set less: the last card would sit alone, so it lies across. */
-.note:last-child:nth-child(even){grid-column:1/-1;display:grid;grid-template-columns:calc(50% - 13px) minmax(0,1fr);align-items:center;gap:12px;padding-bottom:7px}
+/* A last card that would sit alone lies across. */
+.note:last-child:nth-child(even):not(.is-empty){grid-column:1/-1;display:grid;grid-template-columns:calc(50% - 13px) minmax(0,1fr);align-items:center;gap:12px;padding-bottom:7px}
 /* Below: what the chosen card holds, and the way in with how many. */
 .filter-apply{margin:0 -4px;padding:var(--cw-space-3) 4px var(--cw-space-2);box-shadow:0 -10px 14px -8px rgba(255,255,255,.95)}
 .native-sheet .filter-apply{margin-inline:calc(-1*var(--cw-space-5));padding-inline:var(--cw-space-5);padding-bottom:var(--cw-space-5);box-shadow:0 -10px 14px -8px rgba(250,246,238,.95)}
@@ -1578,6 +1597,5 @@ button.inspect-set{left:0;right:0;margin-inline:auto;width:fit-content;transform
 .filter-actions .sheet-action{flex:1 1 0;width:auto;padding:0 var(--cw-space-3);gap:10px}
 .filter-reset{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 14px 0 12px;border:0;background:color-mix(in srgb,var(--cw-ink) 8%,transparent);color:var(--cw-ink)}
 .filter-actions .filter-reset{font-size:.875rem}
-.apply-count{display:inline-grid;place-items:center;min-width:28px;height:24px;padding:0 8px;border-radius:12px;background:rgba(255,255,255,.18);font-size:var(--cw-text-sm);font-variant-numeric:tabular-nums}
 @container (max-width:320px){.tune-cell{padding-inline:7px 3px;column-gap:0}.tune-name{font-size:.6875rem}.tune-now{font-size:var(--cw-text-sm);letter-spacing:-.01em}.notes{gap:12px 10px}
  .filter-reset{padding:0;width:var(--cw-control);flex:none;gap:0}.filter-actions .filter-reset{font-size:0}}

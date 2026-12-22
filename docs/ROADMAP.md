@@ -276,6 +276,7 @@ textos con hablantes nativos, 1.0.1 para lo que salga.
 
 - **R-87 · Filtros: barra delgada, mini tarjetas con fotos propias y duplicadas (usuario, 2026-12-22) — Hecho en código · CL.**
   CW-CL-104. Pendiente: QA en iPhone y Android con fototeca grande.
+- **R-90 · Seguir el tamaño de letra del sistema en la interfaz web (auditoría, 2026-12-22) — Pendiente · CL.**
 - **R-88 · Widget «Revisar fotos» con 1 hora / 1 día / 1 semana / 1 mes (usuario, 2026-12-22) — En curso · CL.**
   CW-CL-104: escrito para iOS y Android; el lado web probado en navegador. Pendiente: compilar en CI, firma del
   identificador nuevo `work.joaquin.mano.widget` en TestFlight y prueba en los dos teléfonos.

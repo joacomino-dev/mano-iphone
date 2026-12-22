@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowCounterClockwiseIcon, CaretDownIcon, CheckIcon } from '@phosphor-icons/react';
-import { filterChanged, initialFilter, pileCount, setSummary, LEVELS, type Asset, type Filter, type Order, type RecordState, type SetSummary, type Smart } from './domain';
-import { AnimatedNumber } from './Loader';
+import { favoritesTotal, filterChanged, initialFilter, setSummary, LEVELS, type Asset, type Filter, type Order, type RecordState, type SetSummary, type Smart } from './domain';
 import { haptic } from './haptics';
 import { LevelStar, levelStars, sealRest, Stamp, withStars } from './Stamp';
 import { formatNumber, locale, t, tn } from './i18n';
@@ -47,6 +46,7 @@ export type IndexProgress = { sized: number; total: number; analyzed: number; ph
 const SETS: { value: Smart; title: () => string; line: () => string }[] = [
  { value: 'all', title: () => t('Un poco de todo'), line: () => t('Todo lo que te falta por revisar.') },
  { value: 'similar', title: () => t('Duplicadas'), line: () => t('Iguales o casi iguales, para elegir cuál se queda.') },
+ { value: 'heavy', title: () => t('Vídeos pesados'), line: () => t('De más de 50 MB, primero los más grandes.') },
  { value: 'lowQuality', title: () => t('Borrosas'), line: () => t('Movidas, muy oscuras o quemadas.') },
  { value: 'text', title: () => t('Documentos'), line: () => t('Facturas, recibos, notas y chats.') },
  { value: 'screenshots', title: () => t('Capturas'), line: () => t('Capturas y grabaciones de pantalla.') },
@@ -94,13 +94,15 @@ function Picture({ candidates }: { candidates: Asset[] }) {
    .catch(() => { if (!controller.signal.aborted) setAt(n => n + 1); });
   return () => controller.abort();
  }, [asset?.id, asset?.modified, size]);
- return <span className="note-photo">{thumb && <img src={thumb} alt="" draggable={false} decoding="async" onError={() => setAt(n => n + 1)}/>}</span>;
+ // Papers and chats may be private: anyone near the screen sees a cover, so it stays blurred.
+ const shy = !!asset && ((asset.text ?? 0) > 0 || !!asset.screenshot);
+ return <span className={`note-photo${shy ? ' is-shy' : ''}`}>{thumb && <img src={thumb} alt="" draggable={false} decoding="async" onError={() => setAt(n => n + 1)}/>}</span>;
 }
 /** How many cards lie shuffled in «Un poco de todo». */
 const SHUFFLED = 5;
 /** Which photo goes on each card. The rarer sets choose first, so the same moment does not
  * repeat across cards while there is another one to show. */
-const PICK_ORDER: Smart[] = ['similar', 'favorites', 'text', 'screenshots', 'later', 'lowQuality', 'all'];
+const PICK_ORDER: Smart[] = ['similar', 'favorites', 'heavy', 'text', 'screenshots', 'later', 'lowQuality', 'all'];
 function pickCovers(summaries: Partial<Record<Smart, SetSummary>>, held: Partial<Record<Smart, Asset[]>>) {
  const used = new Set<string>(), moment = (a: Asset) => a.group ?? a.id;
  for (const value of PICK_ORDER) {
@@ -110,21 +112,23 @@ function pickCovers(summaries: Partial<Record<Smart, SetSummary>>, held: Partial
  }
  return held;
 }
-/** What the set weighs: exact, «al menos» when some originals are not measured, or why not yet. */
-function weightLabel({ count, bytes, unknown }: SetSummary, measuring: boolean) {
+/** What the set weighs: exact, «al menos» when some originals are not measured, or why not yet.
+ * Duplicates say what can be freed, not what they take: one of each group stays. */
+function weightLabel({ count, bytes, freeable, unknown }: SetSummary, measuring: boolean, duplicates = false) {
  if (!count) return '';
+ if (duplicates && !unknown) return t('hasta {size}', { size: formatBytes(freeable, locale) ?? '' });
  const size = formatBytes(bytes, locale);
  if (!size) return measuring ? t('Midiendo el peso…') : t('Peso sin medir');
  return unknown ? t('Al menos {size}', { size }) : size;
 }
 function Note({ set, summary, photos, chosen, pending, measuring, choose }: { set: typeof SETS[number]; summary: SetSummary; photos: Asset[]; chosen: boolean; pending: boolean; measuring: boolean; choose: () => void }) {
  const all = set.value === 'all', cards = Math.min(SHUFFLED, photos.length);
- const amount = set.value === 'similar' ? tn('groups', summary.groups) : tn(summary.videos ? 'files' : 'photos', summary.count);
- return <button type="button" className="note" data-set={set.value} aria-pressed={chosen} onClick={choose}>
+ const amount = set.value === 'similar' ? tn('groups', summary.groups) : tn(!summary.videos ? 'photos' : summary.videos === summary.count ? 'videos' : 'files', summary.count);
+ return <button type="button" className={`note${summary.count || pending || all ? '' : ' is-empty'}`} data-set={set.value} aria-pressed={chosen} onClick={choose}>
   {all ? <span className="note-shuffle" aria-hidden="true">{Array.from({ length: cards }, (_, i) => <span key={photos[i].id} className="note-mini"><Picture candidates={photos.filter((_, j) => j % cards === i)}/></span>)}</span>
    : <span className="note-window" aria-hidden="true"><Picture key={photos[0]?.id ?? 'none'} candidates={photos}/></span>}
   <span className="note-label"><strong>{set.title()}</strong>
-   <span className="note-facts">{summary.count ? <><span>{amount}</span><span>{weightLabel(summary, measuring)}</span></> : <span>{pending ? t('Buscando…') : t('Vacío')}</span>}</span></span>
+   <span className="note-facts">{summary.count ? <><span>{amount}</span><span>{weightLabel(summary, measuring, set.value === 'similar')}</span></> : <span>{pending ? t('Buscando…') : t('Vacío')}</span>}</span></span>
   {chosen && <span className="note-check" aria-hidden="true"><CheckIcon size={15} weight="bold"/></span>}
  </button>;
 }
@@ -144,8 +148,7 @@ export function Filters({filter,assets,state,apply,index,preview}: {filter:Filte
  const update=(change:Partial<Filter>)=>{haptic('selection');setDraft(d=>({...d,...change}));};
  const invalid=draft.dateRange==='custom'&&(!draft.from||!draft.to||draft.from>draft.to);
  const smart=draft.smart??'all';
- // Every card answers to the bar above. «Favoritas» counts all the favourites there are
- // (as in Photos), not how many are left to review.
+ // Every card answers to the bar above and counts exactly what its button opens.
  const coverKey=JSON.stringify({...draft,smart:undefined,order:undefined});
  const summaries=useMemo(()=>{const now=Date.now();return Object.fromEntries(sets().map(({value})=>[value,setSummary(assets,state,{...draft,smart:value},now,12,value==='all'?shuffle:undefined)])) as Record<Smart,SetSummary>;},[assets,state,coverKey]);
  // A cover stays while the sheet is open: results keep arriving in the background and one that
@@ -153,7 +156,7 @@ export function Filters({filter,assets,state,apply,index,preview}: {filter:Filte
  const held=useRef<{key:string;covers:Partial<Record<Smart,Asset[]>>}>({key:'',covers:{}});
  if(held.current.key!==coverKey)held.current={key:coverKey,covers:{}};
  const photos=pickCovers(summaries,held.current.covers);
- const count=useMemo(()=>smart==='favorites'?pileCount(assets,state,draft):summaries[smart]?.count??0,[assets,state,draftKey,summaries]);
+ const {count,videos,freeable,unknown}=summaries[smart];
  const since=useMemo(()=>{let first=Infinity;for(const a of assets)if(a.date>0&&a.date<first)first=a.date;return new Date(Number.isFinite(first)?first:Date.now()).getFullYear();},[assets]);
  const visionPending=index.analyzing&&index.analyzed<index.photos;
  const sizePending=index.measuring&&index.sized<index.total;
@@ -185,10 +188,21 @@ export function Filters({filter,assets,state,apply,index,preview}: {filter:Filte
        : <li key={label}><Level level={i + 1}/>{sealRest(i + 1)}</li>)}</ul></details></>,
  };
  const pick=SETS.find(s=>s.value===smart)!;
- const pendingOf=(value:Smart)=>value==='similar'?index.grouping:(value==='lowQuality'||value==='text')&&visionPending;
+ const pendingOf=(value:Smart)=>value==='similar'?index.grouping:value==='heavy'?sizePending:(value==='lowQuality'||value==='text')&&visionPending;
+ // Empty sets go last. Settled on opening and when the bar changes, so no card moves under the
+ // finger while results keep arriving.
+ const placed=useRef<{key:string;list:typeof SETS}>({key:'',list:[]});
+ if(placed.current.key!==coverKey){const live=(value:Smart)=>value==='all'||summaries[value].count>0||pendingOf(value);
+  placed.current={key:coverKey,list:[...sets().filter(set=>live(set.value)),...sets().filter(set=>!live(set.value))]};}
+ const favorites=smart==='favorites'?favoritesTotal(assets,state,draft):0,free=smart==='similar'&&count&&!unknown?formatBytes(freeable,locale):undefined;
  const note=invalid?(!draft.from||!draft.to?t('Elige desde y hasta para aplicar'):t('La fecha inicial debe ir antes de la final'))
   :smart==='similar'&&index.grouping?t('Buscando parecidas…')
-  :pendingOf(smart)?t('Revisando tu fototeca en el iPhone: {done} de {total}. Irán apareciendo más.',{done:index.analyzed,total:index.photos}):pick.line();
+  :smart==='heavy'&&sizePending?t('Midiendo el peso: {done} de {total}.',{done:index.sized,total:index.total})
+  :pendingOf(smart)?t('Revisando tu fototeca en el iPhone: {done} de {total}. Irán apareciendo más.',{done:index.analyzed,total:index.photos})
+  :free?t('Libera hasta {size} si te quedas una de cada grupo.',{size:free})
+  :favorites>count?t('Tienes {n} favoritas; aquí salen las que faltan por revisar.',{n:favorites}):pick.line();
+ // Says what happens next; with nothing left to review (the grid may still show some) it only applies.
+ const go=invalid||!count?t('Aplicar filtros'):tn(videos===count?'seeVideos':videos?'seeFiles':'seePhotos',count);
  return <div className="filters-panel">
   <section className="tune-bar" aria-label={t('Afinar')}>
    <div className="tune-cells">{bar.map(({id,label,value,on})=><button key={id} type="button" className={`tune-cell${on?' is-on':''}`} aria-label={`${label}: ${value}`} aria-expanded={open===id} aria-controls="tune-panel" onClick={()=>{haptic('selection');setOpen(current=>current===id?null:id);}}>
@@ -196,12 +210,11 @@ export function Filters({filter,assets,state,apply,index,preview}: {filter:Filte
    </button>)}</div>
    {open&&<div className="tune-panel" id="tune-panel">{panels[open]()}</div>}
   </section>
-  <div className="notes" role="group" aria-label={t('Filtros rápidos')}>{sets().map(set=><Note key={set.value} set={set} summary={summaries[set.value]} photos={photos[set.value]??[]} chosen={smart===set.value} measuring={sizePending} pending={pendingOf(set.value)} choose={()=>update({smart:set.value})}/>)}</div>
+  <div className="notes" role="group" aria-label={t('Filtros rápidos')}>{placed.current.list.map(set=><Note key={set.value} set={set} summary={summaries[set.value]} photos={photos[set.value]??[]} chosen={smart===set.value} measuring={sizePending} pending={pendingOf(set.value)} choose={()=>update({smart:set.value})}/>)}</div>
   {/* The reset sits next to «Aplicar» (1.2, user 2026-11-25: it has to be obvious) and only
       when there is something to reset. */}
   <div className="filter-apply"><p role="status">{note}</p>
    <div className="filter-actions">{filterChanged(draft)&&<button type="button" className="filter-reset" onClick={()=>{haptic('selection');setDraft({...initialFilter});setOpen(null);}}><ArrowCounterClockwiseIcon size={17} weight="bold" aria-hidden="true"/>{t('Resetear filtros')}</button>}
-   <button className="sheet-action" aria-label={t('Aplicar filtros')} aria-describedby="pile-size" disabled={invalid} onClick={()=>apply({...draft,v:2})}>{t('Aplicar filtros')}{!invalid&&<span className="apply-count" aria-hidden="true"><AnimatedNumber value={count}/></span>}</button></div>
-   <span id="pile-size" className="sr-only">{formatNumber(count)} {tn('pileTail',count)}</span></div>
+   <button className="sheet-action" data-testid="apply-filters" aria-label={go===t('Aplicar filtros')?go:`${go}. ${t('Aplicar filtros')}`} disabled={invalid} onClick={()=>apply({...draft,v:2})}>{go}</button></div></div>
  </div>;
 }

@@ -26,9 +26,15 @@ try{
  const [bar,notes]=await Promise.all([page.locator('.tune-bar').boundingBox(),page.locator('.notes').boundingBox()]);
  assert.ok(bar.y<notes.y&&bar.height<=52,`thin bar above the cards (${bar.height})`);
  await page.waitForFunction(()=>/2 grupos/.test(document.querySelector('[data-set=similar] .note-facts')?.innerText??''));
- assert.match(await facts(page,'similar'),/2 grupos\s+5\sMB/);
+ assert.match(await facts(page,'similar'),/2 grupos\s+hasta 3\sMB/);
  assert.match(await facts(page,'all'),/12 fotos\s+12\sMB/);
  assert.match(await facts(page,'later'),/Vacío/);
+ const order=await page.locator('.note').evaluateAll(all=>all.map(e=>[e.dataset.set,e.classList.contains('is-empty')]));
+ assert.equal(order[0][0],'all');assert.ok(order.findIndex(o=>o[1])>order.findLastIndex(o=>!o[1]),'empty sets go last');
+ assert.equal(await page.locator('[data-set=screenshots] .is-shy').count(),1,'a chat or a paper is not readable on the cover');
+ assert.equal(await page.getByRole('button',{name:'Ver 12 fotos'}).count(),1,'the button says what it opens');
+ // Kept favourites rest: the card and the button agree, and the line explains the difference.
+ assert.ok((await page.locator('.sheet-tabs button').first().boundingBox()).height>=44);
  await page.waitForFunction(()=>document.querySelector('[data-set=similar] img')&&document.querySelector('[data-set=screenshots] img'));
  assert.equal(await page.locator('.filter-reset').count(),0,'nothing to reset with the defaults');
  // «Un poco de todo»: five different photos, shuffled.
@@ -38,13 +44,13 @@ try{
  await page.getByRole('button',{name:/^Fecha:/}).click();await page.getByRole('button',{name:'Elegir fechas'}).click();
  await page.getByLabel('Año',{exact:true}).selectOption('2019');await page.getByRole('button',{name:'Todo el año'}).click();
  assert.equal(await page.getByRole('button',{name:'Fecha: 2019'}).count(),1);
- assert.match(await facts(page,'all'),/3 fotos/);assert.match(await facts(page,'similar'),/1 grupo\s+2\sMB/);
+ assert.match(await facts(page,'all'),/3 fotos/);assert.match(await facts(page,'similar'),/1 grupo\s+hasta 1\sMB/);
  await page.locator('.filter-reset').click();assert.equal(await page.locator('.tune-panel').count(),0);
  results.push('a whole year in one tap; every card follows the bar');
  // Duplicates: a pile of groups only.
  await page.locator('[data-set=similar]').click();assert.equal(await page.locator('[data-set=similar]').getAttribute('aria-pressed'),'true');
  if(shots){await page.waitForTimeout(400);await page.screenshot({path:`${shots}/filters-390.png`});}
- await page.getByRole('button',{name:'Aplicar filtros'}).click();await page.waitForFunction(()=>!document.querySelector('.native-sheet'));
+ await page.getByRole('button',{name:'Ver 5 fotos'}).click();await page.waitForFunction(()=>!document.querySelector('.native-sheet'));
  await page.waitForFunction(()=>document.querySelectorAll('.photo-card').length>=2);
  // Saved a moment later (the app batches its writes).
  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('cocowash-library-session-v1')??'{}').filter?.smart==='similar');

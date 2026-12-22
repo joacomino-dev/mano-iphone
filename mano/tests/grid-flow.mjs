@@ -139,7 +139,7 @@ try{
  await page.locator('.archive-header').getByRole('button',{name:'Filtros',exact:true}).click();
  await page.locator('.native-sheet').getByRole('button',{name:/^Tipo:/}).click();
  await page.locator('.native-sheet').getByText('Vídeos',{exact:true}).first().click();
- await page.getByRole('button',{name:/^Aplicar filtros/}).click();
+ await page.getByTestId('apply-filters').click();
  await page.waitForFunction(()=>!document.querySelector('.native-sheet'));
  const videos=await total();
  assert.ok(videos>0&&videos<3000,`edited filters apply to the grid at once (${videos})`);

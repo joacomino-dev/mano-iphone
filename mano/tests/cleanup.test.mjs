@@ -129,6 +129,8 @@ test('«Duplicadas y parecidas»: only groups with two photos left, never videos
   assert.deepEqual(eligible(lib, initialState(), similar, 10).map(a => a.id).sort(), ['a1', 'a2', 'a3', 'a4']);
   const all = setSummary(lib, initialState(), similar, 10);
   assert.deepEqual([all.count, all.groups, all.bytes, all.unknown, all.videos], [4, 2, 300, 1, 0]);
+  const two = setSummary([p('a1', 'g', { bytes: 300 }), p('a2', 'g', { bytes: 100 }), p('a3', 'g', { bytes: 200 })], initialState(), similar, 10);
+  assert.equal(two.freeable, 500, 'at most: the lightest one stays');
   assert.deepEqual(all.covers.map(a => a.id), ['a4', 'a3', 'a2', 'a1'], 'newest first');
   // One of the pair marked for deletion: the other is no longer a duplicate.
   const dropped = decide(initialState(), ['a1'], 'discard', 10);
@@ -145,7 +147,7 @@ test('a post-it never says something different from the pile it opens', async ()
   const { setSummary, SMARTS } = await import('../src/domain.ts');
   const lib = Array.from({ length: 40 }, (_, i) => ({ id: `x${i}`, kind: i % 9 ? 'photo' : 'video', date: i * 1000, width: 1, height: 1, duration: 0, bytes: 10, group: i % 4 < 2 ? `g${i >> 2}` : undefined, low: i % 5 === 0, text: i % 6 === 0 ? 1 : 0, screenshot: i % 7 === 0 }));
   let state = decide(initialState(), ['x1', 'x8'], 'keep', 1); state = decide(state, ['x5'], 'discard', 2); state = decide(state, ['x3'], 'later', 3);
-  for (const smart of SMARTS.filter(s => s !== 'favorites')) {
+  for (const smart of SMARTS) {
     const filter = { ...defaultFilter, smart };
     assert.equal(setSummary(lib, state, filter, 50_000).count, eligible(lib, state, filter, 50_000).length, smart);
   }
@@ -164,4 +166,11 @@ test('random covers: from the set, never repeated, and different with another se
   const pick = seed => setSummary(lib, initialState(), defaultFilter, 1000, 12, seed).covers.map(a => a.id);
   assert.equal(new Set(pick(7)).size, 12); assert.deepEqual(pick(7), pick(7)); assert.notDeepEqual(pick(7), pick(8));
   assert.deepEqual(setSummary(lib, initialState(), defaultFilter, 1000, 3).covers.map(a => a.id), ['r199', 'r198', 'r197']);
+});
+
+test('«Vídeos pesados»: measured videos over 50 MB, heaviest first whatever the order', () => {
+  const v = (id, bytes, kind = 'video') => ({ id, kind, date: 1, width: 1, height: 1, duration: 9, bytes });
+  const lib = [v('a', 60e6), v('b', 40e6), v('c', 900e6), v('d', undefined), v('e', 90e6, 'photo'), v('f', 200e6)];
+  assert.deepEqual(eligible(lib, initialState(), { ...defaultFilter, smart: 'heavy' }, 10).map(a => a.id), ['c', 'f', 'a']);
+  assert.equal(normalizeFilter({ ...defaultFilter, smart: 'heavy' }).smart, 'heavy');
 });
