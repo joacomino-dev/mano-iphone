@@ -143,11 +143,11 @@ try{
  await page.waitForFunction(()=>!document.querySelector('.native-sheet'));
  const videos=await total();
  assert.ok(videos>0&&videos<3000,`edited filters apply to the grid at once (${videos})`);
- await page.locator('.archive-header').getByRole('switch',{name:'Desactivar filtros'}).click();
- assert.equal(await total(),3000,'the funnel turns the filters off: whole library');
- await page.locator('.archive-header').getByRole('switch',{name:'Activar filtros'}).click();
- assert.equal(await total(),videos,'and back on');
- results.push(`Filtros edits (${videos} videos) and toggles (3000 ↔ ${videos})`);
+ // One button in the header; a dot while something is filtered; «Resetear» brings everything back.
+ assert.equal(await page.locator('.archive-header').getByRole('switch').count(),0);assert.equal(await page.locator('#filter-trigger i').count(),1);
+ const reset=async()=>{await page.locator('#filter-trigger').click();await page.locator('.filter-reset').click();await page.getByTestId('apply-filters').click();await page.waitForFunction(()=>!document.querySelector('.native-sheet'));};
+ await reset();assert.equal(await total(),3000,'reset: the whole library');assert.equal(await page.locator('#filter-trigger i').count(),0);
+ results.push(`Filtros edits (${videos} videos) and resets (3000)`);
  // The selection survives going back to the cards and returning; a decision on the cards ends it.
  let keepSel=(await visible())[2];await page.locator(`[data-i="${keepSel}"]`).click();
  await page.getByRole('button',{name:'Volver a las cartas'}).click();await page.waitForFunction(()=>!document.querySelector('.library-grid'));
@@ -159,15 +159,16 @@ try{
  await pinchIn();await page.locator('.grid-tile').first().waitFor();
  assert.equal(await page.locator('.grid-tile.is-selected').count(),0,'a decision on the cards ends the selection');
  results.push('selection survives switching modes until a card is decided');
- // One photo selected: share sits by Anclar, and «Revisar en orden desde aquí» deals the pile from it, filters off.
- await page.locator('.archive-header').getByRole('switch',{name:'Desactivar filtros'}).click();
+ // One photo selected: share sits by Anclar, and «Revisar en orden desde aquí» deals the pile from it, in time order.
  const one=(await visible())[3];await page.locator(`[data-i="${one}"]`).click();
  assert.equal(await page.locator('.grid-selection').getByRole('button',{name:'Compartir'}).count(),1,'share next to Anclar');
  const pickId=await page.locator(`[data-i="${one}"]`).getAttribute('data-id');
  await page.getByRole('button',{name:'Revisar en orden desde aquí'}).click();
  await page.waitForFunction(()=>!document.querySelector('.library-grid'));
  await page.waitForFunction(id=>document.querySelector('.photo-card.front')?.getAttribute('data-testid')===`card-${id}`,pickId);
- assert.equal(await page.getByRole('switch',{name:'Activar filtros'}).count(),1,'the pile now runs with filters off');
+ assert.equal(await page.locator('#filter-trigger i').count(),1,'the header says the pile is not the usual one');
+ await page.locator('#filter-trigger').click();assert.equal(await page.getByRole('button',{name:'Orden: Más antiguas'}).count(),1,'and Filtros says how');
+ await page.locator('.native-sheet').getByRole('button',{name:'Cerrar'}).click();
  results.push('one selected: share by Anclar; «Revisar en orden desde aquí» deals the pile from that photo, filters off');
  await page.locator('.photo-card.front').waitFor();
  assert.deepEqual(errors,[]);

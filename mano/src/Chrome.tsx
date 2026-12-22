@@ -1,18 +1,16 @@
 import type { ReactNode } from 'react';
-import { CheckIcon, XIcon } from '@phosphor-icons/react';
+import { FunnelSimpleIcon } from '@phosphor-icons/react';
 import { t } from './i18n';
 
-/** «Filtros», the same button on the pile and in the Fototeca (user, 2026-11-13): one
- * pill whose icon says the state — a filled circle with a check when the filters are on,
- * an empty circle with a cross when off. The circle switches them; the word opens the
- * editor. Off means the whole library in time order. */
-export function FilterSwitch({ on, toggle, edit, id }: { on: boolean; toggle: () => void; edit: () => void; id?: string }) {
-  return <div className={`header-action filter-switch ${on ? 'is-on' : ''}`}>
-    <button type="button" className="filter-switch-toggle" role="switch" aria-checked={on} aria-label={on ? t('Desactivar filtros') : t('Activar filtros')} onClick={toggle}>
-      <span className="filter-switch-knob" aria-hidden="true">{on ? <CheckIcon key="on" size={18} weight="bold"/> : <XIcon key="off" size={15} weight="bold"/>}</span>
-    </button>
-    <button type="button" id={id} className="filter-switch-edit" onClick={edit}>{t('Filtros')}</button>
-  </div>;
+/** «Filtros», the same button on the pile and in the Fototeca. One button that does one thing
+ * (user, 2026-12-22: nobody understood the check that switched the filters on and off): the
+ * three shortening lines iPhone and Android both use for filters, and the word. A dot says
+ * that some filter is on; taking it off is «Resetear filtros», inside. */
+export function FiltersButton({ active = false, open, id }: { active?: boolean; open: () => void; id?: string }) {
+  return <button type="button" id={id} className="header-action filters-open" aria-describedby={active ? 'filters-active' : undefined} onClick={open}>
+    <span className="filters-icon" aria-hidden="true"><FunnelSimpleIcon size={20} weight="bold"/>{active && <i/>}</span>{t('Filtros')}
+    {active && <span id="filters-active" hidden>{t('Hay filtros aplicados')}</span>}
+  </button>;
 }
 
 /** Main-screen chrome in the decision bar's language (see DecisionBar.tsx):

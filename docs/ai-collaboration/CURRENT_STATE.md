@@ -2,7 +2,7 @@
 
 ## Claude CW-CL-104 — Filtros con mini tarjetas y widget «Revisar fotos» (2026-12-22, local)
 
-Filtros: barra delgada (Tipo · Fecha · Orden · Sellos) y recuadros blancos con una foto propia, cuántas y cuánto pesan;
+Filtros: barra delgada (Tipo · Fecha · Orden · Sellos) y recuadros blancos con un dibujo por tipo, cuántas y cuánto pesan;
 nuevo «Duplicadas» y cualquier año en un toque. Widget en iPhone (extensión `CocoWidgetExtension`) y
 Android (`CocoReviewWidget`): 1 hora, 1 día, 1 semana, 1 mes; sin fotos ni App Group. Navegador y unitarias PASS;
 **Swift compila sin firma; Kotlin sin compilar** (CI cancelada por el usuario), sin QA en teléfono y sin publicar. Filtros escritos: solo idea (R-89).

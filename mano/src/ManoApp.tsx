@@ -6,7 +6,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { HandWavingIcon, ExportIcon, FolderOpenIcon, FolderSimplePlusIcon, CaretRightIcon, CaretDownIcon, ArrowCounterClockwiseIcon, ArrowUUpLeftIcon, StackIcon, TrashIcon, CheckIcon, XIcon, ArrowClockwiseIcon, ImageBrokenIcon, PlusIcon, PushPinIcon, InfoIcon, CloudIcon, SparkleIcon } from '@phosphor-icons/react';
 import { BottomSheet, KeyboardInput, useKeyboard } from './mobile';
 import { ReviewGrid } from './ReviewGrid';
-import { decide, undo, restore, eligible, eligibleFrom, orderAssets, readState, reconcileLibrary, libraryFingerprint, filterScope, LEVELS, initialFilter, initialState, effectiveFilter, widgetFilter, widgetRange, type WidgetRange, type Action, type Asset, type Decision, type Filter, type RecordState } from './domain';
+import { decide, undo, restore, eligible, eligibleFrom, orderAssets, readState, reconcileLibrary, libraryFingerprint, filterScope, LEVELS, initialFilter, initialState, effectiveFilter, filterChanged, timeOrder, withoutSwitch, widgetFilter, widgetRange, type WidgetRange, type Action, type Asset, type Decision, type Filter, type RecordState } from './domain';
 import { NO_HAND, playable, lockedHand, dealHand, afterDecision, cycleHand, restoreHand, upcomingFrom, type HandLock } from './sequence';
 import { Library, isNative, demoAssets, demoRound, thumbnailInfo, inCloudError, type Album, type PhotoPermission } from './library';
 import { useLibraryIndex, enrich } from './indexer';
@@ -41,7 +41,7 @@ import { InspectorBoundary } from './Boundary';
 import { installErrorReporting } from './diagnostics';
 import { Stamp, DecisionStamp, DecisionIcon, withStars, type StampKind } from './Stamp';
 import { DecisionBar } from './DecisionBar';
-import { Wordmark, PileProgress, FilterSwitch } from './Chrome';
+import { Wordmark, PileProgress, FiltersButton } from './Chrome';
 import { Character } from './Characters';
 import { ContextTips } from './ContextTips';
 import { swipeZone, swipeDecision, releaseVelocity, holdBecomesSwipe, type Sample } from './swipe';
@@ -289,7 +289,7 @@ export function ManoApp() {
   const [rawAssets,setAssets] = useState<Asset[]>(()=>demo?Array.from({length:demoRounds.current+1},(_,round)=>demoRound(round)).flat():[]);
   // `filterSetting`: what the person chose (kept, persisted); `filter`: what the pile uses —
   // the same, or with the Filtros switch off the whole library in time order (domain.effectiveFilter).
-  const [filterSetting,setFilter] = useState<Filter>(saved?.filter??initialFilter);
+  const [filterSetting,setFilter] = useState<Filter>(()=>saved?.filter?withoutSwitch(saved.filter):initialFilter);
   const filter=useMemo(()=>effectiveFilter(filterSetting),[filterSetting]);
 
   const [session,setSession] = useState(false); const [selected,setSelected] = useState<string[]>(saved?.active?saved.context.selected:[]);
@@ -834,8 +834,7 @@ export function ManoApp() {
   const currentColor=zone;
   const lastDecision=state.history.at(-1);
   const noticeRoom=useNoticeRoom();
-  const toggleFilters=()=>{const on=!!filterSetting.off;resumeContext.current=undefined;setFilter(f=>({...f,off:on?undefined:true,startAt:undefined,startId:undefined}));setSelected([]);setLock(NO_HAND);haptic('selection');setNotice(on?t('Filtros activados'):t('Filtros desactivados\nTodo en orden cronológico'));};
-  const filtersButton=<FilterSwitch id="filter-trigger" on={!filterSetting.off} toggle={toggleFilters} edit={()=>{setSheetTab('filters');openFilters();}}/>;
+  const filtersButton=<FiltersButton id="filter-trigger" active={filterSetting.off||filterChanged(filterSetting)} open={()=>{haptic('selection');setSheetTab('filters');openFilters();}}/>;
   const brand=<h1 id="session-heading" tabIndex={-1} className="header-brand"><BrandStatus notice={notice}/></h1>;
   const visibleError=error;
   const alert=visibleError&&!sheet?<ErrorAlert message={visibleError} clear={()=>void acknowledgeError()}/>:null;
@@ -924,7 +923,7 @@ export function ManoApp() {
     <p className="sr-only" role="status" aria-live="polite">{spoken}</p>
     {splash&&<Splash done={()=>setSplash(false)}/>}
     {gridOpen&&<Suspense fallback={null}><LibraryGrid leaving={gridLeaving} assets={assets} state={state} filter={filterSetting} filtersOn={!filterSetting.off} cardFrom={gridCard.current} top={gridTop} selected={gridSelection} setSelected={setGridSelection} progress={gridProgress} scrub={gridScrub} release={gridRelease} cardTarget={cardTarget} fingers={gridFingers} tools={gridTools.current}
-      share={ids=>void shareMany(ids)} reviewFrom={asset=>{resumeContext.current=undefined;setFilter(f=>({...f,off:true,startAt:asset.date,startId:asset.id}));setSelected([]);setLock(NO_HAND);gridUnmount();setNotice(t('En orden desde esta foto'));}} current={hand[0]?.id} busy={busy} close={gridExit} decide={(action,ids)=>act(action,ids)} undo={()=>void undoLast()} notice={setNotice}
+      share={ids=>void shareMany(ids)} reviewFrom={asset=>{resumeContext.current=undefined;setFilter(f=>({...timeOrder(f),off:true,startAt:asset.date,startId:asset.id}));setSelected([]);setLock(NO_HAND);gridUnmount();setNotice(t('En orden desde esta foto'));}} current={hand[0]?.id} busy={busy} close={gridExit} decide={(action,ids)=>act(action,ids)} undo={()=>void undoLast()} notice={setNotice}
       album={onAndroid()?undefined:ids=>void openAlbums(ids)} albumDone={gridAlbumDone} enterFrom={gridEnter.current}
       openSet={(list,from,src)=>{gridPoster.current=src?{id:list[0]?.id,src}:null;rotating.current=false;heldVideo.current=null;inspectOrigin.current=from;resetPeek();setInspectSet(list.length>1?list:null);setInspectFromGrid(true);setPinnedInspect(true);setInspect(list[0]);haptic('rigid');}}
       open={(asset,from,src)=>{gridPoster.current=src?{id:asset.id,src}:null;rotating.current=false;heldVideo.current=null;inspectOrigin.current=from;resetPeek();setInspectFromGrid(true);setPinnedInspect(true);setInspect(asset);haptic('rigid');}}
@@ -941,7 +940,7 @@ export function ManoApp() {
       <nav className="sheet-tabs" aria-label={t('Sección')}>{([['filters',t('Filtros')],['settings',t('Ajustes')],...(money.available?[['support',t('Adiós anuncios')]]:[])] as ['filters'|'settings'|'support',string][]).map(([tab,label])=>
         <button key={tab} type="button" aria-current={sheetTab===tab?'page':undefined} onClick={()=>{if(sheetTab!==tab){haptic('selection');setSheetTab(tab);}}}><span>{label}</span></button>)}</nav>
       <div hidden={sheetTab!=='filters'}>
-        <Filters filter={filterSetting} assets={assets} state={state} preview={draft=>prewarm(eligible(assets,state,draft,Date.now(),seed.current))} index={{sized:index.sized,total:rawAssets.length,analyzed:index.analyzed,photos:index.photos,measuring:index.measuring,analyzing:index.analyzing,grouping:analyzing}} apply={value=>{resumeContext.current=undefined;setFilter(f=>({...value,geek:f.geek,off:undefined,startAt:undefined}));setSelected([]);setLock(NO_HAND);setSheet(null);haptic('light');setSpoken(t('Filtros aplicados'));}}/>
+        <Filters filter={filterSetting.off?timeOrder(filterSetting):filterSetting} assets={assets} state={state} preview={draft=>prewarm(eligible(assets,state,draft,Date.now(),seed.current))} index={{sized:index.sized,total:rawAssets.length,analyzed:index.analyzed,photos:index.photos,measuring:index.measuring,analyzing:index.analyzing,grouping:analyzing}} apply={value=>{resumeContext.current=undefined;setFilter(f=>({...value,geek:f.geek,off:undefined,startAt:undefined}));setSelected([]);setLock(NO_HAND);setSheet(null);haptic('light');setSpoken(t('Filtros aplicados'));}}/>
         {demo&&<button className="sheet-action secondary" onClick={()=>void resetDemo()}>{t('Reiniciar demostración')}</button>}
       </div>
       {/* Mounted only when shown: measured while hidden (display:none), the VHS preview

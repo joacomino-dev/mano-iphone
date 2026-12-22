@@ -5,7 +5,7 @@ import type { PhotoPermission } from './library';
 import { CocoLoader } from './Loader';
 import { haptic } from './haptics';
 import { Character } from './Characters';
-import { FilterSwitch, Wordmark } from './Chrome';
+import { FiltersButton, Wordmark } from './Chrome';
 import { Tutorial } from './Tutorial';
 import { t } from './i18n';
 
@@ -20,7 +20,7 @@ function Ghost() {
     {/* The real header (same classes, the real Filtros switch): nothing changes size or
         shape when the tour ends (user, 2026-11-13). */}
     <div className="archive-header is-session">
-      <FilterSwitch on toggle={() => {}} edit={() => {}}/>
+      <FiltersButton open={() => {}}/>
       <span className="header-brand"><span className="brand-wordmark"><Wordmark/></span></span>
       <span className="header-action finish">{t('Terminar')}</span>
     </div>

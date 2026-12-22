@@ -1,14 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ArrowCounterClockwiseIcon, CaretDownIcon, CheckIcon } from '@phosphor-icons/react';
 import { favoritesTotal, filterChanged, initialFilter, setSummary, LEVELS, type Asset, type Filter, type Order, type RecordState, type SetSummary, type Smart } from './domain';
 import { haptic } from './haptics';
 import { LevelStar, levelStars, sealRest, Stamp, withStars } from './Stamp';
 import { formatNumber, locale, t, tn } from './i18n';
 import { onAndroid } from './locales/android';
-import { reviewThumbnail, type Thumb } from './library';
 import { formatBytes } from './meta';
-import { thumbPixels } from './preview';
-import { ReviewLoader } from './review';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const lastDay = (year: number, month: number) => new Date(year, month + 1, 0).getDate();
@@ -41,8 +38,9 @@ function DateCalendar({from,to,since,change}:{from?:string;to?:string;since:numb
 /** Background measuring state shown next to the sets that depend on it. */
 export type IndexProgress = { sized: number; total: number; analyzed: number; photos: number; measuring: boolean; analyzing: boolean; grouping: boolean };
 
-/** The quick filters (user, 2026-12-22): small versions of the pile's own paper cards, one
- * paper colour per kind, with one of the person's photos. The line says what goes in it; it shows for the chosen one. */
+/** The quick filters (user, 2026-12-22): always the same drawing for each kind, never one of
+ * the person's photos: clearer, private and nothing to load. The line says what goes in it; it
+ * shows for the chosen one. */
 const SETS: { value: Smart; title: () => string; line: () => string }[] = [
  { value: 'all', title: () => t('Un poco de todo'), line: () => t('Todo lo que te falta por revisar.') },
  { value: 'similar', title: () => t('Duplicadas'), line: () => t('Iguales o casi iguales, para elegir cuál se queda.') },
@@ -80,36 +78,6 @@ function Chips<T extends string | number>({ label, value, options, change }: { l
  return <div className="chip-grid" role="group" aria-label={label}>{options.map(([option, text]) => <button key={String(option)} type="button" className="chip" aria-pressed={value === option} onClick={() => change(option)}>{text}</button>)}</div>;
 }
 
-const covers = new ReviewLoader<Thumb>(2, 40);
-/** The photo on a card. Local and small: nothing is downloaded from iCloud. Without a local
- * picture the next candidate is tried; with none (an empty set, a new phone), the set's drawing. */
-function Picture({ set, candidates }: { set: Smart; candidates: Asset[] }) {
- const [at, setAt] = useState(0), [thumb, setThumb] = useState<string>();
- const asset = candidates[at], size = thumbPixels(170);
- useEffect(() => {
-  setThumb(undefined); if (!asset) return;
-  const controller = new AbortController();
-  void covers.request(`${asset.id}:${asset.modified ?? 0}:${size}`, signal => reviewThumbnail(asset, size, signal), controller.signal)
-   .then(value => { if (!controller.signal.aborted) setThumb(value.src); })
-   .catch(() => { if (!controller.signal.aborted) setAt(n => n + 1); });
-  return () => controller.abort();
- }, [asset?.id, asset?.modified, size]);
- // Papers and chats may be private: anyone near the screen sees a cover, so it stays blurred.
- const shy = !!asset && ((asset.text ?? 0) > 0 || !!asset.screenshot);
- return <span className={`note-photo${shy ? ' is-shy' : ''}`}>{thumb ? <img src={thumb} alt="" draggable={false} decoding="async" onError={() => setAt(n => n + 1)}/> : !asset && <img className="note-art" src={`/assets/filters/${set}.svg`} alt="" draggable={false}/>}</span>;
-}
-/** Which photo goes on each card. The rarer sets choose first, so the same moment does not
- * repeat across cards while there is another one to show. */
-const PICK_ORDER: Smart[] = ['similar', 'favorites', 'heavy', 'text', 'screenshots', 'later', 'lowQuality', 'all'];
-function pickCovers(summaries: Partial<Record<Smart, SetSummary>>, held: Partial<Record<Smart, Asset[]>>) {
- const used = new Set<string>(), moment = (a: Asset) => a.group ?? a.id;
- for (const value of PICK_ORDER) {
-  if (!held[value]?.length) { const all = summaries[value]?.covers ?? [], seen = new Set(used);
-   const fresh = all.filter(a => !seen.has(moment(a)) && !!seen.add(moment(a))); held[value] = [...fresh, ...all.filter(a => !fresh.includes(a))]; }
-  if (held[value]![0]) used.add(moment(held[value]![0]));
- }
- return held;
-}
 /** What the set weighs: exact, «al menos» when some originals are not measured, or why not yet.
  * Duplicates say what can be freed, not what they take: one of each group stays. */
 function weightLabel({ count, bytes, freeable, unknown }: SetSummary, measuring: boolean, duplicates = false) {
@@ -119,12 +87,12 @@ function weightLabel({ count, bytes, freeable, unknown }: SetSummary, measuring:
  if (!size) return measuring ? t('Midiendo el peso…') : t('Peso sin medir');
  return unknown ? t('Al menos {size}', { size }) : size;
 }
-function Note({ set, summary, photos, chosen, pending, measuring, choose }: { set: typeof SETS[number]; summary: SetSummary; photos: Asset[]; chosen: boolean; pending: boolean; measuring: boolean; choose: () => void }) {
+function Note({ set, summary, chosen, pending, measuring, choose }: { set: typeof SETS[number]; summary: SetSummary; chosen: boolean; pending: boolean; measuring: boolean; choose: () => void }) {
  const amount = set.value === 'similar' ? tn('groups', summary.groups) : tn(!summary.videos ? 'photos' : summary.videos === summary.count ? 'videos' : 'files', summary.count);
  return <button type="button" className={`note${summary.count || pending ? '' : ' is-empty'}`} data-set={set.value} aria-pressed={chosen} onClick={choose}>
-  <span className="note-window" aria-hidden="true"><Picture key={photos[0]?.id ?? 'none'} set={set.value} candidates={photos}/></span>
+  <img className="note-art" src={`/assets/filters/${set.value}.svg`} alt="" draggable={false}/>
   <span className="note-label"><strong>{set.title()}</strong>
-   <span className="note-facts">{summary.count ? <><span>{amount}</span><span>{weightLabel(summary, measuring, set.value === 'similar')}</span></> : <span>{pending ? t('Buscando…') : t('Vacío')}</span>}</span></span>
+   <span className="note-facts">{summary.count ? <><span>{amount}</span><span>{weightLabel(summary, measuring, set.value === 'similar').replace(/(\d) (?=\S+$)/, '$1\u00a0')}</span></> : <span>{pending ? t('Buscando…') : t('Vacío')}</span>}</span></span>
   {chosen && <span className="note-check" aria-hidden="true"><CheckIcon size={15} weight="bold"/></span>}
  </button>;
 }
@@ -136,8 +104,6 @@ export function Filters({filter,assets,state,apply,index,preview}: {filter:Filte
  const [draft,setDraft]=useState<Filter>({...initialFilter,...filter});
  const [open,setOpen]=useState<Part|null>(null);
  const draftKey=JSON.stringify(draft);
- // «Un poco de todo» shows another photo each time the sheet opens.
- const [shuffle]=useState(()=>1+Math.floor(Math.random()*1e6));
  // While choosing, the first cards of the draft warm up in the background, so
  // «Aplicar» opens on ready previews.
  useEffect(()=>{if(!preview)return;const timer=setTimeout(()=>preview(draft),350);return()=>clearTimeout(timer);},[draftKey]);
@@ -145,13 +111,8 @@ export function Filters({filter,assets,state,apply,index,preview}: {filter:Filte
  const invalid=draft.dateRange==='custom'&&(!draft.from||!draft.to||draft.from>draft.to);
  const smart=draft.smart??'all';
  // Every card answers to the bar above and counts exactly what its button opens.
- const coverKey=JSON.stringify({...draft,smart:undefined,order:undefined});
- const summaries=useMemo(()=>{const now=Date.now();return Object.fromEntries(sets().map(({value})=>[value,setSummary(assets,state,{...draft,smart:value},now,12,value==='all'?shuffle:undefined)])) as Record<Smart,SetSummary>;},[assets,state,coverKey]);
- // A cover stays while the sheet is open: results keep arriving in the background and one that
- // changes by itself is distracting. A new date or type picks again.
- const held=useRef<{key:string;covers:Partial<Record<Smart,Asset[]>>}>({key:'',covers:{}});
- if(held.current.key!==coverKey)held.current={key:coverKey,covers:{}};
- const photos=pickCovers(summaries,held.current.covers);
+ const barKey=JSON.stringify({...draft,smart:undefined,order:undefined});
+ const summaries=useMemo(()=>{const now=Date.now();return Object.fromEntries(sets().map(({value})=>[value,setSummary(assets,state,{...draft,smart:value},now)])) as Record<Smart,SetSummary>;},[assets,state,barKey]);
  const {count,videos,freeable,unknown}=summaries[smart];
  const since=useMemo(()=>{let first=Infinity;for(const a of assets)if(a.date>0&&a.date<first)first=a.date;return new Date(Number.isFinite(first)?first:Date.now()).getFullYear();},[assets]);
  const visionPending=index.analyzing&&index.analyzed<index.photos;
@@ -185,11 +146,6 @@ export function Filters({filter,assets,state,apply,index,preview}: {filter:Filte
  };
  const pick=SETS.find(s=>s.value===smart)!;
  const pendingOf=(value:Smart)=>value==='similar'?index.grouping:value==='heavy'?sizePending:(value==='lowQuality'||value==='text')&&visionPending;
- // Empty sets go last. Settled on opening and when the bar changes, so no card moves under the
- // finger while results keep arriving.
- const placed=useRef<{key:string;list:typeof SETS}>({key:'',list:[]});
- if(placed.current.key!==coverKey){const live=(value:Smart)=>value==='all'||summaries[value].count>0||pendingOf(value);
-  placed.current={key:coverKey,list:[...sets().filter(set=>live(set.value)),...sets().filter(set=>!live(set.value))]};}
  const favorites=smart==='favorites'?favoritesTotal(assets,state,draft):0,free=smart==='similar'&&count&&!unknown?formatBytes(freeable,locale):undefined;
  const note=invalid?(!draft.from||!draft.to?t('Elige desde y hasta para aplicar'):t('La fecha inicial debe ir antes de la final'))
   :smart==='similar'&&index.grouping?t('Buscando parecidas…')
@@ -206,7 +162,7 @@ export function Filters({filter,assets,state,apply,index,preview}: {filter:Filte
    </button>)}</div>
    {open&&<div className="tune-panel" id="tune-panel">{panels[open]()}</div>}
   </section>
-  <div className="notes" role="group" aria-label={t('Filtros rápidos')}>{placed.current.list.map(set=><Note key={set.value} set={set} summary={summaries[set.value]} photos={photos[set.value]??[]} chosen={smart===set.value} measuring={sizePending} pending={pendingOf(set.value)} choose={()=>update({smart:set.value})}/>)}</div>
+  <div className="notes" role="group" aria-label={t('Filtros rápidos')}>{sets().map(set=><Note key={set.value} set={set} summary={summaries[set.value]} chosen={smart===set.value} measuring={sizePending} pending={pendingOf(set.value)} choose={()=>update({smart:set.value})}/>)}</div>
   {/* The reset sits next to «Aplicar» (1.2, user 2026-11-25: it has to be obvious) and only
       when there is something to reset. */}
   <div className="filter-apply"><p role="status">{note}</p>

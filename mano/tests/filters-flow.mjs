@@ -1,5 +1,4 @@
-// Filtros (user, 2026-12-22): the thin bar first, then small paper cards with the person's own
-// photos, how many and how heavy; duplicates open grouped. Seven languages, narrow phones.
+// Filtros (user, 2026-12-22): the thin bar first, then one small box per kind with its drawing, how many and how heavy; duplicates open grouped. Seven languages, narrow phones.
 // Edge + synthetic bridge. FILTERS_SHOTS=<folder> also saves screenshots.
 import {chromium} from '@playwright/test';
 import assert from 'node:assert/strict';
@@ -29,17 +28,15 @@ try{
  assert.match(await facts(page,'similar'),/2 grupos\s+hasta 3\sMB/);
  assert.match(await facts(page,'all'),/12 fotos\s+12\sMB/);
  assert.match(await facts(page,'later'),/Vacío/);
- const order=await page.locator('.note').evaluateAll(all=>all.map(e=>[e.dataset.set,e.classList.contains('is-empty')]));
- assert.equal(order[0][0],'all');assert.ok(order.findIndex(o=>o[1])>order.findLastIndex(o=>!o[1]),'empty sets go last');
- assert.equal(await page.locator('[data-set=screenshots] .is-shy').count(),1,'a chat or a paper is not readable on the cover');
  assert.equal(await page.getByRole('button',{name:'Ver 12 fotos'}).count(),1,'the button says what it opens');
  // Kept favourites rest: the card and the button agree, and the line explains the difference.
  assert.ok((await page.locator('.sheet-tabs button').first().boundingBox()).height>=44);
- await page.waitForFunction(()=>document.querySelector('[data-set=similar] img')&&document.querySelector('[data-set=screenshots] img'));
+ // Always the drawings, never one of the person's photos, in a fixed order and all in view.
+ assert.equal(await page.locator('.note img[src^="/assets/filters/"]').count(),8);assert.equal(await page.locator('.note img').count(),8);
+ assert.ok(await page.locator('.note img').evaluateAll(all=>all.every(i=>i.complete&&i.naturalWidth>0)),'every drawing loads');
+ assert.ok((await page.locator('.note').last().boundingBox()).y+(await page.locator('.note').last().boundingBox()).height<=(await page.locator('.filter-apply').boundingBox()).y,'the eight fit without scrolling at 390×844');
  assert.equal(await page.locator('.filter-reset').count(),0,'nothing to reset with the defaults');
- // «Un poco de todo» is a card like the others; an empty set shows its own drawing.
- await page.waitForFunction(()=>document.querySelector('[data-set=all] img:not(.note-art)')&&document.querySelector('[data-set=later] img.note-art')?.naturalWidth>0);
- results.push('bar, counts, weights and own photos');
+ results.push('bar, counts, weights and drawings');
  // 2019 whole, without paging month by month.
  await page.getByRole('button',{name:/^Fecha:/}).click();await page.getByRole('button',{name:'Elegir fechas'}).click();
  await page.getByLabel('Año',{exact:true}).selectOption('2019');await page.getByRole('button',{name:'Todo el año'}).click();
@@ -59,8 +56,8 @@ try{
  // Nothing on the phone: no picture, never a download; the weight is not invented.
  [context,page]=await open({nativeMedia:true,cloudOffline:true},undefined,()=>{for(const a of window.appleFixture.assets)delete a.bytes;});
  await sheet(page);await page.waitForTimeout(600);
- assert.equal(await page.locator('.note img:not(.note-art)').count(),0);assert.equal(await page.locator('.note img.note-art').count(),8);assert.match(await facts(page,'all'),/3 fotos\s+Peso sin medir/);
- results.push('iCloud-only library: drawings and «Peso sin medir»');
+ assert.match(await facts(page,'all'),/3 fotos\s+Peso sin medir/);
+ results.push('iCloud-only library: «Peso sin medir»');
  await context.close();
  // Four pages at a time: each check is independent.
  const cases=['es','en','fr','de','it','ar','ja'].flatMap(language=>[320,375].map(width=>({language,width})));

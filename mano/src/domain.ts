@@ -206,29 +206,21 @@ export function favoritesTotal(assets: Asset[], state: RecordState, filter: Filt
 }
 /** What a post-it in Filtros says about its set: how many files, what they weigh
  * (`unknown` of them not measured, so the weight is «al menos»), how many groups of
- * similar photos, and a few whose picture stands for the set: the newest, or with `seed` some at random. */
+ * similar photos. */
 /** `freeable`: at most what deleting frees when one photo of each group stays (duplicates only). */
-export type SetSummary = { count: number; bytes: number; freeable: number; unknown: number; groups: number; videos: number; covers: Asset[] };
-export function setSummary(assets: Asset[], state: RecordState, filter: Filter, now = Date.now(), keep = 4, seed?: number): SetSummary {
-  const rank = (a: Asset) => seed === undefined ? a.date : hash(a.id, seed); let last = -Infinity; const ranks: number[] = [];
+export type SetSummary = { count: number; bytes: number; freeable: number; unknown: number; groups: number; videos: number };
+export function setSummary(assets: Asset[], state: RecordState, filter: Filter, now = Date.now()): SetSummary {
   const test = pileTest(state, filter, now, assets);
   // Lightest photo of each group: keeping that one frees the most.
-  const groups = new Map<string, number>(), covers: Asset[] = []; let count = 0, bytes = 0, unknown = 0, videos = 0;
+  const groups = new Map<string, number>(); let count = 0, bytes = 0, unknown = 0, videos = 0;
   for (const a of assets) {
     if (!test(a)) continue;
     count++; if (a.bytes) bytes += a.bytes; else unknown++;
     if (a.kind === 'video') videos++;
     if (stackable(a)) groups.set(a.group!, Math.min(groups.get(a.group!) ?? Infinity, a.bytes ?? 0));
-    const r = rank(a);
-    if (covers.length < keep || r > last) {
-      const found = ranks.findIndex(c => r > c), at = found < 0 ? covers.length : found;
-      covers.splice(at, 0, a); ranks.splice(at, 0, r);
-      if (covers.length > keep) { covers.pop(); ranks.pop(); }
-      last = ranks[ranks.length - 1];
-    }
   }
   let kept = 0; for (const lightest of groups.values()) kept += lightest;
-  return { count, bytes, freeable: Math.max(0, bytes - kept), unknown, groups: groups.size, videos, covers };
+  return { count, bytes, freeable: Math.max(0, bytes - kept), unknown, groups: groups.size, videos };
 }
 /** The filters differ from the defaults (Modo Geek and «desde esta foto» are not filters).
  * Compared by meaning: a saved filter carries extra keys, so its text always differed. */
@@ -258,6 +250,11 @@ export const WIDGET_RANGES = ['1h', '24h', '7d', '30d'] as const;
 export type WidgetRange = typeof WIDGET_RANGES[number];
 export const widgetRange = (value: unknown): WidgetRange | undefined => WIDGET_RANGES.find(range => range === value);
 export const widgetFilter = (current: Filter, dateRange: WidgetRange): Filter => ({ ...initialFilter, order: current.order, geek: current.geek, dateRange });
+/** The whole library from the oldest on: what «Revisar en orden desde aquí» shows in Filtros. */
+export const timeOrder = (filter: Filter): Filter => ({ ...initialFilter, order: 'oldest', geek: filter.geek });
+/** Up to 1.2 the header had a switch that turned the filters off. Whoever left it off would have
+ * no way to see why: the same pile, said with an ordinary filter. */
+export const withoutSwitch = (filter: Filter): Filter => filter.off && filter.startAt === undefined ? timeOrder(filter) : filter;
 /** What the pile actually uses: the chosen filters, or — with the switch off — every
  * item in time order (from `startAt` when set, then wrapping to the older ones). */
 export function effectiveFilter(filter: Filter): Filter {

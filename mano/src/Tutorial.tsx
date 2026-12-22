@@ -4,7 +4,7 @@ import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, typ
 import { ArrowUUpLeftIcon, FolderSimplePlusIcon } from '@phosphor-icons/react';
 import { FinishButton } from './FinishButton';
 import { DecisionBar } from './DecisionBar';
-import { FilterSwitch, Wordmark } from './Chrome';
+import { FiltersButton, Wordmark } from './Chrome';
 import { Stamp, DecisionStamp, DecisionIcon } from './Stamp';
 import { cardBox } from './preview';
 import { haptic } from './haptics';
@@ -375,7 +375,7 @@ export function Tutorial({ done, skip }: { done: () => void; skip: (step: number
       <Spotlight on={asking} target={spots.target} travelKey={id} strong={nudge}/>
     </div>}
     <header className="archive-header is-session">
-      <span className="tut-inert" inert><FilterSwitch on toggle={() => {}} edit={() => {}}/></span>
+      <span className="tut-inert" inert><FiltersButton open={() => {}}/></span>
       <h1 className="header-brand"><div className="brand-status"><span className="brand-wordmark" aria-hidden="true"><Wordmark/></span><span className="sr-only">CocoWash</span></div></h1>
       <FinishButton pending={pending} busy={locked} announce={() => {}} finish={() => act({ kind: 'finish', via: 'button' })}/>
     </header>

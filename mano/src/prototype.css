@@ -1243,9 +1243,10 @@ button.inspect-set{left:0;right:0;margin-inline:auto;width:fit-content;transform
 .grid-stamp{width:34px;height:34px}
 .grid-stamp .stamp-star{width:30%}
 
-/* «Filtros» (user, 2026-11-12): one split button on the pile and in the Fototeca —
-   the funnel switches the filters, the word opens the editor. */
-.filter-switch{justify-self:start;display:inline-flex;align-items:stretch;padding:0;gap:0;overflow:hidden}
+/* «Filtros» (user, 2026-12-22): one button, icon and word; a dot while some filter is on. */
+.filters-open{justify-self:start;display:inline-flex;align-items:center;gap:7px;padding:0 15px 0 12px;padding-inline:12px 15px}
+.filters-icon{position:relative;display:grid;place-items:center}
+.filters-icon i{position:absolute;top:-4px;inset-inline-end:-5px;width:9px;height:9px;border-radius:50%;background:var(--cw-turquoise);box-shadow:0 0 0 2px var(--cw-paper-light)}
 .grid-selection-share{width:36px;justify-content:center;padding:0;background:rgba(250,246,238,.14);color:inherit}
 .grid-review-from{position:absolute;left:0;right:0;margin-inline:auto;width:fit-content;z-index:6;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:0;border-radius:var(--cw-radius-pill);background:var(--cw-paper-light);color:var(--cw-ink);box-shadow:inset 0 0 0 1.5px var(--cw-line-strong),0 4px 12px rgba(8,32,33,.16);font:600 14px/1 var(--cw-font);animation:cw-rise 180ms var(--cw-ease) both;-webkit-tap-highlight-color:transparent}
 @keyframes cw-fade-out{to{opacity:0}}
@@ -1271,25 +1272,6 @@ button.inspect-set{left:0;right:0;margin-inline:auto;width:fit-content;transform
 .center-notice-layer{position:fixed;inset:0;z-index:95;display:grid;place-items:center;pointer-events:none;padding:0 32px}
 .center-notice{grid-area:1/1;max-width:280px;padding:14px 20px;border-radius:var(--cw-radius-lg,18px);background:var(--cw-paper-light);color:var(--cw-ink);box-shadow:inset 0 0 0 1.5px var(--cw-line),0 12px 32px rgba(8,32,33,.22);text-align:center}
 .center-notice>span{display:block;white-space:pre-line;font:600 1rem/1.3 var(--cw-font-brand,var(--cw-font));text-wrap:balance}
-
-/* Filtros: one pill, the state in its icon (filled ✓ on, empty ✕ off). */
-.filter-switch button{display:grid;place-items:center;min-height:var(--cw-touch);padding:0;border:0;background:transparent;color:inherit;font:inherit;-webkit-tap-highlight-color:transparent}
-.filter-switch .filter-switch-toggle{position:relative;padding:0 3px 0 6px}
-.filter-switch .filter-switch-edit{padding:0 14px 0 5px}
-/* The knob (user, 2026-11-13: «ligeramente más grande… que dé la sensación de que está
-   haciendo algo»): on = turquoise, the decision bar's ink contour and base, a white ✓;
-   off = an empty dashed ring with a soft ✕. Each switch pops and sinks like a key. */
-.filter-switch-knob{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;box-sizing:border-box;
-  border:1.75px dashed var(--cw-line-strong);background:transparent;color:var(--cw-ink-faint);
-  transition:background-color 200ms var(--cw-ease),border-color 200ms var(--cw-ease),color 200ms var(--cw-ease),box-shadow 200ms var(--cw-ease),transform 120ms var(--cw-ease)}
-.filter-switch.is-on .filter-switch-knob{border:1.75px solid var(--cw-outline);background:var(--pal-turquoise,#1E7470);color:#fff;box-shadow:0 2px 0 var(--cw-outline)}
-.filter-switch-knob svg{color:inherit!important;animation:cw-knob-pop 320ms cubic-bezier(.3,1.5,.5,1) both}
-.filter-switch .filter-switch-toggle:active .filter-switch-knob{transform:translateY(2px) scale(.94);box-shadow:0 0 0 var(--cw-outline)}
-.filter-switch .filter-switch-edit{transition:color 200ms var(--cw-ease)}
-.filter-switch:not(.is-on) .filter-switch-edit{color:var(--cw-ink-soft)!important}
-@keyframes cw-knob-pop{from{transform:scale(.4) rotate(-40deg);opacity:0}}
-@media (prefers-reduced-motion:reduce){.filter-switch-knob svg{animation:none}}
-.filter-switch .filter-switch-toggle:active svg{transform:scale(.86)}
 
 /* Anchored stack = the pile's own Polaroid: same paper, padding, caption and shadows. */
 .inspection-mount{position:absolute;box-sizing:border-box;border-radius:var(--cw-radius-xs);background:var(--cw-paper-light);box-shadow:var(--cw-shadow-card);pointer-events:none}
@@ -1505,8 +1487,7 @@ button.inspect-set{left:0;right:0;margin-inline:auto;width:fit-content;transform
   .is-session .brand-status{min-width:0;width:100%}
   .is-session .brand-wordmark{width:100%;display:grid;place-items:center}
   .is-session .wordmark{width:auto;height:auto;max-width:100%;max-height:42px;min-width:64px}
-  .is-session .filter-switch .filter-switch-toggle{padding:0 2px 0 5px}
-  .is-session .filter-switch .filter-switch-edit{padding:0 11px 0 4px}
+  .is-session .filters-open{gap:5px;padding-inline:10px 11px}
 }
 
 /* Filtros (user, 2026-12-22). Type here is one voice, Plex: 12 to 15 px in 500/600. */
@@ -1550,21 +1531,22 @@ button.inspect-set{left:0;right:0;margin-inline:auto;width:fit-content;transform
 .calendar-jump{display:flex;gap:var(--cw-space-1)}
 .calendar-jump select{min-height:40px;padding:0 var(--cw-space-2);border:0;border-radius:10px;background:var(--cw-paper-light);box-shadow:inset 0 0 0 1px var(--cw-line);color:var(--cw-ink);font:600 1rem/1 var(--cw-font);text-transform:capitalize}
 .calendar-quick{display:grid;grid-template-columns:1fr 1fr;gap:var(--cw-space-2);margin:var(--cw-space-2) 0 var(--cw-space-3)}
-/* The quick filters (user, 2026-12-22): the same white box as the thin bar, with the same type.
-   Colour only tells the kinds apart, in two places: the frame of the photo and behind the name.
-   Nested corners share their centre: each inner radius is the outer one less the gap. */
-.notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.note{--kind:#BFDFD8;--box:16px;--gap:6px;--rim:4px;position:relative;display:flex;flex-direction:column;gap:8px;min-width:0;padding:var(--gap) var(--gap) 11px;border:0;border-radius:var(--box);background:var(--cw-row);box-shadow:inset 0 0 0 1px var(--cw-line);color:var(--cw-ink);text-align:start;transition:box-shadow var(--cw-base) var(--cw-ease)}
+/* The quick filters (user, 2026-12-22): the same white box as the thin bar, a drawing, the name
+   on its colour and the figures large. Small enough for all eight to show at once.
+   Nested corners share their centre: the drawing's radius is the box's less the gap. */
+.notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 8px}
+/* The panel fills the sheet, so the buttons rest at its foot when everything fits. */
+.native-sheet .mano-sheet-body>div:not([hidden]):has(>.filters-panel){flex:1;display:flex;flex-direction:column}
+.note{--kind:#BFDFD8;--box:16px;--gap:6px;position:relative;display:grid;grid-template-columns:67px minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:8px;row-gap:6px;min-width:0;padding:var(--gap);border:0;border-radius:var(--box);background:var(--cw-row);box-shadow:inset 0 0 0 1px var(--cw-line);color:var(--cw-ink);text-align:start;transition:box-shadow var(--cw-base) var(--cw-ease)}
 .note[data-set=similar]{--kind:#D3CBEE}.note[data-set=heavy]{--kind:#C3E2BE}.note[data-set=lowQuality]{--kind:#EFCFB4}.note[data-set=text]{--kind:#CDD6D6}
 .note[data-set=screenshots]{--kind:#BFD9EF}.note[data-set=later]{--kind:#F6D995}.note[data-set=favorites]{--kind:#F7C5CB}
-.note-window{display:block;padding:var(--rim);border-radius:calc(var(--box) - var(--gap));background:var(--kind)}
-.note-photo{position:relative;display:block;aspect-ratio:3/4;overflow:hidden;border-radius:calc(var(--box) - var(--gap) - var(--rim));background:rgba(255,255,255,.45)}
-.note-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-/* Papers and chats: recognisable, not readable. The drawings are nobody's. */
-.note-photo.is-shy img:not(.note-art){filter:blur(3px);scale:1.08}
-.note-label{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
-.note-label strong{padding:4px 8px;border-radius:8px;background:var(--kind);font:600 .875rem/1.15 var(--cw-font);overflow-wrap:anywhere}
-.note-facts{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1px 8px;box-sizing:border-box;width:100%;padding:0 4px;font:500 var(--cw-text-xs)/1.3 var(--cw-font);font-variant-numeric:tabular-nums;color:var(--cw-ink-soft)}
+.note-art{grid-row:2;grid-column:1;display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:calc(var(--box) - var(--gap))}
+.note-label{display:contents}
+.note-label strong{grid-column:1/-1;justify-self:start;padding:4px 9px;border-radius:calc(var(--box) - var(--gap));background:var(--kind);font:600 .875rem/1.15 var(--cw-font);overflow-wrap:anywhere}
+.note-facts{align-self:center;display:flex;flex-direction:column;gap:3px;min-width:0;font:500 .875rem/1.2 var(--cw-font);font-variant-numeric:tabular-nums;color:var(--cw-ink-soft)}
+.note-facts>span:first-child{font-size:1rem;font-weight:600;color:var(--cw-ink)}
+.note.is-empty .note-art{opacity:.55}
+.note.is-empty .note-facts>span{font-size:.875rem;font-weight:500;color:var(--cw-ink-soft)}
 .note-check{position:absolute;top:-6px;inset-inline-end:-5px;display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:var(--cw-turquoise);color:#fff;box-shadow:0 0 0 2px var(--cw-sheet-native)}
 .note[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--cw-turquoise)}
 /* Below: what the chosen card holds, and the way in with how many. */
@@ -1576,5 +1558,5 @@ button.inspect-set{left:0;right:0;margin-inline:auto;width:fit-content;transform
 .filter-actions .sheet-action{flex:1 1 0;width:auto;padding:0 var(--cw-space-3);gap:10px}
 .filter-reset{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 14px 0 12px;border:0;background:color-mix(in srgb,var(--cw-ink) 8%,transparent);color:var(--cw-ink)}
 .filter-actions .filter-reset{font-size:.875rem}
-@container (max-width:320px){.tune-cell{padding-inline:7px 3px;column-gap:0}.tune-name{font-size:.6875rem}.tune-now{font-size:var(--cw-text-sm);letter-spacing:-.01em}.notes{gap:8px}
+@container (max-width:320px){.tune-cell{padding-inline:7px 3px;column-gap:0}.tune-name{font-size:.6875rem}.tune-now{font-size:var(--cw-text-sm);letter-spacing:-.01em}.notes{gap:7px}.note{grid-template-columns:50px minmax(0,1fr);column-gap:6px}.note-label strong{padding-inline:7px;font-size:var(--cw-text-sm)}.note-facts{font-size:var(--cw-text-xs)}.note-facts>span:first-child{font-size:.875rem}
  .filter-reset{padding:0;width:var(--cw-control);flex:none;gap:0}.filter-actions .filter-reset{font-size:0}}

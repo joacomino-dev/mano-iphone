@@ -131,7 +131,6 @@ test('«Duplicadas y parecidas»: only groups with two photos left, never videos
   assert.deepEqual([all.count, all.groups, all.bytes, all.unknown, all.videos], [4, 2, 300, 1, 0]);
   const two = setSummary([p('a1', 'g', { bytes: 300 }), p('a2', 'g', { bytes: 100 }), p('a3', 'g', { bytes: 200 })], initialState(), similar, 10);
   assert.equal(two.freeable, 500, 'at most: the lightest one stays');
-  assert.deepEqual(all.covers.map(a => a.id), ['a4', 'a3', 'a2', 'a1'], 'newest first');
   // One of the pair marked for deletion: the other is no longer a duplicate.
   const dropped = decide(initialState(), ['a1'], 'discard', 10);
   assert.deepEqual([...liveGroups(lib, dropped)], ['h']);
@@ -160,17 +159,20 @@ test('«Resetear filtros» is off for the defaults even after they were saved', 
   for (const change of [{ smart: 'similar' }, { order: 'oldest' }, { media: 'video' }, { dateRange: '7d' }, { seal: 2 }, { includeWaiting: true }]) assert.equal(filterChanged({ ...defaultFilter, ...change }), true);
 });
 
-test('random covers: from the set, never repeated, and different with another seed', async () => {
-  const { setSummary } = await import('../src/domain.ts');
-  const lib = Array.from({ length: 200 }, (_, i) => ({ id: `r${i}`, kind: 'photo', date: i, width: 1, height: 1, duration: 0 }));
-  const pick = seed => setSummary(lib, initialState(), defaultFilter, 1000, 12, seed).covers.map(a => a.id);
-  assert.equal(new Set(pick(7)).size, 12); assert.deepEqual(pick(7), pick(7)); assert.notDeepEqual(pick(7), pick(8));
-  assert.deepEqual(setSummary(lib, initialState(), defaultFilter, 1000, 3).covers.map(a => a.id), ['r199', 'r198', 'r197']);
-});
-
 test('«Vídeos pesados»: measured videos over 50 MB, heaviest first whatever the order', () => {
   const v = (id, bytes, kind = 'video') => ({ id, kind, date: 1, width: 1, height: 1, duration: 9, bytes });
   const lib = [v('a', 60e6), v('b', 40e6), v('c', 900e6), v('d', undefined), v('e', 90e6, 'photo'), v('f', 200e6)];
   assert.deepEqual(eligible(lib, initialState(), { ...defaultFilter, smart: 'heavy' }, 10).map(a => a.id), ['c', 'f', 'a']);
   assert.equal(normalizeFilter({ ...defaultFilter, smart: 'heavy' }).smart, 'heavy');
+});
+
+test('filters left off with the old switch become an ordinary time-order filter', async () => {
+  const { withoutSwitch, effectiveFilter } = await import('../src/domain.ts');
+  const lib = Array.from({ length: 9 }, (_, i) => ({ id: `o${i}`, kind: i % 2 ? 'photo' : 'video', date: 9 - i, width: 1, height: 1, duration: 0 }));
+  const off = normalizeFilter({ ...defaultFilter, media: 'video', off: true, geek: true });
+  const moved = withoutSwitch(off);
+  assert.equal(moved.off, undefined); assert.equal(moved.geek, true);
+  assert.deepEqual(eligible(lib, initialState(), moved, 10).map(a => a.id), eligible(lib, initialState(), effectiveFilter(off), 10).map(a => a.id));
+  const from = { ...off, startAt: 4 }; assert.equal(withoutSwitch(from), from, '«desde esta foto» stays');
+  assert.equal(withoutSwitch(defaultFilter), defaultFilter);
 });
