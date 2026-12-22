@@ -1492,7 +1492,7 @@ button.inspect-set{left:0;right:0;margin-inline:auto;width:fit-content;transform
 .chip:active{transform:scale(.98)}
 /* Apple-like month: round days, the chosen ends filled, the days between tinted. */
 
-@media (prefers-reduced-motion:reduce){.tune-caret,.album{transition:none}.chip:active,.album:active{transform:none}}
+@media (prefers-reduced-motion:reduce){.tune-caret,.note{transition:none}.chip:active,.note:active{transform:none}}
 /* 1.2: tips that explain (the seal) close with «Comprendo», like the rest of the coaching. */
 .tip.is-seal .tip-bubble{cursor:default}
 .tip.is-seal .coach-bubble{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
@@ -1510,10 +1510,11 @@ button.inspect-set{left:0;right:0;margin-inline:auto;width:fit-content;transform
 }
 
 /* Filtros (user, 2026-12-22). Type here is two voices only: Plex for everything one reads or
-   sets, 13 and 15 px in 500/600; Fredoka only for the name on each album. */
+   sets, 13 and 15 px in 500/600; Fredoka only for the name on each card. */
 .sheet-tabs button{min-height:40px;padding:4px 6px;font-size:var(--cw-text-sm);line-height:1.2}
 .sheet-tabs{border-radius:14px;margin-bottom:0}
 .sheet-tabs button{border-radius:10px}
+@media (max-width:340px){.sheet-tabs button{padding-inline:2px;font-size:var(--cw-text-xs)}}
 .mano-sheet-body>div:not([hidden])>.settings-panel{margin-top:var(--cw-space-4)}
 .filters-panel{gap:var(--cw-space-4);padding-top:var(--cw-space-3)}
 /* The thin bar: four cells, name over value, one arrow each. */
@@ -1539,35 +1540,36 @@ button.inspect-set{left:0;right:0;margin-inline:auto;width:fit-content;transform
 .calendar-jump{display:flex;gap:var(--cw-space-1)}
 .calendar-jump select{min-height:40px;padding:0 var(--cw-space-2);border:0;border-radius:10px;background:var(--cw-paper-light);box-shadow:inset 0 0 0 1px var(--cw-line);color:var(--cw-ink);font:600 1rem/1 var(--cw-font);text-transform:capitalize}
 .calendar-quick{display:grid;grid-template-columns:1fr 1fr;gap:var(--cw-space-2);margin:var(--cw-space-2) 0 var(--cw-space-3)}
-/* Albums: one solid cover with its spine, the block of pages showing past it, the person's
-   photo held by four paper corners and the name straight on the cover. No bands, no icons.
-   Every cover carries white text at 4.5:1 or more. In Arabic the spine is on the right. */
-.albums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px;padding:5px 4px}
-.album{--cover:#1E7470;--r:11px;position:relative;display:flex;min-width:0;padding:0 0 7px;padding-inline-end:5px;border:0;border-radius:5px;border-start-end-radius:var(--r);border-end-end-radius:var(--r);background:color-mix(in srgb,var(--cover) 66%,#0A1C1C);box-shadow:0 10px 14px -10px rgba(18,45,46,.55);color:#fff;text-align:start;transition:box-shadow var(--cw-base) var(--cw-ease)}
-.album[data-set=similar]{--cover:#5C5A8A}.album[data-set=lowQuality]{--cover:#7A4329}.album[data-set=text]{--cover:#4E5A68}
-.album[data-set=screenshots]{--cover:#3F678F}.album[data-set=later]{--cover:#95561C}.album[data-set=favorites]{--cover:#A8415C}
-.album::before{content:"";position:absolute;inset-block:4px 3px;inset-inline:4px 2px;border-radius:3px;border-start-end-radius:9px;border-end-end-radius:9px;background:repeating-linear-gradient(#FAF6EE 0 1px,#D9CBB0 1px 2px)}
-.album-cover{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;gap:9px;padding:9px 9px 11px;padding-inline-start:20px;border-radius:5px;border-start-end-radius:var(--r);border-end-end-radius:var(--r);background:var(--cover)}
-.album-cover::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:11px;border-start-start-radius:5px;border-end-start-radius:5px;background:rgba(0,0,0,.17);border-inline-end:1px solid rgba(255,255,255,.2)}
-.album-photos{position:relative;display:grid;gap:13px}
-.mount{position:relative;display:block;aspect-ratio:4/3;background:rgba(0,0,0,.16)}
-.mount img{display:block;width:100%;height:100%;object-fit:cover}
-.mount::after{--c:#F7EFDF;--s:12px;content:"";position:absolute;inset:-3px;background:linear-gradient(135deg,var(--c) 50%,transparent 51%) 0 0,linear-gradient(225deg,var(--c) 50%,transparent 51%) 100% 0,linear-gradient(45deg,var(--c) 50%,transparent 51%) 0 100%,linear-gradient(315deg,var(--c) 50%,transparent 51%) 100% 100%;background-size:var(--s) var(--s);background-repeat:no-repeat}
-.mount:not(:has(img))::after{opacity:.55}
-/* Duplicates: the same moment twice, one print over the other. */
-.album-photos.is-pair{display:block;aspect-ratio:4/3}
-.is-pair .mount{position:absolute;inset-block:16% 0;inset-inline:20% 0;aspect-ratio:auto;box-shadow:0 0 0 3px var(--cover)}
-.is-pair .mount.is-behind{inset-block:0 16%;inset-inline:0 20%;box-shadow:none}
-.album-check{position:absolute;top:-4px;inset-inline-end:-4px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff;color:var(--cw-turquoise);box-shadow:0 1px 4px rgba(10,28,28,.45)}
-.album-label{display:flex;flex-direction:column;gap:4px;min-width:0}
-.album-label strong{font:600 1rem/1.15 var(--cw-font-brand);overflow-wrap:anywhere}
-.album-facts{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1px 10px;font:500 var(--cw-text-sm)/1.25 var(--cw-font);font-variant-numeric:tabular-nums;color:rgba(255,255,255,.92)}
-.album[aria-pressed=true]{box-shadow:0 0 0 2px var(--cw-sheet-native),0 0 0 5px var(--cw-turquoise)}
-.album.is-wide{grid-column:1/-1}
-.is-wide .mount{aspect-ratio:5/4}
-.is-wide .album-label{flex-direction:row;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 14px}
-.is-wide .album-facts{gap:14px}
-/* Below: what the chosen album holds, and the way in with how many. */
+/* The quick filters: the pile's own paper card, small. Same paper, corner and photo; each kind
+   has its paper colour and the text sits on that same paper. Nothing else. */
+.notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;padding:4px}
+.note{--paper:#FFFDF8;position:relative;display:flex;flex-direction:column;gap:9px;min-width:0;padding:7px 7px 11px;border:0;border-radius:4px;background:var(--paper);box-shadow:var(--cw-shadow-card);color:var(--cw-ink);text-align:start;transition:box-shadow var(--cw-base) var(--cw-ease)}
+.note[data-set=similar]{--paper:#E4E0F1}.note[data-set=lowQuality]{--paper:#EFDCCB}.note[data-set=text]{--paper:#E0E5E4}
+.note[data-set=screenshots]{--paper:#D6E5F1}.note[data-set=later]{--paper:#F8E5BE}.note[data-set=favorites]{--paper:#F9D9DC}
+.note-window{position:relative;display:block;aspect-ratio:4/3}
+.note-photo{position:relative;display:block;width:100%;height:100%;overflow:hidden;border-radius:1px;background:color-mix(in srgb,var(--cw-ink) 8%,var(--paper))}
+.note-window>.note-photo,.note-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* Duplicates lie as a small pile, as they do on the main screen. */
+.note[data-set=similar]{isolation:isolate}
+.note[data-set=similar]::before,.note[data-set=similar]::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:4px;background:inherit}
+.note[data-set=similar]::before{z-index:-2;rotate:2.6deg;background:#CFC9E4;box-shadow:var(--cw-shadow-card)}
+.note-label{display:flex;flex-direction:column;gap:3px;min-width:0;padding:0 3px}
+.note-label strong{font:600 1rem/1.15 var(--cw-font-brand);overflow-wrap:anywhere}
+.note-facts{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1px 10px;font:500 var(--cw-text-sm)/1.25 var(--cw-font);font-variant-numeric:tabular-nums;color:var(--cw-ink-soft)}
+.note-check{position:absolute;top:-7px;inset-inline-end:-7px;display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:var(--cw-turquoise);color:#fff;box-shadow:0 0 0 2px var(--cw-sheet-native)}
+.note[aria-pressed=true],.note[data-set=similar][aria-pressed=true]::after{box-shadow:0 0 0 3px var(--cw-turquoise)}
+/* «Un poco de todo»: a green tray with cards lying at random. */
+.note[data-set=all]{grid-column:1/-1;gap:12px;padding:16px 14px 13px;border-radius:16px;background:var(--cw-turquoise);box-shadow:none;color:#fff}
+.note[data-set=all][aria-pressed=true]{box-shadow:0 0 0 2px var(--cw-sheet-native),0 0 0 5px var(--cw-turquoise)}
+.note-shuffle{display:flex;justify-content:center;align-items:center;min-height:84px;padding:0 6px}
+.note-mini{flex:0 0 24%;margin:0 -1.7%;padding:4px 4px 12px;border-radius:3px;background:#FFFDF8;box-shadow:0 1px 2px rgba(8,32,33,.25),0 5px 10px rgba(8,32,33,.22)}
+.note-mini .note-photo{height:auto;aspect-ratio:1}
+.note-mini:nth-child(1){rotate:-8deg;translate:0 4px}.note-mini:nth-child(2){rotate:4deg;translate:0 -3px;z-index:1}.note-mini:nth-child(3){rotate:-3deg;translate:0 5px}.note-mini:nth-child(4){rotate:7deg;translate:0 -2px;z-index:1}.note-mini:nth-child(5){rotate:-5deg;translate:0 3px}
+.note[data-set=all] .note-label{flex-direction:row;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 14px}
+.note[data-set=all] .note-facts{gap:14px;color:rgba(255,255,255,.94)}
+/* Android has one set less: the last card would sit alone, so it lies across. */
+.note:last-child:nth-child(even){grid-column:1/-1;display:grid;grid-template-columns:calc(50% - 13px) minmax(0,1fr);align-items:center;gap:12px;padding-bottom:7px}
+/* Below: what the chosen card holds, and the way in with how many. */
 .filter-apply{margin:0 -4px;padding:var(--cw-space-3) 4px var(--cw-space-2);box-shadow:0 -10px 14px -8px rgba(255,255,255,.95)}
 .native-sheet .filter-apply{margin-inline:calc(-1*var(--cw-space-5));padding-inline:var(--cw-space-5);padding-bottom:var(--cw-space-5);box-shadow:0 -10px 14px -8px rgba(250,246,238,.95)}
 .filter-apply p{margin:0;font:500 var(--cw-text-sm)/1.35 var(--cw-font);text-align:center;text-wrap:balance;color:var(--cw-ink-soft)}
@@ -1577,5 +1579,5 @@ button.inspect-set{left:0;right:0;margin-inline:auto;width:fit-content;transform
 .filter-reset{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 14px 0 12px;border:0;background:color-mix(in srgb,var(--cw-ink) 8%,transparent);color:var(--cw-ink)}
 .filter-actions .filter-reset{font-size:.875rem}
 .apply-count{display:inline-grid;place-items:center;min-width:28px;height:24px;padding:0 8px;border-radius:12px;background:rgba(255,255,255,.18);font-size:var(--cw-text-sm);font-variant-numeric:tabular-nums}
-@container (max-width:320px){.tune-cell{padding-inline:7px 3px;column-gap:0}.tune-name{font-size:.6875rem}.tune-now{font-size:var(--cw-text-sm);letter-spacing:-.01em}.albums{gap:16px 10px}.album-cover{padding-inline:18px 8px}
+@container (max-width:320px){.tune-cell{padding-inline:7px 3px;column-gap:0}.tune-name{font-size:.6875rem}.tune-now{font-size:var(--cw-text-sm);letter-spacing:-.01em}.notes{gap:12px 10px}
  .filter-reset{padding:0;width:var(--cw-control);flex:none;gap:0}.filter-actions .filter-reset{font-size:0}}

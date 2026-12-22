@@ -13,7 +13,7 @@ media y activa sesión; `sheet` abre filtros, álbumes o revisión; `inspect` a�
 overlay, con `pinnedInspect` para zoom. Fin de sesión puede guardar pendientes
 sin borrar. No se está utilizando FlowStack como router de la app.
 
-`Filters.tsx` (barra delgada y álbumes, CW-CL-104) mantiene draft y calendario local y llama callbacks del padre.
+`Filters.tsx` (barra delgada y mini tarjetas, CW-CL-104) mantiene draft y calendario local y llama callbacks del padre.
 `Inspector.tsx` incluye medición, zoom/pan, foco y lecturas metadata, no solo JSX.
 `InlineVideo.tsx` maneja ciclo de vida HTMLVideoElement, poster y fallback.
 `Sheet` usa BottomSheet/teclado del runtime en preview y Dialog Radix en iOS.

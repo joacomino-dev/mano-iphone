@@ -21,7 +21,7 @@ try{
  results.push('anything else is ignored');
  // Over an open sheet with another filter: the sheet closes and that filter goes.
  await page.locator('#filter-trigger').click();await page.locator('[data-set=screenshots]').click();await page.getByRole('button',{name:'Aplicar filtros'}).click();
- await page.locator('.empty-state').waitFor();await page.locator('#filter-trigger').click();await page.locator('.albums').waitFor();
+ await page.locator('.empty-state').waitFor();await page.locator('#filter-trigger').click();await page.locator('.notes').waitFor();
  await tap(page,'7d');await page.waitForFunction(()=>!document.querySelector('.native-sheet'));await ready(page);await total(page,4);
  results.push('closes what is open and replaces the filter');
  // While Photos is deleting, the request waits; then a new round starts by itself (synthetic library).

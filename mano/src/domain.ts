@@ -206,9 +206,10 @@ export function favoritesTotal(assets: Asset[], state: RecordState, filter: Filt
 }
 /** What a post-it in Filtros says about its set: how many files, what they weigh
  * (`unknown` of them not measured, so the weight is «al menos»), how many groups of
- * similar photos, and the newest few, whose picture stands for the set. */
+ * similar photos, and a few whose picture stands for the set: the newest, or with `seed` some at random. */
 export type SetSummary = { count: number; bytes: number; unknown: number; groups: number; videos: number; covers: Asset[] };
-export function setSummary(assets: Asset[], state: RecordState, filter: Filter, now = Date.now(), keep = 4): SetSummary {
+export function setSummary(assets: Asset[], state: RecordState, filter: Filter, now = Date.now(), keep = 4, seed?: number): SetSummary {
+  const rank = (a: Asset) => seed === undefined ? a.date : hash(a.id, seed); let last = -Infinity; const ranks: number[] = [];
   const test = filter.smart === 'favorites' ? favoriteTest(state, filter, now) : pileTest(state, filter, now, assets);
   const groups = new Set<string>(), covers: Asset[] = []; let count = 0, bytes = 0, unknown = 0, videos = 0;
   for (const a of assets) {
@@ -216,9 +217,12 @@ export function setSummary(assets: Asset[], state: RecordState, filter: Filter, 
     count++; if (a.bytes) bytes += a.bytes; else unknown++;
     if (a.kind === 'video') videos++;
     if (stackable(a)) groups.add(a.group!);
-    if (covers.length < keep || a.date > covers[covers.length - 1].date) {
-      const at = covers.findIndex(c => a.date > c.date); covers.splice(at < 0 ? covers.length : at, 0, a);
-      if (covers.length > keep) covers.pop();
+    const r = rank(a);
+    if (covers.length < keep || r > last) {
+      const found = ranks.findIndex(c => r > c), at = found < 0 ? covers.length : found;
+      covers.splice(at, 0, a); ranks.splice(at, 0, r);
+      if (covers.length > keep) { covers.pop(); ranks.pop(); }
+      last = ranks[ranks.length - 1];
     }
   }
   return { count, bytes, unknown, groups: groups.size, videos, covers };

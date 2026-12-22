@@ -157,3 +157,11 @@ test('«Resetear filtros» is off for the defaults even after they were saved', 
   assert.equal(filterChanged({ ...normalizeFilter(defaultFilter), geek: true, off: true }), false);
   for (const change of [{ smart: 'similar' }, { order: 'oldest' }, { media: 'video' }, { dateRange: '7d' }, { seal: 2 }, { includeWaiting: true }]) assert.equal(filterChanged({ ...defaultFilter, ...change }), true);
 });
+
+test('random covers: from the set, never repeated, and different with another seed', async () => {
+  const { setSummary } = await import('../src/domain.ts');
+  const lib = Array.from({ length: 200 }, (_, i) => ({ id: `r${i}`, kind: 'photo', date: i, width: 1, height: 1, duration: 0 }));
+  const pick = seed => setSummary(lib, initialState(), defaultFilter, 1000, 12, seed).covers.map(a => a.id);
+  assert.equal(new Set(pick(7)).size, 12); assert.deepEqual(pick(7), pick(7)); assert.notDeepEqual(pick(7), pick(8));
+  assert.deepEqual(setSummary(lib, initialState(), defaultFilter, 1000, 3).covers.map(a => a.id), ['r199', 'r198', 'r197']);
+});
