@@ -10,7 +10,7 @@ const results=[],errors=[];
 const library=()=>{const f=window.appleFixture,at=[.5,5,30,24*5,24*20,24*200];f.assets=at.map((hours,i)=>({id:`w-${i}`,kind:'photo',date:Date.now()-hours*3600000,width:1000,height:1500,duration:0,demo:true,bytes:1e6}));};
 const open=async(extra)=>{const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});await context.addInitScript(installAppleFixture,{});await context.addInitScript(library);if(extra)await context.addInitScript(extra);
  const page=await context.newPage();page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));await page.goto(url);return [context,page];};
-const ready=async page=>{await page.locator('.photo-card.front').waitFor();await page.waitForFunction(()=>!document.querySelector('.splash-lockup'));};
+const ready=async page=>{await page.waitForFunction(()=>document.querySelectorAll('.photo-card.front').length===1);await page.waitForFunction(()=>!document.querySelector('.splash-lockup'));};
 const tap=(page,range)=>page.evaluate(r=>window.appleFixture.emit('openReview',{range:r}),range);
 const total=(page,n)=>page.waitForFunction(n=>new RegExp(`de ${n} `).test(document.querySelector('[role=progressbar]')?.getAttribute('aria-label')??''),n);
 try{
@@ -21,7 +21,7 @@ try{
  results.push('anything else is ignored');
  // Over an open sheet with another filter: the sheet closes and that filter goes.
  await page.locator('#filter-trigger').click();await page.locator('[data-set=screenshots]').click();await page.getByRole('button',{name:'Aplicar filtros'}).click();
- await page.locator('.empty-state').waitFor();await page.locator('#filter-trigger').click();await page.locator('.postits').waitFor();
+ await page.locator('.empty-state').waitFor();await page.locator('#filter-trigger').click();await page.locator('.albums').waitFor();
  await tap(page,'7d');await page.waitForFunction(()=>!document.querySelector('.native-sheet'));await ready(page);await total(page,4);
  results.push('closes what is open and replaces the filter');
  // While Photos is deleting, the request waits; then a new round starts by itself (synthetic library).

@@ -1,9 +1,9 @@
 # CocoWash — estado vigente
 
-## Claude CW-CL-104 — Filtros con post-its y widget «Revisar fotos» (2026-12-22, local)
+## Claude CW-CL-104 — Filtros con álbumes y widget «Revisar fotos» (2026-12-22, local)
 
-Filtros: barra delgada (Tipo · Fecha · Orden · Sellos) y post-its con una foto propia, cuántas y cuánto pesan;
-nuevo «Duplicadas y parecidas» y cualquier año en un toque. Widget en iPhone (extensión `CocoWidgetExtension`) y
+Filtros: barra delgada (Tipo · Fecha · Orden · Sellos) y álbumes con fotos propias en la tapa, cuántas y cuánto pesan;
+nuevo «Duplicadas» y cualquier año en un toque. Widget en iPhone (extensión `CocoWidgetExtension`) y
 Android (`CocoReviewWidget`): 1 hora, 1 día, 1 semana, 1 mes; sin fotos ni App Group. Navegador y unitarias PASS;
 **Swift y Kotlin sin compilar todavía** (CI), sin QA en teléfono y sin publicar. Filtros escritos: solo idea (R-89).
 

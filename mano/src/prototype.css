@@ -1050,7 +1050,6 @@ input:not([type=checkbox]):not([type=range]),textarea{-webkit-user-select:text;u
 .session-done.is-freed .freed-steps{gap:2px}
 
 /* Filtros › Restablecer: a quiet outlined pill, centred, border in its own colour. */
-.filter-reset{display:flex;justify-content:center;margin:0 0 var(--cw-space-2)}
 .filter-reset button{display:inline-flex;align-items:center;gap:6px;min-height:var(--cw-touch);padding:0 var(--cw-space-4);border:1.5px solid currentColor;border-radius:var(--cw-radius-pill);background:transparent;color:var(--cw-ink-soft);font-size:var(--cw-text-sm);font-weight:500}
 
 /* 0.9.9.1: content scrolling under the Filtros/Ajustes/Apoyo tabs disappears at
@@ -1493,13 +1492,7 @@ button.inspect-set{left:0;right:0;margin-inline:auto;width:fit-content;transform
 .chip:active{transform:scale(.98)}
 /* Apple-like month: round days, the chosen ends filled, the days between tinted. */
 
-.filter-actions{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--cw-space-2);margin-top:var(--cw-space-2)}
-.filter-actions .sheet-action{margin:0}
-.filter-reset{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--cw-control);padding:0 var(--cw-space-4);border:0;border-radius:var(--cw-radius-md);background:color-mix(in srgb,var(--cw-ink) 8%,transparent);color:var(--cw-ink);font:600 var(--cw-text-sm)/1.15 var(--cw-font)}
-.filter-reset:disabled{opacity:.4}
-/* Narrow phones: the reset keeps its name for VoiceOver and shows only its arrow. */
-@container (max-width:320px){.filter-actions{grid-template-columns:var(--cw-control) minmax(0,1fr)}.filter-reset{padding:0;gap:0;font-size:0}}
-@media (prefers-reduced-motion:reduce){.tune-caret,.postit{transition:none}.chip:active,.postit:active{transform:none}}
+@media (prefers-reduced-motion:reduce){.tune-caret,.album{transition:none}.chip:active,.album:active{transform:none}}
 /* 1.2: tips that explain (the seal) close with «Comprendo», like the rest of the coaching. */
 .tip.is-seal .tip-bubble{cursor:default}
 .tip.is-seal .coach-bubble{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
@@ -1515,18 +1508,22 @@ button.inspect-set{left:0;right:0;margin-inline:auto;width:fit-content;transform
   .is-session .filter-switch .filter-switch-toggle{padding:0 2px 0 5px}
   .is-session .filter-switch .filter-switch-edit{padding:0 11px 0 4px}
 }
-@container (max-width:320px){.filter-reset{min-height:44px}}
 
-/* Filtros (user, 2026-12-22). First a thin bar: four cells with their value; the open one
-   shows its choices right below, inside the same paper. */
+/* Filtros (user, 2026-12-22). Type here is two voices only: Plex for everything one reads or
+   sets, 13 and 15 px in 500/600; Fredoka only for the name on each album. */
+.sheet-tabs button{min-height:40px;padding:4px 6px;font-size:var(--cw-text-sm);line-height:1.2}
+.sheet-tabs{border-radius:14px;margin-bottom:0}
+.sheet-tabs button{border-radius:10px}
+.mano-sheet-body>div:not([hidden])>.settings-panel{margin-top:var(--cw-space-4)}
+.filters-panel{gap:var(--cw-space-4);padding-top:var(--cw-space-3)}
+/* The thin bar: four cells, name over value, one arrow each. */
 .tune-bar{border-radius:14px;background:var(--cw-row);box-shadow:inset 0 0 0 1px var(--cw-line)}
 .tune-cells{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
-.tune-cell{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;min-width:0;min-height:var(--cw-touch);padding:5px 4px 5px 9px;padding-inline:9px 4px;border:0;border-radius:14px;background:transparent;color:var(--cw-ink);text-align:start}
-.tune-cell+.tune-cell::before{content:"";position:absolute;inset-block:10px;inset-inline-start:0;width:1px;background:var(--cw-line)}
-.tune-name{display:flex;align-items:center;gap:3px;max-width:100%;font:500 .6875rem/1.1 var(--cw-font);color:var(--cw-ink-soft);white-space:nowrap}
-.tune-now{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 var(--cw-text-sm)/1.15 var(--cw-font-brand)}
+.tune-cell{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center;gap:3px 2px;min-width:0;min-height:48px;padding:0;padding-inline:11px 7px;border:0;border-radius:14px;background:transparent;color:var(--cw-ink);text-align:start}
+.tune-cell+.tune-cell::before{content:"";position:absolute;inset-block:12px;inset-inline-start:0;width:1px;background:var(--cw-line)}
+.tune-name,.tune-now{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 var(--cw-text-xs)/1.15 var(--cw-font);color:var(--cw-ink-soft)}
+.tune-now{grid-column:1/-1;font-size:.875rem;font-weight:600;color:var(--cw-ink)}
 .tune-cell.is-on .tune-now{color:var(--cw-turquoise-deep)}
-.tune-cell.is-on .tune-name svg:first-child{color:var(--cw-turquoise)}
 .tune-cell[aria-expanded=true]{background:var(--cw-pick)}
 .tune-cell[aria-expanded=true]::before,.tune-cell[aria-expanded=true]+.tune-cell::before{opacity:0}
 .tune-caret{flex-shrink:0;color:var(--cw-ink-faint);transition:rotate var(--cw-base) var(--cw-ease)}
@@ -1542,32 +1539,43 @@ button.inspect-set{left:0;right:0;margin-inline:auto;width:fit-content;transform
 .calendar-jump{display:flex;gap:var(--cw-space-1)}
 .calendar-jump select{min-height:40px;padding:0 var(--cw-space-2);border:0;border-radius:10px;background:var(--cw-paper-light);box-shadow:inset 0 0 0 1px var(--cw-line);color:var(--cw-ink);font:600 1rem/1 var(--cw-font);text-transform:capitalize}
 .calendar-quick{display:grid;grid-template-columns:1fr 1fr;gap:var(--cw-space-2);margin:var(--cw-space-2) 0 var(--cw-space-3)}
-/* Post-its: the set's name, one of the person's own photos stuck on it, how many and how
-   heavy. Tinted note paper with a darker gum strip on top and a lifted corner. */
-.postits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--cw-space-4) var(--cw-space-3);padding:var(--cw-space-1) 2px}
-.postit{--note:color-mix(in srgb,var(--tone) 24%,#FFF9EC);position:relative;display:flex;flex-direction:column;gap:var(--cw-space-2);min-width:0;padding:10px 10px 12px;border:0;border-radius:3px 3px 18px 3px;background:linear-gradient(color-mix(in srgb,var(--tone) 13%,transparent) 0 46px,transparent 46px),linear-gradient(170deg,color-mix(in srgb,#fff 34%,var(--note)),var(--note));box-shadow:0 1px 1px rgba(59,30,16,.10),0 7px 12px -5px rgba(59,30,16,.28);color:var(--cw-ink);text-align:start;rotate:-.7deg;transition:rotate var(--cw-base) var(--cw-ease),box-shadow var(--cw-base) var(--cw-ease)}
-.postit:nth-child(3n+2){rotate:.8deg}.postit:nth-child(4n+3){rotate:.35deg}
-/* The corner that never quite sticks. */
-.postit::after{content:"";position:absolute;right:0;bottom:0;width:18px;height:18px;border-radius:18px 0 18px 0;background:linear-gradient(135deg,color-mix(in srgb,#fff 60%,var(--note)) 20%,color-mix(in srgb,var(--tone) 38%,#FFF9EC));box-shadow:-1px -1px 2px rgba(59,30,16,.12)}
-.postit:active{transform:scale(.98)}
-.postit-title{display:flex;align-items:center;gap:6px;min-height:34px;min-width:0}
-.postit-title svg{flex-shrink:0;color:color-mix(in srgb,var(--tone) 82%,#000)}
-.postit-title strong{min-width:0;font:600 var(--cw-text-md)/1.12 var(--cw-font-brand);overflow-wrap:anywhere}
-.postit-photo{position:relative;display:block;aspect-ratio:5/4}
-.postit-print{position:absolute;inset:0;overflow:hidden;border:4px solid #fff;border-radius:3px;background:#fff;box-shadow:0 1px 3px rgba(18,45,46,.28)}
-.postit-print img{display:block;width:100%;height:100%;object-fit:cover}
-.postit.has-twin .postit-print{inset:7% 0 0 18%;rotate:2.5deg}
-.postit.has-twin .postit-print.is-twin{inset:0 18% 7% 0;rotate:-3deg}
-.postit-blank{display:grid;place-items:center;width:100%;height:100%;background:color-mix(in srgb,var(--tone) 14%,#FFF9EC);color:var(--tone)}
-.postit-check{position:absolute;top:-6px;inset-inline-end:-6px;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--cw-turquoise);color:#fff;box-shadow:0 0 0 3px #fff,0 2px 5px rgba(18,45,46,.3)}
-.postit-facts{display:flex;flex-direction:column;gap:2px;min-width:0;min-height:34px;padding-inline-end:14px}
-.postit-facts strong{font:600 var(--cw-text-md)/1.15 var(--cw-font-brand);font-variant-numeric:tabular-nums}
-.postit-facts>span{font:500 var(--cw-text-xs)/1.3 var(--cw-font);color:var(--cw-ink-soft)}
-.postit[aria-pressed=true]{rotate:0deg;box-shadow:0 0 0 3px var(--cw-pick-edge),0 10px 16px -6px rgba(59,30,16,.32)}
-/* An odd number of notes: the first one, everything, lies across both columns. */
-.postit:first-child:nth-last-child(odd){grid-column:1/-1;display:grid;grid-template-columns:42% minmax(0,1fr);grid-template-rows:auto 1fr;gap:var(--cw-space-1) var(--cw-space-3);background:linear-gradient(170deg,color-mix(in srgb,#fff 34%,var(--note)),var(--note));rotate:-.3deg}
-.postit:first-child:nth-last-child(odd) .postit-photo{grid-row:1/3;aspect-ratio:3/2}
-.postit:first-child:nth-last-child(odd) .postit-title{grid-column:2;grid-row:1;align-self:end;min-height:0;padding-top:var(--cw-space-2)}
-.postit:first-child:nth-last-child(odd) .postit-title strong,.postit:first-child:nth-last-child(odd) .postit-facts strong{font-size:var(--cw-text-lg)}
-.postit:first-child:nth-last-child(odd) .postit-facts{grid-column:2;grid-row:2}
-@container (max-width:300px){.tune-name svg:first-child{display:none}.tune-cell{padding-inline:6px 2px}.postit{padding:8px 8px 10px}}
+/* Albums: one solid cover with its spine, the block of pages showing past it, the person's
+   photo held by four paper corners and the name straight on the cover. No bands, no icons.
+   Every cover carries white text at 4.5:1 or more. In Arabic the spine is on the right. */
+.albums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px;padding:5px 4px}
+.album{--cover:#1E7470;--r:11px;position:relative;display:flex;min-width:0;padding:0 0 7px;padding-inline-end:5px;border:0;border-radius:5px;border-start-end-radius:var(--r);border-end-end-radius:var(--r);background:color-mix(in srgb,var(--cover) 66%,#0A1C1C);box-shadow:0 10px 14px -10px rgba(18,45,46,.55);color:#fff;text-align:start;transition:box-shadow var(--cw-base) var(--cw-ease)}
+.album[data-set=similar]{--cover:#5C5A8A}.album[data-set=lowQuality]{--cover:#7A4329}.album[data-set=text]{--cover:#4E5A68}
+.album[data-set=screenshots]{--cover:#3F678F}.album[data-set=later]{--cover:#95561C}.album[data-set=favorites]{--cover:#A8415C}
+.album::before{content:"";position:absolute;inset-block:4px 3px;inset-inline:4px 2px;border-radius:3px;border-start-end-radius:9px;border-end-end-radius:9px;background:repeating-linear-gradient(#FAF6EE 0 1px,#D9CBB0 1px 2px)}
+.album-cover{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;gap:9px;padding:9px 9px 11px;padding-inline-start:20px;border-radius:5px;border-start-end-radius:var(--r);border-end-end-radius:var(--r);background:var(--cover)}
+.album-cover::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:11px;border-start-start-radius:5px;border-end-start-radius:5px;background:rgba(0,0,0,.17);border-inline-end:1px solid rgba(255,255,255,.2)}
+.album-photos{position:relative;display:grid;gap:13px}
+.mount{position:relative;display:block;aspect-ratio:4/3;background:rgba(0,0,0,.16)}
+.mount img{display:block;width:100%;height:100%;object-fit:cover}
+.mount::after{--c:#F7EFDF;--s:12px;content:"";position:absolute;inset:-3px;background:linear-gradient(135deg,var(--c) 50%,transparent 51%) 0 0,linear-gradient(225deg,var(--c) 50%,transparent 51%) 100% 0,linear-gradient(45deg,var(--c) 50%,transparent 51%) 0 100%,linear-gradient(315deg,var(--c) 50%,transparent 51%) 100% 100%;background-size:var(--s) var(--s);background-repeat:no-repeat}
+.mount:not(:has(img))::after{opacity:.55}
+/* Duplicates: the same moment twice, one print over the other. */
+.album-photos.is-pair{display:block;aspect-ratio:4/3}
+.is-pair .mount{position:absolute;inset-block:16% 0;inset-inline:20% 0;aspect-ratio:auto;box-shadow:0 0 0 3px var(--cover)}
+.is-pair .mount.is-behind{inset-block:0 16%;inset-inline:0 20%;box-shadow:none}
+.album-check{position:absolute;top:-4px;inset-inline-end:-4px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff;color:var(--cw-turquoise);box-shadow:0 1px 4px rgba(10,28,28,.45)}
+.album-label{display:flex;flex-direction:column;gap:4px;min-width:0}
+.album-label strong{font:600 1rem/1.15 var(--cw-font-brand);overflow-wrap:anywhere}
+.album-facts{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1px 10px;font:500 var(--cw-text-sm)/1.25 var(--cw-font);font-variant-numeric:tabular-nums;color:rgba(255,255,255,.92)}
+.album[aria-pressed=true]{box-shadow:0 0 0 2px var(--cw-sheet-native),0 0 0 5px var(--cw-turquoise)}
+.album.is-wide{grid-column:1/-1}
+.is-wide .mount{aspect-ratio:5/4}
+.is-wide .album-label{flex-direction:row;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 14px}
+.is-wide .album-facts{gap:14px}
+/* Below: what the chosen album holds, and the way in with how many. */
+.filter-apply{margin:0 -4px;padding:var(--cw-space-3) 4px var(--cw-space-2);box-shadow:0 -10px 14px -8px rgba(255,255,255,.95)}
+.native-sheet .filter-apply{margin-inline:calc(-1*var(--cw-space-5));padding-inline:var(--cw-space-5);padding-bottom:var(--cw-space-5);box-shadow:0 -10px 14px -8px rgba(250,246,238,.95)}
+.filter-apply p{margin:0;font:500 var(--cw-text-sm)/1.35 var(--cw-font);text-align:center;text-wrap:balance;color:var(--cw-ink-soft)}
+.filter-actions{display:flex;gap:var(--cw-space-2);margin-top:10px}
+.filter-actions>button{min-height:var(--cw-control);margin:0;border-radius:var(--cw-radius-md);font:600 var(--cw-text-md)/1.15 var(--cw-font)}
+.filter-actions .sheet-action{flex:1 1 0;width:auto;padding:0 var(--cw-space-3);gap:10px}
+.filter-reset{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 14px 0 12px;border:0;background:color-mix(in srgb,var(--cw-ink) 8%,transparent);color:var(--cw-ink)}
+.filter-actions .filter-reset{font-size:.875rem}
+.apply-count{display:inline-grid;place-items:center;min-width:28px;height:24px;padding:0 8px;border-radius:12px;background:rgba(255,255,255,.18);font-size:var(--cw-text-sm);font-variant-numeric:tabular-nums}
+@container (max-width:320px){.tune-cell{padding-inline:7px 3px;column-gap:0}.tune-name{font-size:.6875rem}.tune-now{font-size:var(--cw-text-sm);letter-spacing:-.01em}.albums{gap:16px 10px}.album-cover{padding-inline:18px 8px}
+ .filter-reset{padding:0;width:var(--cw-control);flex:none;gap:0}.filter-actions .filter-reset{font-size:0}}

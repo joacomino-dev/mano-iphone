@@ -202,24 +202,6 @@ export const ANDROID_TEXT: Record<string, Text> = {
     it: 'La dimensione di ogni file viene misurata sul telefono.', ar: 'يُقاس حجم كل ملف على هاتفك.',
     ja: '各ファイルのサイズをスマホの中で測ります。',
   },
-  'Capturas y grabaciones de pantalla, marcadas así por tu iPhone.': {
-    es: 'Capturas y grabaciones de pantalla, según la carpeta donde las guarda tu teléfono.',
-    en: 'Screenshots and screen recordings, from the folders your phone saves them in.',
-    fr: 'Captures et enregistrements d’écran, d’après le dossier où ton téléphone les range.',
-    de: 'Screenshots und Bildschirmaufnahmen, nach dem Ordner, in dem dein Handy sie ablegt.',
-    it: 'Screenshot e registrazioni dello schermo, in base alla cartella in cui il telefono li salva.',
-    ar: 'لقطات وتسجيلات الشاشة، حسب المجلد الذي يحفظها فيه هاتفك.',
-    ja: 'スマホが保存するフォルダから見つけたスクリーンショットと画面録画。',
-  },
-  'Borrosas, muy oscuras o quemadas, según Vision en tu iPhone.': {
-    es: 'Borrosas, muy oscuras o quemadas, según el análisis en tu teléfono.',
-    en: 'Blurry, too dark or blown out, according to the analysis on your phone.',
-    fr: 'Floues, trop sombres ou surexposées, d’après l’analyse sur ton téléphone.',
-    de: 'Unscharf, zu dunkel oder überbelichtet, laut der Analyse auf deinem Handy.',
-    it: 'Sfocate, troppo scure o bruciate, secondo l’analisi sul telefono.',
-    ar: 'ضبابية أو داكنة جدًا أو محترقة، حسب التحليل على هاتفك.',
-    ja: 'スマホでの分析でわかった、ブレ・暗すぎ・白飛びの写真。',
-  },
 };
 
 let previewPlatform: "ios" | "android" | undefined;

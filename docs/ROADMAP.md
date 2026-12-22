@@ -274,7 +274,7 @@ Especificación del usuario (2026-11-07):
 Fallos en el Organizador y en Play Vitals, valoraciones, AdMob (relleno, consentimiento), revisión de
 textos con hablantes nativos, 1.0.1 para lo que salga.
 
-- **R-87 · Filtros: barra delgada, post-its con fotos propias y duplicadas (usuario, 2026-12-22) — Hecho en código · CL.**
+- **R-87 · Filtros: barra delgada, álbumes con fotos propias y duplicadas (usuario, 2026-12-22) — Hecho en código · CL.**
   CW-CL-104. Pendiente: QA en iPhone y Android con fototeca grande.
 - **R-88 · Widget «Revisar fotos» con 1 hora / 1 día / 1 semana / 1 mes (usuario, 2026-12-22) — En curso · CL.**
   CW-CL-104: escrito para iOS y Android; el lado web probado en navegador. Pendiente: compilar en CI, firma del

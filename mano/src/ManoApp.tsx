@@ -3,7 +3,7 @@ import { guardPhotoTextInteraction } from './textInteraction';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type PointerEvent, type MouseEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion, useMotionValue, useTransform, animate, type MotionValue } from 'motion/react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { FunnelSimpleIcon, GearSixIcon, HandWavingIcon, ExportIcon, FolderOpenIcon, FolderSimplePlusIcon, CaretRightIcon, CaretDownIcon, ArrowCounterClockwiseIcon, ArrowUUpLeftIcon, StackIcon, TrashIcon, CheckIcon, XIcon, ArrowClockwiseIcon, ImageBrokenIcon, PlusIcon, PushPinIcon, InfoIcon, CloudIcon, SparkleIcon } from '@phosphor-icons/react';
+import { HandWavingIcon, ExportIcon, FolderOpenIcon, FolderSimplePlusIcon, CaretRightIcon, CaretDownIcon, ArrowCounterClockwiseIcon, ArrowUUpLeftIcon, StackIcon, TrashIcon, CheckIcon, XIcon, ArrowClockwiseIcon, ImageBrokenIcon, PlusIcon, PushPinIcon, InfoIcon, CloudIcon, SparkleIcon } from '@phosphor-icons/react';
 import { BottomSheet, KeyboardInput, useKeyboard } from './mobile';
 import { ReviewGrid } from './ReviewGrid';
 import { decide, undo, restore, eligible, eligibleFrom, orderAssets, readState, reconcileLibrary, libraryFingerprint, filterScope, LEVELS, initialFilter, initialState, effectiveFilter, widgetFilter, widgetRange, type WidgetRange, type Action, type Asset, type Decision, type Filter, type RecordState } from './domain';
@@ -938,8 +938,8 @@ export function ManoApp() {
     <Sheet open={sheet==='filters'} close={()=>setSheet(null)} title={sheetTab==='filters'?t('Filtros'):sheetTab==='support'?t('Adiós anuncios'):t('Ajustes')} description={sheetTab==='filters'?t('Elige qué fotos entran en la pila.'):sheetTab==='support'?t('Quita los anuncios o invita un café a quien la hace.'):t('Elige cómo se ven tus recuerdos.')} error={visibleError} returnTo="filter-trigger">
       {/* 1.2 (user, 2026-11-25): moving between Filtros, Ajustes and «Adiós anuncios» must be
           obvious: one segmented bar, always there, the current part filled. */}
-      <nav className="sheet-tabs" aria-label={t('Sección')}>{([['filters',FunnelSimpleIcon,t('Filtros')],['settings',GearSixIcon,t('Ajustes')],...(money.available?[['support',HandWavingIcon,t('Adiós anuncios')]]:[])] as ['filters'|'settings'|'support',typeof GearSixIcon,string][]).map(([tab,Icon,label])=>
-        <button key={tab} type="button" aria-current={sheetTab===tab?'page':undefined} onClick={()=>{if(sheetTab!==tab){haptic('selection');setSheetTab(tab);}}}><Icon size={18} weight={sheetTab===tab?'fill':'bold'} aria-hidden="true"/><span>{label}</span></button>)}</nav>
+      <nav className="sheet-tabs" aria-label={t('Sección')}>{([['filters',t('Filtros')],['settings',t('Ajustes')],...(money.available?[['support',t('Adiós anuncios')]]:[])] as ['filters'|'settings'|'support',string][]).map(([tab,label])=>
+        <button key={tab} type="button" aria-current={sheetTab===tab?'page':undefined} onClick={()=>{if(sheetTab!==tab){haptic('selection');setSheetTab(tab);}}}><span>{label}</span></button>)}</nav>
       <div hidden={sheetTab!=='filters'}>
         <Filters filter={filterSetting} assets={assets} state={state} preview={draft=>prewarm(eligible(assets,state,draft,Date.now(),seed.current))} index={{sized:index.sized,total:rawAssets.length,analyzed:index.analyzed,photos:index.photos,measuring:index.measuring,analyzing:index.analyzing,grouping:analyzing}} apply={value=>{resumeContext.current=undefined;setFilter(f=>({...value,geek:f.geek,off:undefined,startAt:undefined}));setSelected([]);setLock(NO_HAND);setSheet(null);haptic('light');setSpoken(t('Filtros aplicados'));}}/>
         {demo&&<button className="sheet-action secondary" onClick={()=>void resetDemo()}>{t('Reiniciar demostración')}</button>}

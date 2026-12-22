@@ -1,4 +1,4 @@
-// Filtros (user, 2026-12-22): the thin bar first, then post-its with one of the person's
+// Filtros (user, 2026-12-22): the thin bar first, then photo albums with the person's own
 // photos, how many and how heavy; duplicates open grouped. Seven languages, narrow phones.
 // Edge + synthetic bridge. FILTERS_SHOTS=<folder> also saves screenshots.
 import {chromium} from '@playwright/test';
@@ -17,28 +17,30 @@ async function open(options={},viewport={width:390,height:844},change){
 // Twelve photos: two groups of similar ones (2 + 3), one screenshot; 2019 to 2023.
 const library=()=>{const f=window.appleFixture;f.assets=Array.from({length:12},(_,i)=>({id:`p-${i}`,kind:'photo',date:Date.UTC(2019+Math.floor(i/3),5,10+i),width:1000,height:1500,duration:0,hasLocation:false,bytes:1000000,screenshot:i===11}));
  f.analysisResult={groups:[['p-0','p-1'],['p-4','p-5','p-6']],skipped:0,cancelled:false};};
-const sheet=async page=>{await page.locator('#filter-trigger').click();await page.locator('.postits').waitFor();await page.waitForTimeout(500);};
-const facts=(page,set)=>page.locator(`[data-set=${set}] .postit-facts`).innerText();
+const sheet=async page=>{await page.locator('#filter-trigger').click();await page.locator('.albums').waitFor();await page.waitForTimeout(500);};
+const facts=(page,set)=>page.locator(`[data-set=${set}] .album-facts`).innerText();
 try{
  let [context,page]=await open({measured:true},undefined,library);
  await page.waitForFunction(()=>window.appleFixture.calls.some(c=>c.method==='analyze'));
  await sheet(page);
- const [bar,notes]=await Promise.all([page.locator('.tune-bar').boundingBox(),page.locator('.postits').boundingBox()]);
- assert.ok(bar.y<notes.y&&bar.height<=52,`thin bar above the post-its (${bar.height})`);
- await page.waitForFunction(()=>/2 grupos/.test(document.querySelector('[data-set=similar] .postit-facts')?.innerText??''));
- assert.match(await facts(page,'similar'),/2 grupos\s+5 fotos · 5\sMB/);
+ const [bar,notes]=await Promise.all([page.locator('.tune-bar').boundingBox(),page.locator('.albums').boundingBox()]);
+ assert.ok(bar.y<notes.y&&bar.height<=52,`thin bar above the albums (${bar.height})`);
+ await page.waitForFunction(()=>/2 grupos/.test(document.querySelector('[data-set=similar] .album-facts')?.innerText??''));
+ assert.match(await facts(page,'similar'),/2 grupos\s+5\sMB/);
  assert.match(await facts(page,'all'),/12 fotos\s+12\sMB/);
- assert.match(await facts(page,'later'),/Nada por aquí/);
+ assert.match(await facts(page,'later'),/Vacío/);
  await page.waitForFunction(()=>document.querySelectorAll('[data-set=similar] img').length===2&&document.querySelector('[data-set=screenshots] img'));
- assert.equal(await page.locator('.filter-reset').isDisabled(),true,'nothing to reset with the defaults');
+ assert.equal(await page.locator('.filter-reset').count(),0,'nothing to reset with the defaults');
+ // Rarer albums choose first: the wide one shows three different moments.
+ await page.waitForFunction(()=>document.querySelectorAll('[data-set=all] .mount img').length===3);
  results.push('bar, counts, weights and own photos');
  // 2019 whole, without paging month by month.
  await page.getByRole('button',{name:/^Fecha:/}).click();await page.getByRole('button',{name:'Elegir fechas'}).click();
  await page.getByLabel('Año',{exact:true}).selectOption('2019');await page.getByRole('button',{name:'Todo el año'}).click();
  assert.equal(await page.getByRole('button',{name:'Fecha: 2019'}).count(),1);
- assert.match(await facts(page,'all'),/3 fotos/);assert.match(await facts(page,'similar'),/1 grupo\s+2 fotos/);
+ assert.match(await facts(page,'all'),/3 fotos/);assert.match(await facts(page,'similar'),/1 grupo\s+2\sMB/);
  await page.locator('.filter-reset').click();assert.equal(await page.locator('.tune-panel').count(),0);
- results.push('a whole year in one tap; every post-it follows the bar');
+ results.push('a whole year in one tap; every album follows the bar');
  // Duplicates: a pile of groups only.
  await page.locator('[data-set=similar]').click();assert.equal(await page.locator('[data-set=similar]').getAttribute('aria-pressed'),'true');
  if(shots){await page.waitForTimeout(400);await page.screenshot({path:`${shots}/filters-390.png`});}
@@ -51,15 +53,15 @@ try{
  // Nothing on the phone: no picture, never a download; the weight is not invented.
  [context,page]=await open({nativeMedia:true,cloudOffline:true},undefined,()=>{for(const a of window.appleFixture.assets)delete a.bytes;});
  await sheet(page);await page.waitForTimeout(600);
- assert.equal(await page.locator('.postit img').count(),0);assert.match(await facts(page,'all'),/3 fotos\s+Peso sin medir/);
- results.push('iCloud-only library: icon and «Peso sin medir»');
+ assert.equal(await page.locator('.album img').count(),0);assert.match(await facts(page,'all'),/3 fotos\s+Peso sin medir/);
+ results.push('iCloud-only library: empty corners and «Peso sin medir»');
  await context.close();
  // Four pages at a time: each check is independent.
  const cases=['es','en','fr','de','it','ar','ja'].flatMap(language=>[320,375].map(width=>({language,width})));
  const check=async({language,width})=>{
   const [context,page]=await open({measured:true,language},{width,height:667},library);await sheet(page);
   const bad=await page.evaluate(()=>{const out=[],b=document.querySelector('.filters-panel').getBoundingClientRect();
-   for(const e of document.querySelectorAll('.tune-cell,.tune-name,.postit,.postit-title strong,.postit-facts,.filter-apply button')){const r=e.getBoundingClientRect();
+   for(const e of document.querySelectorAll('.tune-cell,.tune-name,.tune-now,.album,.album-label strong,.album-facts,.filter-apply button,.sheet-tabs button')){const r=e.getBoundingClientRect();
     if(r.left<b.left-4||r.right>b.right+4||(e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline'))out.push(`${e.className||e.tagName}:${e.innerText.slice(0,30)}`);}return out;});
   if(shots)await page.screenshot({path:`${shots}/filters-${language}-${width}.png`});
   await context.close();return bad.length?[`${language} ${width}: ${bad.join(', ')}`]:[];

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { HeartIcon, ArrowCounterClockwiseIcon, CalendarBlankIcon, CaretDownIcon, CheckIcon, ClockCountdownIcon, CopyIcon, DeviceMobileIcon, ImageBrokenIcon, ImagesIcon, ReceiptIcon, SealCheckIcon, SortAscendingIcon, SparkleIcon } from '@phosphor-icons/react';
+import { ArrowCounterClockwiseIcon, CaretDownIcon, CheckIcon } from '@phosphor-icons/react';
 import { filterChanged, initialFilter, pileCount, setSummary, LEVELS, type Asset, type Filter, type Order, type RecordState, type SetSummary, type Smart } from './domain';
 import { AnimatedNumber } from './Loader';
 import { haptic } from './haptics';
@@ -42,16 +42,16 @@ function DateCalendar({from,to,since,change}:{from?:string;to?:string;since:numb
 /** Background measuring state shown next to the sets that depend on it. */
 export type IndexProgress = { sized: number; total: number; analyzed: number; photos: number; measuring: boolean; analyzing: boolean; grouping: boolean };
 
-/** The post-its (user, 2026-12-22): what it is on top, one of the person's own photos, and
- * below how many there are and what they weigh. The hint shows only for the chosen one. */
-const SETS: { value: Smart; title: () => string; tone: string; icon: typeof HeartIcon; hint?: () => string }[] = [
- { value: 'all', title: () => t('Un poco de todo'), tone: 'teal', icon: SparkleIcon },
- { value: 'similar', title: () => t('Duplicadas y parecidas'), tone: 'violet', icon: CopyIcon, hint: () => t('Fotos iguales o casi iguales. Salen juntas para que elijas cuál se queda.') },
- { value: 'lowQuality', title: () => t('Borrosas u oscuras'), tone: 'coffee', icon: ImageBrokenIcon, hint: () => t('Borrosas, muy oscuras o quemadas, según Vision en tu iPhone.') },
- { value: 'text', title: () => t('Textos y facturas'), tone: 'slate', icon: ReceiptIcon, hint: () => t('Facturas, recibos, transferencias y chats. Las que tienen caras van al final.') },
- { value: 'screenshots', title: () => t('Capturas'), tone: 'blue', icon: DeviceMobileIcon, hint: () => t('Capturas y grabaciones de pantalla, marcadas así por tu iPhone.') },
- { value: 'later', title: () => t('Para luego'), tone: 'amber', icon: ClockCountdownIcon, hint: () => t('Lo que dejaste para después. Fuera de este atajo, espera al final de la pila.') },
- { value: 'favorites', title: () => t('Favoritas'), tone: 'pink', icon: HeartIcon, hint: () => t('Solo tus favoritas. Aquí el corazón las quita de Favoritas; no se eliminan.') },
+/** The albums (user, 2026-12-22): each quick filter is a photo album with the person's own
+ * photos on its cover. The line says what goes in it; it shows for the chosen one. */
+const SETS: { value: Smart; title: () => string; line: () => string }[] = [
+ { value: 'all', title: () => t('Un poco de todo'), line: () => t('Todo lo que te falta por revisar.') },
+ { value: 'similar', title: () => t('Duplicadas'), line: () => t('Iguales o casi iguales, para elegir cuál se queda.') },
+ { value: 'lowQuality', title: () => t('Borrosas'), line: () => t('Movidas, muy oscuras o quemadas.') },
+ { value: 'text', title: () => t('Documentos'), line: () => t('Facturas, recibos, notas y chats.') },
+ { value: 'screenshots', title: () => t('Capturas'), line: () => t('Capturas y grabaciones de pantalla.') },
+ { value: 'later', title: () => t('Para luego'), line: () => t('Lo que dejaste para después.') },
+ { value: 'favorites', title: () => t('Favoritas'), line: () => t('Aquí el corazón las quita de Favoritas; no se eliminan.') },
 ];
 /** «Al azar» on its own row, then the pairs that read as opposites. */
 const ORDER: [Order, () => string][] = [['random', () => t('Al azar')], ['oldest', () => t('Más antiguas')], ['newest', () => t('Más recientes')], ['largest', () => t('Más pesadas')], ['smallest', () => t('Más ligeras')]];
@@ -81,9 +81,9 @@ function Chips<T extends string | number>({ label, value, options, change }: { l
 }
 
 const covers = new ReviewLoader<Thumb>(2, 40);
-/** One of the person's photos, local and small (nothing is downloaded from iCloud). When a
- * candidate has no local picture the next one is tried; with none left, the set's icon. */
-function Cover({ candidates, icon: Icon }: { candidates: Asset[]; icon: typeof HeartIcon }) {
+/** A photo held by its four corners on the cover. Local and small: nothing is downloaded from
+ * iCloud. Without a local picture the next candidate is tried; with none, the empty corners. */
+function Mounted({ candidates, className = '' }: { candidates: Asset[]; className?: string }) {
  const [at, setAt] = useState(0), [thumb, setThumb] = useState<string>();
  const asset = candidates[at], size = thumbPixels(170);
  useEffect(() => {
@@ -94,7 +94,19 @@ function Cover({ candidates, icon: Icon }: { candidates: Asset[]; icon: typeof H
    .catch(() => { if (!controller.signal.aborted) setAt(n => n + 1); });
   return () => controller.abort();
  }, [asset?.id, asset?.modified, size]);
- return thumb ? <img src={thumb} alt="" draggable={false} decoding="async" onError={() => setAt(n => n + 1)}/> : <span className="postit-blank"><Icon size={30} weight="duotone"/></span>;
+ return <span className={`mount ${className}`}>{thumb && <img src={thumb} alt="" draggable={false} decoding="async" onError={() => setAt(n => n + 1)}/>}</span>;
+}
+/** Which photos go on each cover. The rarer sets choose first, so the same moment does not
+ * repeat across albums while there is another one to show. */
+const PICK_ORDER: Smart[] = ['similar', 'favorites', 'text', 'screenshots', 'later', 'lowQuality', 'all'];
+function pickCovers(summaries: Partial<Record<Smart, SetSummary>>, held: Partial<Record<Smart, Asset[]>>) {
+ const used = new Set<string>(), moment = (a: Asset) => a.group ?? a.id;
+ for (const value of PICK_ORDER) {
+  if (!held[value]?.length) { const all = summaries[value]?.covers ?? [], seen = new Set(used);
+   const fresh = all.filter(a => !seen.has(moment(a)) && !!seen.add(moment(a))); held[value] = [...fresh, ...all.filter(a => !fresh.includes(a))]; }
+  for (const a of held[value]!.slice(0, value === 'all' ? 3 : 1)) used.add(moment(a));
+ }
+ return held;
 }
 /** What the set weighs: exact, «al menos» when some originals are not measured, or why not yet. */
 function weightLabel({ count, bytes, unknown }: SetSummary, measuring: boolean) {
@@ -103,28 +115,28 @@ function weightLabel({ count, bytes, unknown }: SetSummary, measuring: boolean) 
  if (!size) return measuring ? t('Midiendo el peso…') : t('Peso sin medir');
  return unknown ? t('Al menos {size}', { size }) : size;
 }
-function PostIt({ set, summary, chosen, pending, measuring, coverKey, choose }: { set: typeof SETS[number]; summary: SetSummary; chosen: boolean; pending: boolean; measuring: boolean; coverKey: string; choose: () => void }) {
- // The first picture stays while the sheet is open: results keep arriving in the background
- // and a cover that changes by itself is distracting. A new date or type picks again.
- const held = useRef<{ key: string; assets: Asset[] }>({ key: '', assets: [] });
- if (held.current.key !== coverKey || !held.current.assets.length) held.current = { key: coverKey, assets: summary.covers };
- const shown = held.current.assets, first = shown[0];
+function Album({ set, summary, photos, wide, chosen, pending, measuring, choose }: { set: typeof SETS[number]; summary: SetSummary; photos: Asset[]; wide: boolean; chosen: boolean; pending: boolean; measuring: boolean; choose: () => void }) {
+ const first = photos[0];
  // Duplicates show two photos of the same group: the pair explains the set by itself.
- const twin = set.value === 'similar' && first ? shown.find(a => a !== first && a.group === first.group) : undefined;
- const Icon = set.icon, weight = weightLabel(summary, measuring);
- const amount = tn(summary.videos ? 'files' : 'photos', summary.count);
- return <button type="button" className={`postit tone-${set.tone}${twin ? ' has-twin' : ''}`} data-set={set.value} aria-pressed={chosen} onClick={choose}>
-  <span className="postit-title"><Icon size={16} weight="fill" aria-hidden="true"/><strong>{set.title()}</strong></span>
-  <span className="postit-photo" aria-hidden="true">{twin && <span className="postit-print is-twin"><Cover key={twin.id} candidates={[twin]} icon={Icon}/></span>}<span className="postit-print"><Cover key={first?.id ?? 'none'} candidates={shown} icon={Icon}/></span>{chosen && <span className="postit-check"><CheckIcon size={16} weight="bold"/></span>}</span>
-  <span className="postit-facts">{summary.count
-   ? <><strong>{set.value === 'similar' ? tn('groups', summary.groups) : amount}</strong><span>{set.value === 'similar' && <>{amount} · </>}{weight}</span></>
-   : <strong>{pending ? t('Buscando…') : t('Nada por aquí')}</strong>}</span>
+ const twin = set.value === 'similar' && first ? photos.find(a => a !== first && a.group === first.group) : undefined;
+ const slots = wide ? Math.max(1, Math.min(3, photos.length)) : 1;
+ const amount = set.value === 'similar' ? tn('groups', summary.groups) : tn(summary.videos ? 'files' : 'photos', summary.count);
+ return <button type="button" className={`album${wide ? ' is-wide' : ''}`} data-set={set.value} aria-pressed={chosen} onClick={choose}>
+  <span className="album-cover">
+   <span className={`album-photos${twin ? ' is-pair' : ''}`} style={wide ? { gridTemplateColumns: `repeat(${slots},minmax(0,1fr))` } : undefined} aria-hidden="true">
+    {twin && <Mounted key={twin.id} candidates={[twin]} className="is-behind"/>}
+    {Array.from({ length: slots }, (_, slot) => <Mounted key={photos[slot]?.id ?? slot} candidates={slots > 1 ? photos.filter((_, i) => i % slots === slot) : photos}/>)}
+    {chosen && <span className="album-check"><CheckIcon size={15} weight="bold"/></span>}
+   </span>
+   <span className="album-label"><strong>{set.title()}</strong>
+    <span className="album-facts">{summary.count ? <><span>{amount}</span><span>{weightLabel(summary, measuring)}</span></> : <span>{pending ? t('Buscando…') : t('Vacío')}</span>}</span></span>
+  </span>
  </button>;
 }
 type Part = 'media' | 'date' | 'order' | 'seal';
 /** What enters the pile (user, 2026-12-22). First a thin bar with type, date, order and
  * seals, each with its current value; a tap opens its choices right below. Then the
- * post-its. Changes are a draft until «Aplicar filtros». */
+ * albums. Changes are a draft until «Aplicar filtros». */
 export function Filters({filter,assets,state,apply,index,preview}: {filter:Filter;assets:Asset[];state:RecordState;apply:(f:Filter)=>void;index:IndexProgress;preview?:(draft:Filter)=>void}) {
  const [draft,setDraft]=useState<Filter>({...initialFilter,...filter});
  const [open,setOpen]=useState<Part|null>(null);
@@ -135,10 +147,15 @@ export function Filters({filter,assets,state,apply,index,preview}: {filter:Filte
  const update=(change:Partial<Filter>)=>{haptic('selection');setDraft(d=>({...d,...change}));};
  const invalid=draft.dateRange==='custom'&&(!draft.from||!draft.to||draft.from>draft.to);
  const smart=draft.smart??'all';
- // Every post-it answers to the bar above. «Favoritas» counts all the favourites there are
+ // Every album answers to the bar above. «Favoritas» counts all the favourites there are
  // (as in Photos), not how many are left to review.
  const coverKey=JSON.stringify({...draft,smart:undefined,order:undefined});
- const summaries=useMemo(()=>{const now=Date.now();return Object.fromEntries(sets().map(({value})=>[value,setSummary(assets,state,{...draft,smart:value},now)])) as Record<Smart,SetSummary>;},[assets,state,coverKey]);
+ const summaries=useMemo(()=>{const now=Date.now();return Object.fromEntries(sets().map(({value})=>[value,setSummary(assets,state,{...draft,smart:value},now,12)])) as Record<Smart,SetSummary>;},[assets,state,coverKey]);
+ // A cover stays while the sheet is open: results keep arriving in the background and one that
+ // changes by itself is distracting. A new date or type picks again.
+ const held=useRef<{key:string;covers:Partial<Record<Smart,Asset[]>>}>({key:'',covers:{}});
+ if(held.current.key!==coverKey)held.current={key:coverKey,covers:{}};
+ const photos=pickCovers(summaries,held.current.covers);
  const count=useMemo(()=>smart==='favorites'?pileCount(assets,state,draft):summaries[smart]?.count??0,[assets,state,draftKey,summaries]);
  const since=useMemo(()=>{let first=Infinity;for(const a of assets)if(a.date>0&&a.date<first)first=a.date;return new Date(Number.isFinite(first)?first:Date.now()).getFullYear();},[assets]);
  const visionPending=index.analyzing&&index.analyzed<index.photos;
@@ -146,11 +163,11 @@ export function Filters({filter,assets,state,apply,index,preview}: {filter:Filte
  const byWeight=draft.order==='largest'||draft.order==='smallest';
  const range=draft.dateRange??'all';
  const seal=draft.seal==='all'?t('Todos'):draft.seal==='none'?t('Sin sello'):withStars(stars=>t('Sello {level}',{level:stars}),draft.seal);
- const bar:{id:Part;icon:typeof HeartIcon;label:string;value:string;on:boolean}[]=[
-  {id:'media',icon:ImagesIcon,label:t('Tipo'),value:MEDIA.find(([value])=>value===draft.media)![1](),on:draft.media!=='all'},
-  {id:'date',icon:CalendarBlankIcon,label:t('Fecha'),value:range==='custom'?rangeName(draft.from,draft.to):RANGES.find(([value])=>value===range)![2](),on:range!=='all'},
-  {id:'order',icon:SortAscendingIcon,label:t('Orden'),value:ORDER.find(([value])=>value===draft.order)![1](),on:draft.order!==initialFilter.order},
-  {id:'seal',icon:SealCheckIcon,label:t('Sellos'),value:seal,on:draft.seal!=='all'||draft.includeWaiting},
+ const bar:{id:Part;label:string;value:string;on:boolean}[]=[
+  {id:'media',label:t('Tipo'),value:draft.media==='all'?t('Todos'):MEDIA.find(([value])=>value===draft.media)![1](),on:draft.media!=='all'},
+  {id:'date',label:t('Fecha'),value:range==='custom'?rangeName(draft.from,draft.to):RANGES.find(([value])=>value===range)![2](),on:range!=='all'},
+  {id:'order',label:t('Orden'),value:ORDER.find(([value])=>value===draft.order)![1](),on:draft.order!==initialFilter.order},
+  {id:'seal',label:t('Sellos'),value:seal,on:draft.seal!=='all'||draft.includeWaiting},
  ];
  const panels:Record<Part,()=>ReactNode>={
   media:()=><Chips label={t('Tipo')} value={draft.media} options={media().map(([value,label])=>[value,label()] as [Filter['media'],string])} change={value=>update({media:value})}/>,
@@ -170,23 +187,25 @@ export function Filters({filter,assets,state,apply,index,preview}: {filter:Filte
        ? <li key={label} className="is-forever"><Level level={i + 1}/><span>{sealRest(i + 1)}</span><small>{withStars(stars => t('Para volver a verlas, elige «Sello {level}» arriba.',{level:stars}), i + 1)}</small></li>
        : <li key={label}><Level level={i + 1}/>{sealRest(i + 1)}</li>)}</ul></details></>,
  };
- const pick=sets().find(s=>s.value===smart)??SETS[0];
+ const pick=SETS.find(s=>s.value===smart)!;
+ const pendingOf=(value:Smart)=>value==='similar'?index.grouping:(value==='lowQuality'||value==='text')&&visionPending;
+ const wideFirst=sets().length%2===1;
+ const note=invalid?(!draft.from||!draft.to?t('Elige desde y hasta para aplicar'):t('La fecha inicial debe ir antes de la final'))
+  :smart==='similar'&&index.grouping?t('Buscando parecidas…')
+  :pendingOf(smart)?t('Revisando tu fototeca en el iPhone: {done} de {total}. Irán apareciendo más.',{done:index.analyzed,total:index.photos}):pick.line();
  return <div className="filters-panel">
   <section className="tune-bar" aria-label={t('Afinar')}>
-   <div className="tune-cells">{bar.map(({id,icon:Icon,label,value,on})=><button key={id} type="button" className={`tune-cell${on?' is-on':''}`} aria-label={`${label}: ${value}`} aria-expanded={open===id} aria-controls="tune-panel" onClick={()=>{haptic('selection');setOpen(current=>current===id?null:id);}}>
-    <span className="tune-name"><Icon size={13} weight="bold" aria-hidden="true"/>{label}<CaretDownIcon size={10} weight="bold" className="tune-caret" aria-hidden="true"/></span><span className="tune-now">{value}</span>
+   <div className="tune-cells">{bar.map(({id,label,value,on})=><button key={id} type="button" className={`tune-cell${on?' is-on':''}`} aria-label={`${label}: ${value}`} aria-expanded={open===id} aria-controls="tune-panel" onClick={()=>{haptic('selection');setOpen(current=>current===id?null:id);}}>
+    <span className="tune-name">{label}</span><CaretDownIcon size={11} weight="bold" className="tune-caret" aria-hidden="true"/><span className="tune-now">{value}</span>
    </button>)}</div>
    {open&&<div className="tune-panel" id="tune-panel">{panels[open]()}</div>}
   </section>
-  <section aria-labelledby="sets-title">
-   <h3 id="sets-title" className="list-label">{t('Filtros rápidos')}</h3>
-   <div className="postits" role="group" aria-labelledby="sets-title">{sets().map(set=><PostIt key={set.value} set={set} summary={summaries[set.value]} chosen={smart===set.value} coverKey={coverKey} measuring={sizePending}
-     pending={set.value==='similar'?index.grouping:(set.value==='lowQuality'||set.value==='text')&&visionPending} choose={()=>update({smart:set.value})}/>)}</div>
-   {pick.hint&&<p className="setting-note" role="status">{pick.hint()}{(smart==='lowQuality'||smart==='text')&&visionPending&&<small>{t('Revisando tu fototeca en el iPhone: {done} de {total}. Irán apareciendo más.',{done:index.analyzed,total:index.photos})}</small>}{smart==='similar'&&index.grouping&&<small>{t('Buscando parecidas…')}</small>}</p>}
-  </section>
-  {/* The reset sits next to «Aplicar» (1.2, user 2026-11-25: it has to be obvious). */}
-  <div className="filter-apply"><span>{invalid?(!draft.from||!draft.to?t('Elige desde y hasta para aplicar'):t('La fecha inicial debe ir antes de la final')):<><AnimatedNumber value={count}/> {tn('pileTail',count)}</>}</span>
-   <div className="filter-actions"><button type="button" className="filter-reset" disabled={!filterChanged(draft)} onClick={()=>{haptic('selection');setDraft({...initialFilter});setOpen(null);}}><ArrowCounterClockwiseIcon size={18} weight="bold" aria-hidden="true"/>{t('Resetear filtros')}</button>
-   <button className="sheet-action" disabled={invalid} onClick={()=>apply({...draft,v:2})}>{t('Aplicar filtros')}</button></div></div>
+  <div className="albums" role="group" aria-label={t('Filtros rápidos')}>{sets().map((set,i)=><Album key={set.value} set={set} summary={summaries[set.value]} photos={photos[set.value]??[]} wide={wideFirst&&i===0} chosen={smart===set.value} measuring={sizePending} pending={pendingOf(set.value)} choose={()=>update({smart:set.value})}/>)}</div>
+  {/* The reset sits next to «Aplicar» (1.2, user 2026-11-25: it has to be obvious) and only
+      when there is something to reset. */}
+  <div className="filter-apply"><p role="status">{note}</p>
+   <div className="filter-actions">{filterChanged(draft)&&<button type="button" className="filter-reset" onClick={()=>{haptic('selection');setDraft({...initialFilter});setOpen(null);}}><ArrowCounterClockwiseIcon size={17} weight="bold" aria-hidden="true"/>{t('Resetear filtros')}</button>}
+   <button className="sheet-action" aria-label={t('Aplicar filtros')} aria-describedby="pile-size" disabled={invalid} onClick={()=>apply({...draft,v:2})}>{t('Aplicar filtros')}{!invalid&&<span className="apply-count" aria-hidden="true"><AnimatedNumber value={count}/></span>}</button></div>
+   <span id="pile-size" className="sr-only">{formatNumber(count)} {tn('pileTail',count)}</span></div>
  </div>;
 }
