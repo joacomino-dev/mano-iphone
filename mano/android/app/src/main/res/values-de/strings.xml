@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="widget_review">Fotos sichten</string>
+    <string name="widget_1h">1 Stunde</string>
+    <string name="widget_24h">1 Tag</string>
+    <string name="widget_7d">1 Woche</string>
+    <string name="widget_30d">1 Monat</string>
+    <string name="widget_about">Öffnet CocoWash mit deinen neuesten Aufnahmen.</string>
+</resources>

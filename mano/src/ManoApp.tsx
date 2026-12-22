@@ -6,7 +6,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { FunnelSimpleIcon, GearSixIcon, HandWavingIcon, ExportIcon, FolderOpenIcon, FolderSimplePlusIcon, CaretRightIcon, CaretDownIcon, ArrowCounterClockwiseIcon, ArrowUUpLeftIcon, StackIcon, TrashIcon, CheckIcon, XIcon, ArrowClockwiseIcon, ImageBrokenIcon, PlusIcon, PushPinIcon, InfoIcon, CloudIcon, SparkleIcon } from '@phosphor-icons/react';
 import { BottomSheet, KeyboardInput, useKeyboard } from './mobile';
 import { ReviewGrid } from './ReviewGrid';
-import { decide, undo, restore, eligible, eligibleFrom, orderAssets, readState, reconcileLibrary, libraryFingerprint, filterScope, LEVELS, initialFilter, initialState, effectiveFilter, type Action, type Asset, type Decision, type Filter, type RecordState } from './domain';
+import { decide, undo, restore, eligible, eligibleFrom, orderAssets, readState, reconcileLibrary, libraryFingerprint, filterScope, LEVELS, initialFilter, initialState, effectiveFilter, widgetFilter, widgetRange, type WidgetRange, type Action, type Asset, type Decision, type Filter, type RecordState } from './domain';
 import { NO_HAND, playable, lockedHand, dealHand, afterDecision, cycleHand, restoreHand, upcomingFrom, type HandLock } from './sequence';
 import { Library, isNative, demoAssets, demoRound, thumbnailInfo, inCloudError, type Album, type PhotoPermission } from './library';
 import { useLibraryIndex, enrich } from './indexer';
@@ -497,6 +497,16 @@ export function ManoApp() {
   };
   const beforeNative=async(kind:NativeIntent['kind'],ids:string[])=>{await journal?.intent({kind,ids:[...ids],started:Date.now()});};
   const nativeFailed=async(e:unknown)=>{if(e instanceof Error&&e.message===STORAGE_FAILURE)return;try{await journal?.intent();}catch{/* journal retries silently */}messageError(e);};
+  // The widget's «última hora / día / semana / mes»: same path as «Aplicar filtros», once the
+  // app is ready for it (introduction seen, photos loaded, nothing being saved or deleted).
+  const [widgetAsk,setWidgetAsk]=useState<WidgetRange|null>(null);
+  useEffect(()=>{if(!isNative)return;const listener=Library.addListener('openReview',({range})=>{const known=widgetRange(range);if(known)setWidgetAsk(known);});return()=>{void listener.then(l=>l.remove()).catch(()=>{});};},[]);
+  useEffect(()=>{
+    if(!widgetAsk||!onboarded||busy||warming||loading||!(session||showDone))return;
+    setWidgetAsk(null);money.clear();if(gridOpenNow.current)gridUnmount();setInspect(null);setInspectSet(null);setPinnedInspect(false);setSheet(null);setAlbumIds(null);setShowDone(false);
+    resumeContext.current=undefined;setFilter(f=>widgetFilter(f,widgetAsk));setSelected([]);setLock(NO_HAND);
+    setNotice({'1h':t('Última hora'),'24h':t('Últimas 24 h'),'7d':t('Últimos 7 días'),'30d':t('Últimos 30 días')}[widgetAsk]);
+  },[widgetAsk,onboarded,busy,warming,loading,session,showDone]);
   const openFilters=()=>{money.clear();setError('');setSheet('filters');};
   const active=hand[0]; const targetIds=selected.filter(id=>hand.some(a=>a.id===id)); const targets=targetIds.length?targetIds:active?[active.id]:[];const albumTargets=albumIds??targets;
   // Ads (Monetization.tsx): only while cleaning, never over a sheet, the inspector or the splash.

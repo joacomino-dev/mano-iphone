@@ -35,7 +35,7 @@ export type Smart = 'all' | 'similar' | 'later' | 'screenshots' | 'lowQuality' |
  * the time order starts at this capture date («Revisar en orden desde esta foto»). `startId`:
  * that photo leads the pile whatever its seal, wait or mark — opening it from the grid is the
  * point (user, 2026-11-13); it stops leading once it gets a decision. */
-export type Filter = { seal: number | 'all' | 'none'; order: Order; media: 'all' | MediaKind; includeWaiting: boolean; dateRange?: 'all' | '24h' | '7d' | '30d' | '1y' | 'custom'; from?: string; to?: string; geek?: boolean; smart?: Smart; v?: 2; off?: boolean; startId?: string; startAt?: number };
+export type Filter = { seal: number | 'all' | 'none'; order: Order; media: 'all' | MediaKind; includeWaiting: boolean; dateRange?: 'all' | '1h' | '24h' | '7d' | '30d' | '1y' | 'custom'; from?: string; to?: string; geek?: boolean; smart?: Smart; v?: 2; off?: boolean; startId?: string; startAt?: number };
 export const ORDERS: Order[] = ['oldest', 'newest', 'largest', 'smallest', 'random'];
 export const SMARTS: Smart[] = ['all', 'similar', 'later', 'screenshots', 'lowQuality', 'text', 'favorites'];
 export const LEVELS = ['Blanco', 'Rojo', 'Verde', 'Negro', 'Azul'];
@@ -57,7 +57,7 @@ export function normalizeFilter(value: unknown): Filter {
     order: ORDERS.includes(input.order as Order) && (input.v === 2 || input.order !== 'random') ? input.order as Order : initialFilter.order,
     media: ['all', 'photo', 'video', 'live'].includes(String(input.media)) ? input.media as Filter['media'] : initialFilter.media,
     includeWaiting: input.includeWaiting === true,
-    dateRange: ['all', '24h', '7d', '30d', '1y', 'custom'].includes(String(input.dateRange)) ? input.dateRange as Filter['dateRange'] : 'all',
+    dateRange: ['all', '1h', '24h', '7d', '30d', '1y', 'custom'].includes(String(input.dateRange)) ? input.dateRange as Filter['dateRange'] : 'all',
     ...(typeof input.from === 'string' ? { from: input.from } : {}),
     ...(typeof input.to === 'string' ? { to: input.to } : {}),
     geek: input.geek === true,
@@ -90,7 +90,7 @@ export function matchesDate(date: number, filter: Filter, now = Date.now()): boo
   if (range === 'all') return true;
   if (!Number.isFinite(date)) return false;
   if (range !== 'custom') {
-    const duration = range === '24h' ? 86400000 : (range === '7d' ? 7 : range === '1y' ? 365 : 30) * 86400000;
+    const duration = range === '1h' ? 3600000 : range === '24h' ? 86400000 : (range === '7d' ? 7 : range === '1y' ? 365 : 30) * 86400000;
     return date >= now - duration && date <= now;
   }
   const from = filter.from ? localDate(filter.from) : undefined;
@@ -244,6 +244,13 @@ const bySize = (a: Asset, b: Asset, direction: 1 | -1) => {
 /** The canonical sequence: the whole library in the chosen order (stable: ties
  * keep library order). It depends only on the assets, the order and the seed,
  * so it is sorted once and reused while decisions change the record. */
+/** A button of the home-screen widget: everything from that stretch of time, whatever was
+ * filtered before (only the order and Modo Geek stay). Anything but the four known values is
+ * ignored: the request arrives from outside the app. */
+export const WIDGET_RANGES = ['1h', '24h', '7d', '30d'] as const;
+export type WidgetRange = typeof WIDGET_RANGES[number];
+export const widgetRange = (value: unknown): WidgetRange | undefined => WIDGET_RANGES.find(range => range === value);
+export const widgetFilter = (current: Filter, dateRange: WidgetRange): Filter => ({ ...initialFilter, order: current.order, geek: current.geek, dateRange });
 /** What the pile actually uses: the chosen filters, or — with the switch off — every
  * item in time order (from `startAt` when set, then wrapping to the older ones). */
 export function effectiveFilter(filter: Filter): Filter {

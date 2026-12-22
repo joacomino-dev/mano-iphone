@@ -33,6 +33,19 @@
 
         </activity>
 
+        <!-- Home-screen widget «Revisar fotos»: opens the app with a date filter. -->
+        <receiver
+            android:name=".CocoReviewWidget"
+            android:exported="false"
+            android:label="@string/widget_review">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_review_info" />
+        </receiver>
+
         <!-- Gradle injects the channel-specific AdMob app ID; store builds reject samples. -->
         <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="${admobAppId}" />
         <!-- Ads start only after the consent form (CocoMonetizationPlugin), never at launch. -->

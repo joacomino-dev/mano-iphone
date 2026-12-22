@@ -48,6 +48,8 @@ type LibraryPlugin = {
   addListener(event: 'mediaPreparationProgress', cb: (data: { requestId: string; phase?: 'download' | 'prepare'; progress: number }) => void): Promise<{ remove(): Promise<void> }>;
   /** Android only: Back closes the open sheet or anchored view (androidBack.ts). */
   addListener(event: 'backButton', cb: () => void): Promise<{ remove(): Promise<void> }>;
+  /** A button of the home-screen widget opened the app (kept until someone listens). */
+  addListener(event: 'openReview', cb: (data: { range?: string }) => void): Promise<{ remove(): Promise<void> }>;
   permissionStatus(): Promise<{ status: string }>;
   openSettings(): Promise<void>;
   /** Opens an https://joaquinmino.work page in Safari (help, privacy). */

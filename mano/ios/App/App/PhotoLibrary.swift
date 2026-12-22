@@ -170,6 +170,17 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
         CAPPluginMethod(name: "place", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "diagnostic", returnType: CAPPluginReturnPromise)
     ]
+    /// The home-screen widget opens `cocowash://review?range=…` (CocoWidget.swift). Kept until
+    /// the web side listens: on a cold start the link arrives before the interface is ready.
+    private var widgetLink: NSObjectProtocol?
+    override public func load() {
+        widgetLink = NotificationCenter.default.addObserver(forName: .capacitorOpenURL, object: nil, queue: .main) { [weak self] note in
+            guard let url = (note.object as? [String: Any?])?["url"] as? URL, url.scheme == "cocowash", url.host == "review",
+                  let range = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "range" })?.value,
+                  ["1h", "24h", "7d", "30d"].contains(range) else { return }
+            self?.notifyListeners("openReview", data: ["range": range], retainUntilConsumed: true)
+        }
+    }
     private let geocoder = CLGeocoder()
     private var placeCache: [String: [String: String]] = [:] // Rounded coordinates -> names; memory only.
     private var placeQueue: [(key: String, location: CLLocation, calls: [CAPPluginCall])] = []

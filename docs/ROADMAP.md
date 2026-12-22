@@ -274,6 +274,14 @@ Especificación del usuario (2026-11-07):
 Fallos en el Organizador y en Play Vitals, valoraciones, AdMob (relleno, consentimiento), revisión de
 textos con hablantes nativos, 1.0.1 para lo que salga.
 
+- **R-87 · Filtros: barra delgada, post-its con fotos propias y duplicadas (usuario, 2026-12-22) — Hecho en código · CL.**
+  CW-CL-104. Pendiente: QA en iPhone y Android con fototeca grande.
+- **R-88 · Widget «Revisar fotos» con 1 hora / 1 día / 1 semana / 1 mes (usuario, 2026-12-22) — En curso · CL.**
+  CW-CL-104: escrito para iOS y Android; el lado web probado en navegador. Pendiente: compilar en CI, firma del
+  identificador nuevo `work.joaquin.mano.widget` en TestFlight y prueba en los dos teléfonos.
+- **R-89 · Filtros escritos («restaurantes, Italia, 2023») con Apple Intelligence (usuario, 2026-12-22) — Idea, no implementar.**
+  Encaje: el modelo del teléfono traduce la frase a filtros; lugar, fecha y tipo de escena los resuelve la app en el
+  dispositivo. Requiere índice local de lugares y escenas y una alternativa sin Apple Intelligence.
 - **R-80 · Onboarding interactivo (reseñas: no se entiende deslizar hacia arriba) — En curso · CL.**
   Hecho en local (CW-CL-095, 2026-11-19): bienvenida → práctica de 6 pasos → privacidad; trucos en
   contexto y «Ajustes › Trucos». Pendiente: sensación en iPhone (gestos, háptica, 60 fps), XCTest en
@@ -482,3 +490,4 @@ Ya resuelto: responsable legal/contacto, mantener monetización, dos hosts de tr
 - 2026-11-08 · CW-CX-053: R-63 nativo acotado PASS; R-47 implementado con revisión y contratos ES/AR. Compilación y fullscreen nativos pendientes.
 - 2026-11-24 · Claude · CW-CL-101 · R-85: plan de marketing, carrete demo, compositor con carta despegada y colores por acción, captura nativa por idioma (en curso), 1.1.1 con capturas de la versión web por decisión del usuario.
 - 2026-11-25 · Claude · CW-CL-102 · R-86: anuncios cada 15–20 fotos con carta propia, «Adiós anuncios», Filtros con pestañas y «Afinar» en línea, encabezado a 320 pt, tip del sello. Unitarias, Playwright, apple-readiness y builds PASS; falta iPhone.
+- 2026-12-22 · Claude · CW-CL-104 · R-87/R-88: Filtros con barra y post-its, «Duplicadas y parecidas», widget iOS/Android. Unitarias 170 y flujos de navegador PASS; compilación nativa pendiente.

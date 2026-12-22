@@ -67,7 +67,7 @@ const MEDIA = [['all', () => t('Todo')], ['photo', () => t('Fotos')], ['video', 
 const media = () => onAndroid() ? MEDIA.filter(([value]) => value !== 'live') : MEDIA;
 const sets = () => onAndroid() ? SETS.filter(({ value }) => value !== 'text') : SETS;
 /** Each range: its name among the choices and the short one for the thin bar. */
-const RANGES = [['all', () => t('Cualquier fecha'), () => t('Todas')], ['24h', () => t('Últimas 24 h'), () => t('24 h')], ['7d', () => t('Últimos 7 días'), () => t('7 días')], ['30d', () => t('Últimos 30 días'), () => t('30 días')], ['1y', () => t('Último año'), () => t('1 año')], ['custom', () => t('Elegir fechas'), () => t('A medida')]] as const;
+const RANGES = [['all', () => t('Cualquier fecha'), () => t('Todas')], ['1h', () => t('Última hora'), () => t('1 h')], ['24h', () => t('Últimas 24 h'), () => t('24 h')], ['7d', () => t('Últimos 7 días'), () => t('7 días')], ['30d', () => t('Últimos 30 días'), () => t('30 días')], ['1y', () => t('Último año'), () => t('1 año')], ['custom', () => t('Elegir fechas'), () => t('A medida')]] as const;
 
 /** The legend's level mark: the mini keep stamp and its stars in a row. */
 function Level({ level }: { level: number }) {

@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="widget_review">مراجعة الصور</string>
+    <string name="widget_1h">ساعة</string>
+    <string name="widget_24h">يوم</string>
+    <string name="widget_7d">أسبوع</string>
+    <string name="widget_30d">شهر</string>
+    <string name="widget_about">يفتح CocoWash على أحدث صورك.</string>
+</resources>

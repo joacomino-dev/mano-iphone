@@ -8,6 +8,7 @@ export function installAppleFixture({ onboarded = true, status = 'authorized', l
   const asset = (i) => ({ id: `fixture-${i}`, kind: 'photo', date: 1700000000000 + i * 86400000,
     width: 1000, height: 1500, duration: 0, hasLocation: false, demo: true, bytes: 1000000 });
   const fixture = window.appleFixture = { status, assets: video ? [{...asset(0),kind:'video',width:1500,height:1000,duration:2}] : [asset(0), asset(1), asset(2)], calls: [], deleteMode: 'cancel' };
+  fixture.emit = (event, data) => fixture.listeners[event](data);
   if(nativeMedia)fixture.assets=fixture.assets.map(a=>({...a,demo:false}));
   fixture.thumbnailMode=cloudOffline?'offline':'online';
   window.webkit = { messageHandlers: { bridge: { postMessage() { throw new Error('Real native bridge forbidden'); } } } };
@@ -18,7 +19,8 @@ export function installAppleFixture({ onboarded = true, status = 'authorized', l
   window.Capacitor = {
     PluginHeaders: [ { name: 'PhotoLibrary', methods: [...methods.map(name => ({ name, rtype: 'promise' })), {name:'addListener',rtype:'callback'}, {name:'removeListener',rtype:'promise'}] },
       { name: 'CocoMonetization', methods: [...storeMethods.map(name => ({ name, rtype: 'promise' })), {name:'addListener',rtype:'callback'}, {name:'removeListener',rtype:'promise'}] } ],
-    nativeCallback() { return Promise.resolve({ remove: async () => {} }); },
+    // Listeners by event: a test plays the native side with fixture.emit(event, data).
+    nativeCallback(plugin, method, options, callback) { if (method === 'addListener') (fixture.listeners ||= {})[options.eventName] = callback; return Promise.resolve({ remove: async () => {} }); },
     async nativePromise(plugin, method, args) {
       fixture.calls.push({ plugin, method, args });
       if (plugin === 'CocoMonetization') {

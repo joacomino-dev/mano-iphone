@@ -98,6 +98,17 @@ class PhotoLibraryPlugin : Plugin() {
             if (result.resultCode == Activity.RESULT_OK) call.resolve(value) else call.reject("Cancelado", "CANCELLED")
         }
         devLog("COCOWASH_BRIDGE_READY")
+        openReview(activity.intent)
+    }
+
+    override fun handleOnNewIntent(intent: Intent?) {
+        super.handleOnNewIntent(intent)
+        openReview(intent)
+    }
+
+    /** A widget button: kept until the web side listens (a cold start is still loading). */
+    private fun openReview(intent: Intent?) {
+        CocoReviewWidget.take(intent)?.let { notifyListeners("openReview", JSObject().put("range", it), true) }
     }
 
     // region Permissions

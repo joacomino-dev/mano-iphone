@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="widget_review">写真を見直す</string>
+    <string name="widget_1h">1時間</string>
+    <string name="widget_24h">1日</string>
+    <string name="widget_7d">1週間</string>
+    <string name="widget_30d">1か月</string>
+    <string name="widget_about">CocoWashで最近の写真を開きます。</string>
+</resources>

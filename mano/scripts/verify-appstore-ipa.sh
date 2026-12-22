@@ -34,6 +34,14 @@ test "$(info UIDeviceFamily:0)" = 1
 test "$(xcrun lipo -archs "$app/App")" = arm64
 test "$(info GADApplicationIdentifier)" = 'ca-app-pub-5676353604168025~4587143429'
 test "$(info CocoNativeAdUnitID)" = 'ca-app-pub-5676353604168025/8219266678'
+# The widget travels inside, signed by us and with the app's own version (App Store requires both).
+widget="$app/PlugIns/CocoWidgetExtension.appex"
+test -d "$widget" || { echo 'REFUSED: widget extension missing' >&2; exit 1; }
+winfo() { /usr/libexec/PlistBuddy -c "Print :$1" "$widget/Info.plist"; }
+test "$(winfo CFBundleIdentifier)" = work.joaquin.mano.widget
+test "$(winfo CFBundleShortVersionString)" = "$version"
+test "$(winfo CFBundleVersion)" = "$build"
+test "$(codesign -dv "$widget" 2>&1 | sed -n 's/^TeamIdentifier=//p')" = "$team"
 for flag in CocoWashTestAds CocoWashDevelopmentReset; do
   if info "$flag" >/dev/null 2>&1; then echo "REFUSED: $flag in IPA" >&2; exit 1; fi
 done

@@ -1,5 +1,12 @@
 # CocoWash — estado vigente
 
+## Claude CW-CL-104 — Filtros con post-its y widget «Revisar fotos» (2026-12-22, local)
+
+Filtros: barra delgada (Tipo · Fecha · Orden · Sellos) y post-its con una foto propia, cuántas y cuánto pesan;
+nuevo «Duplicadas y parecidas» y cualquier año en un toque. Widget en iPhone (extensión `CocoWidgetExtension`) y
+Android (`CocoReviewWidget`): 1 hora, 1 día, 1 semana, 1 mes; sin fotos ni App Group. Navegador y unitarias PASS;
+**Swift y Kotlin sin compilar todavía** (CI), sin QA en teléfono y sin publicar. Filtros escritos: solo idea (R-89).
+
 ## Claude CW-CL-102 — anuncios constantes, Filtros más claros, Vista ampliada (2026-11-25)
 
 Anuncios: carta cada 15–20 fotos; sin anuncio de Google, carta de CocoWash; siempre en revisión y espacio liberado;

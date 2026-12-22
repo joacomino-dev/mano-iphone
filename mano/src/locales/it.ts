@@ -511,6 +511,8 @@ const table: Record<string, string> = {
   // Filters: thin bar and post-its (2026-12-22)
   'Todas': 'Tutte',
   'Todos': 'Tutti',
+  'Última hora': 'Ultima ora',
+  '1 h': '1 h',
   '24 h': '24 h',
   '7 días': '7 giorni',
   '30 días': '30 giorni',

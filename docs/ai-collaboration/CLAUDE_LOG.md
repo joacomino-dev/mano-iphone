@@ -1287,3 +1287,13 @@ Pedido del usuario: quitar instrucciones caducadas antes de seguir con nuevas ve
 - Se conservan las protecciones de Fotos, borrado, runtime, privacidad y la revisión del usuario en cambios visuales.
 - Estado: 1.2 publicada (consulta pública de la App Store, Ecuador, 2026-12-22); `CURRENT_STATE` decía «en revisión».
 - Evidencia: 167 unitarias, runtime protegido y `tsc` PASS.
+
+## CW-CL-104 — Filtros con post-its y widget «Revisar fotos» (2026-12-22)
+Pedido del usuario: opciones de tipo, fecha, etc. arriba en una barra delgada; cada filtro en un post-it con una foto suya, cuántas hay y cuánto ocupan; un filtro de duplicadas; un widget con Coqui y botones por tiempo que abra la app ya filtrada, en iPhone y Android. Los filtros escritos, solo pensarlos.
+- Filtros (`Filters.tsx`): barra de cuatro celdas con su valor, que se despliega debajo; post-its (`setSummary` en `domain.ts`) con recuento, peso («Al menos» o «Peso sin medir» si falta) y miniatura local, sin descargar de iCloud. La portada no cambia mientras la hoja está abierta.
+- «Duplicadas y parecidas» (`smart: 'similar'`): usa los grupos ya calculados; solo grupos con dos o más fotos que siguen en la fototeca. Son parecidas según Vision, no copias exactas: por eso el nombre.
+- Fechas: mes y año en desplegables, «Todo el año», «Todo el mes» y «Última hora».
+- Corregido: «Resetear filtros» quedaba activo con los valores de fábrica ya guardados (`filterChanged`).
+- Widget iOS (`ios/App/CocoWidget`, destino `CocoWidgetExtension`, `work.joaquin.mano.widget`): pequeño, mediano y pantalla de bloqueo; enlaces `cocowash://review?range=`. El pequeño admite un solo toque: abre la app. Android: `CocoReviewWidget.kt`, extra en el intent. Ambos avisan con `openReview`, retenido hasta que la web escucha; la web solo acepta cuatro valores y espera si hay un borrado en curso.
+- `verify-appstore-ipa.sh` exige la extensión, su versión y su firma. XCTest y el script del emulador abren antes «Tipo».
+- Evidencia: 170 unitarias, runtime 28, `tsc`, contratos nativos estáticos y flujos `filters-flow` (7 idiomas a 320 y 375) y `widget-flow` PASS. Swift y Kotlin sin compilar: Windows no puede y no hay SDK de Android en este equipo.
