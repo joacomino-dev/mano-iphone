@@ -37,8 +37,8 @@ try{
  assert.ok((await page.locator('.sheet-tabs button').first().boundingBox()).height>=44);
  await page.waitForFunction(()=>document.querySelector('[data-set=similar] img')&&document.querySelector('[data-set=screenshots] img'));
  assert.equal(await page.locator('.filter-reset').count(),0,'nothing to reset with the defaults');
- // «Un poco de todo»: five different photos, shuffled.
- await page.waitForFunction(()=>document.querySelectorAll('[data-set=all] .note-mini img').length===5);
+ // «Un poco de todo» is a card like the others; an empty set shows its own drawing.
+ await page.waitForFunction(()=>document.querySelector('[data-set=all] img:not(.note-art)')&&document.querySelector('[data-set=later] img.note-art')?.naturalWidth>0);
  results.push('bar, counts, weights and own photos');
  // 2019 whole, without paging month by month.
  await page.getByRole('button',{name:/^Fecha:/}).click();await page.getByRole('button',{name:'Elegir fechas'}).click();
@@ -59,8 +59,8 @@ try{
  // Nothing on the phone: no picture, never a download; the weight is not invented.
  [context,page]=await open({nativeMedia:true,cloudOffline:true},undefined,()=>{for(const a of window.appleFixture.assets)delete a.bytes;});
  await sheet(page);await page.waitForTimeout(600);
- assert.equal(await page.locator('.note img').count(),0);assert.match(await facts(page,'all'),/3 fotos\s+Peso sin medir/);
- results.push('iCloud-only library: empty card and «Peso sin medir»');
+ assert.equal(await page.locator('.note img:not(.note-art)').count(),0);assert.equal(await page.locator('.note img.note-art').count(),8);assert.match(await facts(page,'all'),/3 fotos\s+Peso sin medir/);
+ results.push('iCloud-only library: drawings and «Peso sin medir»');
  await context.close();
  // Four pages at a time: each check is independent.
  const cases=['es','en','fr','de','it','ar','ja'].flatMap(language=>[320,375].map(width=>({language,width})));

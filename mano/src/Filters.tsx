@@ -82,8 +82,8 @@ function Chips<T extends string | number>({ label, value, options, change }: { l
 
 const covers = new ReviewLoader<Thumb>(2, 40);
 /** The photo on a card. Local and small: nothing is downloaded from iCloud. Without a local
- * picture the next candidate is tried; with none, the empty space. */
-function Picture({ candidates }: { candidates: Asset[] }) {
+ * picture the next candidate is tried; with none (an empty set, a new phone), the set's drawing. */
+function Picture({ set, candidates }: { set: Smart; candidates: Asset[] }) {
  const [at, setAt] = useState(0), [thumb, setThumb] = useState<string>();
  const asset = candidates[at], size = thumbPixels(170);
  useEffect(() => {
@@ -96,10 +96,8 @@ function Picture({ candidates }: { candidates: Asset[] }) {
  }, [asset?.id, asset?.modified, size]);
  // Papers and chats may be private: anyone near the screen sees a cover, so it stays blurred.
  const shy = !!asset && ((asset.text ?? 0) > 0 || !!asset.screenshot);
- return <span className={`note-photo${shy ? ' is-shy' : ''}`}>{thumb && <img src={thumb} alt="" draggable={false} decoding="async" onError={() => setAt(n => n + 1)}/>}</span>;
+ return <span className={`note-photo${shy ? ' is-shy' : ''}`}>{thumb ? <img src={thumb} alt="" draggable={false} decoding="async" onError={() => setAt(n => n + 1)}/> : !asset && <img className="note-art" src={`/assets/filters/${set}.svg`} alt="" draggable={false}/>}</span>;
 }
-/** How many cards lie shuffled in «Un poco de todo». */
-const SHUFFLED = 5;
 /** Which photo goes on each card. The rarer sets choose first, so the same moment does not
  * repeat across cards while there is another one to show. */
 const PICK_ORDER: Smart[] = ['similar', 'favorites', 'heavy', 'text', 'screenshots', 'later', 'lowQuality', 'all'];
@@ -108,7 +106,7 @@ function pickCovers(summaries: Partial<Record<Smart, SetSummary>>, held: Partial
  for (const value of PICK_ORDER) {
   if (!held[value]?.length) { const all = summaries[value]?.covers ?? [], seen = new Set(used);
    const fresh = all.filter(a => !seen.has(moment(a)) && !!seen.add(moment(a))); held[value] = [...fresh, ...all.filter(a => !fresh.includes(a))]; }
-  for (const a of held[value]!.slice(0, value === 'all' ? SHUFFLED : 1)) used.add(moment(a));
+  if (held[value]![0]) used.add(moment(held[value]![0]));
  }
  return held;
 }
@@ -122,11 +120,9 @@ function weightLabel({ count, bytes, freeable, unknown }: SetSummary, measuring:
  return unknown ? t('Al menos {size}', { size }) : size;
 }
 function Note({ set, summary, photos, chosen, pending, measuring, choose }: { set: typeof SETS[number]; summary: SetSummary; photos: Asset[]; chosen: boolean; pending: boolean; measuring: boolean; choose: () => void }) {
- const all = set.value === 'all', cards = Math.min(SHUFFLED, photos.length);
  const amount = set.value === 'similar' ? tn('groups', summary.groups) : tn(!summary.videos ? 'photos' : summary.videos === summary.count ? 'videos' : 'files', summary.count);
- return <button type="button" className={`note${summary.count || pending || all ? '' : ' is-empty'}`} data-set={set.value} aria-pressed={chosen} onClick={choose}>
-  {all ? <span className="note-shuffle" aria-hidden="true">{Array.from({ length: cards }, (_, i) => <span key={photos[i].id} className="note-mini"><Picture candidates={photos.filter((_, j) => j % cards === i)}/></span>)}</span>
-   : <span className="note-window" aria-hidden="true"><Picture key={photos[0]?.id ?? 'none'} candidates={photos}/></span>}
+ return <button type="button" className={`note${summary.count || pending ? '' : ' is-empty'}`} data-set={set.value} aria-pressed={chosen} onClick={choose}>
+  <span className="note-window" aria-hidden="true"><Picture key={photos[0]?.id ?? 'none'} set={set.value} candidates={photos}/></span>
   <span className="note-label"><strong>{set.title()}</strong>
    <span className="note-facts">{summary.count ? <><span>{amount}</span><span>{weightLabel(summary, measuring, set.value === 'similar')}</span></> : <span>{pending ? t('Buscando…') : t('Vacío')}</span>}</span></span>
   {chosen && <span className="note-check" aria-hidden="true"><CheckIcon size={15} weight="bold"/></span>}
@@ -140,7 +136,7 @@ export function Filters({filter,assets,state,apply,index,preview}: {filter:Filte
  const [draft,setDraft]=useState<Filter>({...initialFilter,...filter});
  const [open,setOpen]=useState<Part|null>(null);
  const draftKey=JSON.stringify(draft);
- // «Un poco de todo» shows other photos each time the sheet opens.
+ // «Un poco de todo» shows another photo each time the sheet opens.
  const [shuffle]=useState(()=>1+Math.floor(Math.random()*1e6));
  // While choosing, the first cards of the draft warm up in the background, so
  // «Aplicar» opens on ready previews.
