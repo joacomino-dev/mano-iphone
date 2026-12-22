@@ -1,5 +1,8 @@
 # CocoWash — comienzo de Claude Code
 
+> Histórico (octubre de 2026). La auditoría inicial de solo lectura terminó; sus límites ya no aplican.
+> Estado vigente: `docs/ai-collaboration/CURRENT_STATE.md`.
+
 Primera misión: **AUDITORÍA VISUAL Y PROPUESTA DE REDISEÑO**, solo lectura.
 La app organiza fotos/vídeos mediante decisiones rápidas y recuperables.
 «Lo que importa, se queda»: fresca, cercana, desenfadada y reconocible.

@@ -8,7 +8,7 @@ description: Auditar y preparar cambios visuales de CocoWash conservando lógica
 Rutas desde raíz. Sigue las instrucciones cargadas por CLAUDE.md/AGENTS.md.
 Antes de afectar trabajo existente consulta docs/ai-collaboration/CURRENT_STATE.md
 y entradas pertinentes de Codex; coordinación canónica en PROTOCOL.md del mismo
-directorio. Primera incorporación: docs/ai-handoff/CLAUDE_START_HERE.md.
+directorio.
 
 1. Consulta sistema visual existente: UI_BASELINE, CSS, brand/README y capturas.
    Trata la apariencia actual como baseline revisable: propón alternativas
@@ -20,7 +20,7 @@ directorio. Primera incorporación: docs/ai-handoff/CLAUDE_START_HERE.md.
    distingue evidencia visual de hipótesis y declara pantallas no renderizadas.
 5. Prioriza reutilizar componentes y patrones vigentes antes de duplicarlos.
 6. Presenta propuesta con archivos/secciones, contratos conservados, riesgos y
-   aceptación. Primera misión es solo diagnóstico: espera revisión/aprobación.
+   aceptación. Espera revisión/aprobación, salvo que el usuario ya haya pedido ese cambio.
 7. Solo tras aprobarse, implementa presentación en alcance permitido. No alteres
    permisos, lógica, persistencia, gestos, precarga, PhotoKit ni borrado. No
    modifiques runtime protegido, dependencias o configuraciones para facilitar UI.

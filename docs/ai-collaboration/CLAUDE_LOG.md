@@ -1280,3 +1280,10 @@ Pedido del usuario tras ver 1.1.1 en la App Store: la ficha sin fotos en el busc
 - Letra grande: la vista web no sigue el tamaño de texto de iOS y las cartas nativas ya lo limitan; el fallo era «Vista ampliada» (320 pt): «Filtros» tapaba el logo. A ≤382 px las columnas laterales toman su ancho y el logo cabe entre ellas (medido en es, de y fr). La carta compacta pierde a Coqui en pantallas estrechas.
 - Evidencia: 167 unitarias, 41 Playwright (splash-sync falló una vez en paralelo y pasa 5/5 aislado), apple-readiness 19, rc-flow, native-letter y tracking-ask PASS; runtime y builds web/nativa PASS. Capturas de verificación en el scratchpad de la sesión. Falta QA en iPhone (carta propia, botón bajo la carta nativa, Vista ampliada real).
 - Envío (2026-11-25): 1.2 (53) a TestFlight (ejecución 45707409390) y, tras la aprobación del usuario, a revisión de Apple con notas de la 1.2 en 7 idiomas y las 5 capturas en las 8 fichas: WAITING_FOR_REVIEW, publicación automática (ejecución 45711591312). UE: la app no aparece en ninguna tienda de la UE consultada (es, fr, de, it, pt, nl, ie, at, be, pl, se); pendiente la verificación DSA de comerciante con Apple (la sigue el usuario).
+
+## CW-CL-103 — instrucciones de agentes al día (2026-12-22)
+Pedido del usuario: quitar instrucciones caducadas antes de seguir con nuevas versiones. Solo documentación, sin cambios de app.
+- Fuera los límites de la auditoría inicial (solo lectura, sin commits ni instalaciones) en `CLAUDE.md`, `AGENTS.md`, `mano/AGENTS.md` y `/coco-mobile-ui`; `CLAUDE_START_HERE.md` queda marcado como histórico.
+- Se conservan las protecciones de Fotos, borrado, runtime, privacidad y la revisión del usuario en cambios visuales.
+- Estado: 1.2 publicada (consulta pública de la App Store, Ecuador, 2026-12-22); `CURRENT_STATE` decía «en revisión».
+- Evidencia: 167 unitarias, runtime protegido y `tsc` PASS.

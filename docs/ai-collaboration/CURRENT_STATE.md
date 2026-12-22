@@ -5,8 +5,8 @@
 Anuncios: carta cada 15–20 fotos; sin anuncio de Google, carta de CocoWash; siempre en revisión y espacio liberado;
 «Adiós anuncios» lleva a la compra (antes «Apoyo»). Filtros: pestañas Filtros · Ajustes · Adiós anuncios, filtros rápidos
 en dos columnas, «Afinar» desplegable y reset junto a «Aplicar». Encabezado sin solaparse a 320 pt; favorita por encima
-del logo; tip del sello con «Comprendo». 1.2 (53) enviada a revisión el 2026-11-25 (WAITING_FOR_REVIEW, publicación
-automática). UE: sin publicar hasta que Apple verifique la condición de comerciante (DSA).
+del logo; tip del sello con «Comprendo». 1.2 (53) publicada: la consulta pública de la App Store (Ecuador)
+muestra 1.2 desde el 2026-11-26 UTC. UE: sin publicar hasta que Apple verifique la condición de comerciante (DSA).
 
 ## Claude CW-CL-101 — capturas nuevas de la App Store, 1.1.1 (2026-11-24)
 

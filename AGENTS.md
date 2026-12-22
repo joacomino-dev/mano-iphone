@@ -10,5 +10,5 @@
 - Descartar encola y permite recuperar; nunca borrar desde swipe. Eliminar solo desde revisión y confirmación de Fotos, reconsultando favoritas. QA de borrado/recuperación solo con demo; nunca confirmar borrados en biblioteca personal.
 - Conservar bundle, claves, permisos y contratos nativos. Cambios funcionales fuera de una tarea visual requieren alcance/autorización explícitos.
 - Checks desde `mano/`: `npm test`, `npm run check:runtime`, `npm run build`, `npm run build:native`; variantes/límites en PROJECT_MAP. `npm run sync:ios` genera fuentes; Windows no verifica Swift, que requiere el workflow macOS público gratuito.
-- No sobrescribir trabajo ajeno ni usar stash/reset/clean/restore para resolver conflictos. En esta preparación y primera auditoría: sin commits, ramas, worktrees, instalaciones ni cambios de aplicación. Paralelismo espera base recuperable revisada y autorización.
+- No sobrescribir trabajo ajeno ni usar stash/reset/clean/restore para resolver conflictos.
 - El usuario autorizó `joacomino-dev/mano-iphone` público, CI estándar gratuito y distribución personal. No equivale a permiso para publicar cada entrega o actuar en el teléfono.

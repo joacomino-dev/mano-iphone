@@ -1,10 +1,10 @@
 # Mobile Prototype Agent Guide
 
-## Current instruction scope — 30 October 2026
+## Current instruction scope
 
 - Common rules/coordination: root `AGENTS.md` and `../docs/ai-collaboration/PROTOCOL.md`; consult shared state/relevant peer log before conflicting work.
-- This guide includes historical product feedback and protected preview-runtime contracts. Product name is CocoWash. Current audit may question visual choices, including historically approved palette/mascot/layout, and propose alternatives; implementation needs user review. Decision status/evidence: `../docs/ai-handoff/UI_BASELINE.md`.
-- First Claude mission is read-only audit/planning. No app edits, commits, branches, worktrees or installs. Creative freedom does not authorize changes to Photos operations, state, contracts or gestures.
+- This guide includes historical product feedback and protected preview-runtime contracts. Product name is CocoWash. You may question visual choices, including historically approved palette/mascot/layout, and propose alternatives; implementation needs user review. Decision status/evidence: `../docs/ai-handoff/UI_BASELINE.md`.
+- Implement what the user asks for. Creative freedom does not authorize changes to Photos operations, state, contracts or gestures.
 
 ## Mano product constraints
 
