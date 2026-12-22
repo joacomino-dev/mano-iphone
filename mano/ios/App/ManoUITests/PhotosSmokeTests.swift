@@ -1011,6 +1011,10 @@ final class PhotosSmokeTests: XCTestCase {
         guard let tab else { throw failure("Filters tab missing") }
         tab.tap()
         guard apply.waitForExistence(timeout:10) else { throw failure("Filters sheet did not open") }
+        // The media choices live under the «Tipo» cell of the thin bar (closed on opening).
+        let kind=app.buttons.matching(NSPredicate(format:"label BEGINSWITH %@","Tipo:")).firstMatch
+        guard kind.waitForExistence(timeout:10) else { throw failure("Type cell missing") }
+        for _ in 0..<3 where choices().isEmpty { kind.tap();Thread.sleep(forTimeInterval:0.8) }
         var target:XCUIElement?
         // WebKit may call a switch hittable even while its AX frame is behind
         // sticky Apply. In run43126455524 the Live tap landed at (211.7,630.5),

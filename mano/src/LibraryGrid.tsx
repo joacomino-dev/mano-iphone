@@ -144,7 +144,7 @@ export default function LibraryGrid({ leaving, assets, state, filter, filtersOn,
 
   // Real library order (oldest first, like Photos); removed items never return here.
   const items = useMemo(() => {
-    const removed = new Set(state.removed), test = filtersOn ? gridMatch(state, filter) : () => true;
+    const removed = new Set(state.removed), test = filtersOn ? gridMatch(state, filter, Date.now(), assets) : () => true;
     return assets.filter(a => !removed.has(a.id) && test(a)).sort((a, b) => a.date - b.date);
   }, [assets, state, filter, filtersOn]);
   const marks: Marks = useMemo(() => ({ pending: new Set(state.pending), favorites: new Set(state.favorites), later: new Set(state.later ?? []) }), [state]);

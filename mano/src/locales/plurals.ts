@@ -4,10 +4,11 @@
  * Japanese other only.
  * `{n}` is the number; `{amount}` is filled by the screen (i18n.ts parts). */
 type Forms = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
-export type PluralKey = 'photos' | 'videos' | 'files' | 'pileTail' | 'laterWaiting' | 'pendingFree' | 'pendingFreeAtLeast' | 'similarGroups' | 'sentToDeleted' | 'selected' | 'createAndAdd' | 'freedFiles';
+export type PluralKey = 'photos' | 'videos' | 'files' | 'pileTail' | 'laterWaiting' | 'pendingFree' | 'pendingFreeAtLeast' | 'similarGroups' | 'sentToDeleted' | 'selected' | 'createAndAdd' | 'freedFiles' | 'groups';
 type Table = Record<PluralKey, Forms>;
 
 const es: Table = {
+  groups: { one: '{n} grupo', other: '{n} grupos' },
   photos: { one: '{n} foto', other: '{n} fotos' },
   videos: { one: '{n} vídeo', other: '{n} vídeos' },
   files: { one: '{n} archivo', other: '{n} archivos' },
@@ -22,6 +23,7 @@ const es: Table = {
   freedFiles: { one: 'eliminado', other: 'eliminados' },
 };
 const en: Table = {
+  groups: { one: '{n} group', other: '{n} groups' },
   photos: { one: '{n} photo', other: '{n} photos' },
   videos: { one: '{n} video', other: '{n} videos' },
   files: { one: '{n} file', other: '{n} files' },
@@ -36,6 +38,7 @@ const en: Table = {
   freedFiles: { one: 'deleted', other: 'deleted' },
 };
 const fr: Table = {
+  groups: { one: '{n} groupe', other: '{n} groupes' },
   photos: { one: '{n} photo', other: '{n} photos' },
   videos: { one: '{n} vidéo', other: '{n} vidéos' },
   files: { one: '{n} fichier', other: '{n} fichiers' },
@@ -50,6 +53,7 @@ const fr: Table = {
   freedFiles: { one: 'supprimé', other: 'supprimés' },
 };
 const ar: Table = {
+  groups: { zero: 'لا مجموعات', one: 'مجموعة واحدة', two: 'مجموعتان', few: '{n} مجموعات', many: '{n} مجموعة', other: '{n} مجموعة' },
   photos: { zero: 'لا صور', one: 'صورة واحدة', two: 'صورتان', few: '{n} صور', many: '{n} صورة', other: '{n} صورة' },
   videos: { zero: 'لا فيديوهات', one: 'فيديو واحد', two: 'فيديوان', few: '{n} فيديوهات', many: '{n} فيديو', other: '{n} فيديو' },
   files: { zero: 'لا ملفات', one: 'ملف واحد', two: 'ملفان', few: '{n} ملفات', many: '{n} ملفًا', other: '{n} ملف' },
@@ -64,6 +68,7 @@ const ar: Table = {
   freedFiles: { other: 'تم حذفها' },
 };
 const ja: Table = {
+  groups: { other: '{n}グループ' },
   photos: { other: '{n}枚の写真' },
   videos: { other: '{n}本のビデオ' },
   files: { other: '{n}件' },
@@ -78,6 +83,7 @@ const ja: Table = {
   freedFiles: { other: '削除しました' },
 };
 const de: Table = {
+  groups: { one: '{n} Gruppe', other: '{n} Gruppen' },
   photos: { one: '{n} Foto', other: '{n} Fotos' },
   videos: { one: '{n} Video', other: '{n} Videos' },
   files: { one: '{n} Datei', other: '{n} Dateien' },
@@ -92,6 +98,7 @@ const de: Table = {
   freedFiles: { one: 'gelöscht', other: 'gelöscht' },
 };
 const it: Table = {
+  groups: { one: '{n} gruppo', other: '{n} gruppi' },
   photos: { one: '{n} foto', other: '{n} foto' },
   videos: { one: '{n} video', other: '{n} video' },
   files: { one: '{n} file', other: '{n} file' },

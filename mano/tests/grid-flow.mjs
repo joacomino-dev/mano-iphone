@@ -137,6 +137,7 @@ try{
  const total=async()=>Number(await page.locator('.library-grid').getAttribute('data-count'));
  assert.equal(await total(),3000);
  await page.locator('.archive-header').getByRole('button',{name:'Filtros',exact:true}).click();
+ await page.locator('.native-sheet').getByRole('button',{name:/^Tipo:/}).click();
  await page.locator('.native-sheet').getByText('Vídeos',{exact:true}).first().click();
  await page.getByRole('button',{name:/^Aplicar filtros/}).click();
  await page.waitForFunction(()=>!document.querySelector('.native-sheet'));

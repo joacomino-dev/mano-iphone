@@ -119,3 +119,41 @@ test('best shot: only a clear winner among rated similar photos, exposure first'
   assert.equal(qualityOf({ text: 0, lines: 0, faces: 1, sharp: 150, luma: .5 }), 0);
   assert.equal(qualityOf({ text: 0, lines: 0, faces: 1, sharp: 150, luma: .5, score: .4 }), .4);
 });
+
+test('«Duplicadas y parecidas»: only groups with two photos left, never videos nor a lone survivor', async () => {
+  const { setSummary, liveGroups, gridMatch } = await import('../src/domain.ts');
+  const p = (id, group, extra = {}) => ({ id, kind: 'photo', date: Number(id.slice(1)), width: 1, height: 1, duration: 0, group, bytes: 100, ...extra });
+  const lib = [p('a1', 'g'), p('a2', 'g'), p('a3', 'h'), p('a4', 'h', { bytes: undefined }), p('a5'), p('a6', 'g', { kind: 'video' })];
+  const similar = { ...defaultFilter, smart: 'similar' };
+  assert.equal(normalizeFilter(similar).smart, 'similar');
+  assert.deepEqual(eligible(lib, initialState(), similar, 10).map(a => a.id).sort(), ['a1', 'a2', 'a3', 'a4']);
+  const all = setSummary(lib, initialState(), similar, 10);
+  assert.deepEqual([all.count, all.groups, all.bytes, all.unknown, all.videos], [4, 2, 300, 1, 0]);
+  assert.deepEqual(all.covers.map(a => a.id), ['a4', 'a3', 'a2', 'a1'], 'newest first');
+  // One of the pair marked for deletion: the other is no longer a duplicate.
+  const dropped = decide(initialState(), ['a1'], 'discard', 10);
+  assert.deepEqual([...liveGroups(lib, dropped)], ['h']);
+  assert.equal(pileCount(lib, dropped, similar, 10), 2);
+  // One kept: it is still in the library, so its twin still is one.
+  const kept = decide(initialState(), ['a1'], 'keep', 10);
+  assert.deepEqual(eligible(lib, kept, similar, 11).map(a => a.id).sort(), ['a2', 'a3', 'a4']);
+  assert.equal(lib.filter(gridMatch(initialState(), similar, 10, lib)).length, 4);
+  assert.equal(filterScope(lib, kept, similar, 11).total, 4);
+});
+
+test('a post-it never says something different from the pile it opens', async () => {
+  const { setSummary, SMARTS } = await import('../src/domain.ts');
+  const lib = Array.from({ length: 40 }, (_, i) => ({ id: `x${i}`, kind: i % 9 ? 'photo' : 'video', date: i * 1000, width: 1, height: 1, duration: 0, bytes: 10, group: i % 4 < 2 ? `g${i >> 2}` : undefined, low: i % 5 === 0, text: i % 6 === 0 ? 1 : 0, screenshot: i % 7 === 0 }));
+  let state = decide(initialState(), ['x1', 'x8'], 'keep', 1); state = decide(state, ['x5'], 'discard', 2); state = decide(state, ['x3'], 'later', 3);
+  for (const smart of SMARTS.filter(s => s !== 'favorites')) {
+    const filter = { ...defaultFilter, smart };
+    assert.equal(setSummary(lib, state, filter, 50_000).count, eligible(lib, state, filter, 50_000).length, smart);
+  }
+});
+
+test('«Resetear filtros» is off for the defaults even after they were saved', async () => {
+  const { filterChanged } = await import('../src/domain.ts');
+  assert.equal(filterChanged(normalizeFilter(JSON.parse(JSON.stringify(defaultFilter)))), false);
+  assert.equal(filterChanged({ ...normalizeFilter(defaultFilter), geek: true, off: true }), false);
+  for (const change of [{ smart: 'similar' }, { order: 'oldest' }, { media: 'video' }, { dateRange: '7d' }, { seal: 2 }, { includeWaiting: true }]) assert.equal(filterChanged({ ...defaultFilter, ...change }), true);
+});

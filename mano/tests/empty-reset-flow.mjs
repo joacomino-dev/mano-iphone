@@ -19,6 +19,7 @@ try{
  // 1. Only photos in the library, filter to videos: nothing left, reset brings the pile back.
  let [context,page]=await open();
  await page.getByRole('button',{name:'Filtros',exact:true}).first().click();
+ await page.locator('.native-sheet').getByRole('button',{name:/^Tipo:/}).click();
  await page.locator('.native-sheet').getByText('Vídeos',{exact:true}).first().click();
  await page.getByRole('button',{name:/^Aplicar filtros/}).click();
  await page.locator('.empty-state').waitFor();

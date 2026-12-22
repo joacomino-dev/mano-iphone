@@ -29,7 +29,7 @@ export type RecordState = { marks: Record<string, Mark>; pending: string[]; favo
 export type Order = 'oldest' | 'newest' | 'largest' | 'smallest' | 'random';
 /** Quick sets, combinable with every other filter. «favorites» is the only
  * one that shows favourites: everywhere else they stay out of the pile. */
-export type Smart = 'all' | 'later' | 'screenshots' | 'lowQuality' | 'text' | 'favorites';
+export type Smart = 'all' | 'similar' | 'later' | 'screenshots' | 'lowQuality' | 'text' | 'favorites';
 /** `off` (user, 2026-11-12): the Filtros switch is off — the whole library in time order,
  * the chosen filters kept for when it is switched back on. `startAt`: with filters off,
  * the time order starts at this capture date («Revisar en orden desde esta foto»). `startId`:
@@ -37,7 +37,7 @@ export type Smart = 'all' | 'later' | 'screenshots' | 'lowQuality' | 'text' | 'f
  * point (user, 2026-11-13); it stops leading once it gets a decision. */
 export type Filter = { seal: number | 'all' | 'none'; order: Order; media: 'all' | MediaKind; includeWaiting: boolean; dateRange?: 'all' | '24h' | '7d' | '30d' | '1y' | 'custom'; from?: string; to?: string; geek?: boolean; smart?: Smart; v?: 2; off?: boolean; startId?: string; startAt?: number };
 export const ORDERS: Order[] = ['oldest', 'newest', 'largest', 'smallest', 'random'];
-export const SMARTS: Smart[] = ['all', 'later', 'screenshots', 'lowQuality', 'text', 'favorites'];
+export const SMARTS: Smart[] = ['all', 'similar', 'later', 'screenshots', 'lowQuality', 'text', 'favorites'];
 export const LEVELS = ['Blanco', 'Rojo', 'Verde', 'Negro', 'Azul'];
 export const DAYS = [7, 14, 30, 60, Infinity];
 const MAX_SEAL = DAYS.length;
@@ -144,8 +144,9 @@ export function restore(state: RecordState, id: string): RecordState {
 function hash(id: string, seed: number) { let n = seed | 0; for (const c of id) n = Math.imul(n ^ c.charCodeAt(0), 16777619); return n >>> 0; }
 /** Quick clean-up set membership (screenshots/recordings, low quality, text,
  * postponed). Vision signals arrive progressively; unanalysed items stay out. */
-export function smartMatch(asset: Asset, filter: Filter, later: ReadonlySet<string>, favorites: ReadonlySet<string> = new Set()) {
+export function smartMatch(asset: Asset, filter: Filter, later: ReadonlySet<string>, favorites: ReadonlySet<string> = new Set(), groups?: ReadonlySet<string>) {
   switch (filter.smart ?? 'all') {
+    case 'similar': return stackable(asset) && !!groups?.has(asset.group!);
     case 'later': return later.has(asset.id);
     case 'screenshots': return !!asset.screenshot;
     case 'lowQuality': return !!asset.low;
@@ -154,12 +155,21 @@ export function smartMatch(asset: Asset, filter: Filter, later: ReadonlySet<stri
     default: return true;
   }
 }
+/** «Duplicadas y parecidas»: groups that still have at least two photos in the library.
+ * Photos already deleted or marked for deletion no longer count, so the last one left
+ * is not called a duplicate; a kept or favourite sibling does count. */
+export function liveGroups(assets: readonly Asset[], state: RecordState): Set<string> {
+  const gone = new Set([...state.pending, ...state.removed]), seen = new Set<string>(), live = new Set<string>();
+  for (const a of assets) if (stackable(a) && !gone.has(a.id)) { if (seen.has(a.group!)) live.add(a.group!); else seen.add(a.group!); }
+  return live;
+}
+const groupsFor = (assets: readonly Asset[], state: RecordState, filter: Filter) => filter.smart === 'similar' ? liveGroups(assets, state) : undefined;
 /** The library grid with «Filtros» on: what the active filters select (kind, capture
  * date, quick set, seal), decided or not, so stamps stay visible. Never removed items. */
-export function gridMatch(state: RecordState, filter: Filter, now = Date.now()) {
-  const later = new Set(state.later ?? []), favorites = new Set(state.favorites);
+export function gridMatch(state: RecordState, filter: Filter, now = Date.now(), assets: readonly Asset[] = []) {
+  const later = new Set(state.later ?? []), favorites = new Set(state.favorites), groups = groupsFor(assets, state, filter);
   return (a: Asset) => (filter.media === 'all' || filter.media === a.kind) && matchesDate(a.date, filter, now)
-    && smartMatch(a, filter, later, favorites) && (filter.seal === 'all' || matchesSeal(state.marks[a.id], filter.seal));
+    && smartMatch(a, filter, later, favorites, groups) && (filter.seal === 'all' || matchesSeal(state.marks[a.id], filter.seal));
 }
 /** The pile's membership test, shared by eligible() and the filter counts.
  * Favourites only ever appear in the «Favoritas» set, which shows nothing else. */
@@ -168,7 +178,8 @@ function matchesSeal(mark: Mark | undefined, seal: Filter['seal']) {
   const level = sealLevel(mark?.level ?? 0);
   return seal === 'all' ? level < MAX_SEAL : level === seal;
 }
-function pileTest(state: RecordState, filter: Filter, now: number) {
+function pileTest(state: RecordState, filter: Filter, now: number, assets: readonly Asset[]) {
+  const groups = groupsFor(assets, state, filter);
   const favorites = new Set(state.favorites);
   const onlyFavorites = filter.smart === 'favorites';
   const excluded = new Set([...state.pending, ...state.removed]);
@@ -176,7 +187,7 @@ function pileTest(state: RecordState, filter: Filter, now: number) {
   return (a: Asset) => { const mark = state.marks[a.id]; return !excluded.has(a.id) && favorites.has(a.id) === onlyFavorites
     && (filter.media === 'all' || filter.media === a.kind)
     && matchesDate(a.date, filter, now)
-    && smartMatch(a, filter, later, favorites)
+    && smartMatch(a, filter, later, favorites, groups)
     && matchesSeal(mark, filter.seal)
     && (filter.includeWaiting || filter.seal !== 'all' || !mark || mark.due <= now); };
 }
@@ -184,14 +195,44 @@ function pileTest(state: RecordState, filter: Filter, now: number) {
  * own and those made here) within the media and date filters — the number the
  * person sees in Photos. Unlike the pile, it ignores seals and the wait after
  * «Conservar»: a favourite never stops being one. */
+function favoriteTest(state: RecordState, filter: Filter, now: number) {
+  const favorites = new Set(state.favorites), removed = new Set(state.removed);
+  return (a: Asset) => favorites.has(a.id) && !removed.has(a.id) && (filter.media === 'all' || filter.media === a.kind) && matchesDate(a.date, filter, now);
+}
 export function favoritesTotal(assets: Asset[], state: RecordState, filter: Filter, now = Date.now()) {
-  const favorites = new Set(state.favorites), removed = new Set(state.removed); let n = 0;
-  for (const a of assets) if (favorites.has(a.id) && !removed.has(a.id) && (filter.media === 'all' || filter.media === a.kind) && matchesDate(a.date, filter, now)) n++;
+  const test = favoriteTest(state, filter, now); let n = 0;
+  for (const a of assets) if (test(a)) n++;
   return n;
+}
+/** What a post-it in Filtros says about its set: how many files, what they weigh
+ * (`unknown` of them not measured, so the weight is «al menos»), how many groups of
+ * similar photos, and the newest few, whose picture stands for the set. */
+export type SetSummary = { count: number; bytes: number; unknown: number; groups: number; videos: number; covers: Asset[] };
+export function setSummary(assets: Asset[], state: RecordState, filter: Filter, now = Date.now(), keep = 4): SetSummary {
+  const test = filter.smart === 'favorites' ? favoriteTest(state, filter, now) : pileTest(state, filter, now, assets);
+  const groups = new Set<string>(), covers: Asset[] = []; let count = 0, bytes = 0, unknown = 0, videos = 0;
+  for (const a of assets) {
+    if (!test(a)) continue;
+    count++; if (a.bytes) bytes += a.bytes; else unknown++;
+    if (a.kind === 'video') videos++;
+    if (stackable(a)) groups.add(a.group!);
+    if (covers.length < keep || a.date > covers[covers.length - 1].date) {
+      const at = covers.findIndex(c => a.date > c.date); covers.splice(at < 0 ? covers.length : at, 0, a);
+      if (covers.length > keep) covers.pop();
+    }
+  }
+  return { count, bytes, unknown, groups: groups.size, videos, covers };
+}
+/** The filters differ from the defaults (Modo Geek and «desde esta foto» are not filters).
+ * Compared by meaning: a saved filter carries extra keys, so its text always differed. */
+export function filterChanged(filter: Filter): boolean {
+  const { seal, order, media, includeWaiting, dateRange, smart } = initialFilter;
+  return filter.seal !== seal || filter.order !== order || filter.media !== media || !!filter.includeWaiting !== includeWaiting
+    || (filter.dateRange ?? 'all') !== dateRange || (filter.smart ?? 'all') !== smart;
 }
 /** How many files a filter puts in the pile, without sorting (filter sheet). */
 export function pileCount(assets: Asset[], state: RecordState, filter: Filter, now = Date.now()) {
-  const test = pileTest(state, filter, now); let n = 0;
+  const test = pileTest(state, filter, now, assets); let n = 0;
   for (const a of assets) if (test(a)) n++;
   return n;
 }
@@ -232,7 +273,7 @@ export function orderAssets(assets: Asset[], order: Order, seed = 1, startAt?: n
  * oldest postponement first, unless the person opened exactly that set. Same
  * result as sorting by (postponed, text, seal, order) — see domain tests. */
 export function eligibleFrom(ordered: Asset[], state: RecordState, filter: Filter, now = Date.now()): Asset[] {
-  const test = pileTest(state, filter, now);
+  const test = pileTest(state, filter, now, ordered);
   const postponedLast = filter.smart !== 'later';
   const rank = postponedLast ? new Map((state.later ?? []).map((id, i) => [id, i])) : new Map<string, number>();
   const levels: Asset[][] = []; const waiting: Asset[] = [];
@@ -324,11 +365,12 @@ export function readState(key: string): RecordState {
  * after their seal changes, so the count never shrinks under the person. */
 export function filterScope(assets: Asset[], state: RecordState, filter: Filter, now = Date.now(), decidedHere: ReadonlySet<string> = new Set(), remaining?: number) {
   const removed = new Set(state.removed); const later = new Set(state.later ?? []); const favorites = new Set(state.favorites);
+  const groups = groupsFor(assets, state, filter);
   // Favourites count only in their own set (and stay counted once decided here).
   const inScope = assets.filter(a => !removed.has(a.id) && (decidedHere.has(a.id) || favorites.has(a.id) === (filter.smart === 'favorites'))
     && (filter.media === 'all' || filter.media === a.kind)
     && matchesDate(a.date, filter, now)
-    && (decidedHere.has(a.id) || smartMatch(a, filter, later, favorites))
+    && (decidedHere.has(a.id) || smartMatch(a, filter, later, favorites, groups))
     && (decidedHere.has(a.id) || matchesSeal(state.marks[a.id], filter.seal)));
   const left = remaining ?? eligible(assets, state, filter, now).length;
   return { total: inScope.length, remaining: left, reviewed: Math.max(0, inScope.length - left) };
