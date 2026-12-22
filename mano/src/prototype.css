@@ -1513,7 +1513,7 @@ button.inspect-set{left:0;right:0;margin-inline:auto;width:fit-content;transform
 .sheet-tabs button{min-height:44px;padding:4px 6px;font-size:var(--cw-text-sm);line-height:1.2}
 .sheet-tabs{border-radius:14px;margin-bottom:0}
 .sheet-tabs button{border-radius:10px}
-@media (max-width:340px){.sheet-tabs button{padding-inline:2px;font-size:var(--cw-text-xs)}}
+@media (max-width:340px){.sheet-tabs{grid-auto-columns:auto}.sheet-tabs button{padding-inline:4px;overflow-wrap:normal;font-size:var(--cw-text-xs)}}
 .mano-sheet-body>div:not([hidden])>.settings-panel:not(.is-detail){margin-top:var(--cw-space-3)}
 .sheet-tabs~div:last-child:not([hidden])>:first-child:not(.settings-panel,.filters-panel){margin-top:var(--cw-space-3)}
 /* The tabs already say «Filtros»: they take the title's place beside the close button and stay
