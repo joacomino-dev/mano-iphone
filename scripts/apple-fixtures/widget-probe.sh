@@ -34,18 +34,26 @@ for photo in k1-beach-dog k3-pier-friends k4-pasta k5-yard-dog-ball; do
 done
 xcrun simctl addmedia "$sim" "$out"/media/*.jpg
 
-/usr/libexec/PlistBuddy -c 'Add :CFBundleIdentifier string work.joaquin.coco.favoritemarker' -c 'Add :CFBundleExecutable string Marker' \
-  -c 'Add :CFBundlePackageType string APPL' -c 'Add :CFBundleShortVersionString string 1.0' -c 'Add :CFBundleVersion string 1' \
-  -c 'Add :NSPhotoLibraryUsageDescription string Synthetic fixtures' "$out/Marker.app/Info.plist" >/dev/null
+python3 - "$out/Marker.app/Info.plist" <<'PY'
+import plistlib,sys
+open(sys.argv[1],'wb').write(plistlib.dumps({'CFBundleIdentifier':'work.joaquin.coco.favoritemarker','CFBundleExecutable':'Marker','CFBundleName':'Marker',
+  'CFBundlePackageType':'APPL','CFBundleShortVersionString':'1.0','CFBundleVersion':'1','LSRequiresIPhoneOS':True,'MinimumOSVersion':'17.0','UILaunchScreen':{},
+  'CFBundleSupportedPlatforms':['iPhoneSimulator'],'UIDeviceFamily':[1],'NSPhotoLibraryUsageDescription':'Synthetic fixtures',
+  'UIApplicationSceneManifest':{'UIApplicationSupportsMultipleScenes':False,'UISceneConfigurations':{'UIWindowSceneSessionRoleApplication':[
+    {'UISceneConfigurationName':'Default','UISceneDelegateClassName':'MarkerSceneDelegate'}]}}}))
+PY
 xcrun --sdk iphonesimulator swiftc -swift-version 5 -parse-as-library -target "$(uname -m)-apple-ios17.0-simulator" \
   -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" scripts/apple-fixtures/FavoriteMarker.swift -o "$out/Marker.app/Marker"
 codesign --force --sign - "$out/Marker.app"
 xcrun simctl install "$sim" "$out/Marker.app"
 xcrun simctl privacy "$sim" grant photos work.joaquin.coco.favoritemarker
-xcrun simctl launch "$sim" work.joaquin.coco.favoritemarker
+xcrun simctl launch --console "$sim" work.joaquin.coco.favoritemarker > "$out/marker.log" 2>&1 &
+marker=$!
+sleep 6
 report="$(xcrun simctl get_app_container "$sim" work.joaquin.coco.favoritemarker data)/Documents/report.txt"
-for _ in $(seq 40); do [ -s "$report" ] && break; sleep 1; done
-cat "$report"; grep -q '^PASS' "$report"
+for _ in $(seq 90); do [ -s "$report" ] && break; sleep 1; done
+cat "$out/marker.log"; grep '^PASS' "$report" || { xcrun simctl spawn "$sim" log show --last 3m --style compact --predicate 'process == "Marker"' | tail -30; exit 1; }
+kill "$marker" 2>/dev/null || true
 
 xcrun simctl install "$sim" "$app"
 xcrun simctl privacy "$sim" grant photos work.joaquin.mano
