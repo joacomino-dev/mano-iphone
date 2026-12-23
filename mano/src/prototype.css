@@ -90,8 +90,8 @@
   --cw-action-primary:var(--cw-mint);--cw-on-action-primary:var(--cw-on-mint);
   --cw-action-danger:var(--cw-destructive);--cw-on-action-danger:var(--cw-white); /* 6.5:1 */
   --cw-keep:var(--cw-paper);--cw-discard:var(--cw-graphite);
-  --cw-bar-discard:var(--pal-discard);     /* ink label 5.8:1 */
-  --cw-bar-keep:var(--cw-mint);            /* ink label 6.0:1 */
+  --cw-bar-discard:var(--pal-discard);     /* white label with an ink contour: 11.8:1 */
+  --cw-bar-keep:var(--cw-mint);
   --cw-stamp-keep:var(--cw-mint-line);
   --cw-stamp-discard:var(--cw-graphite);      /* 5.8:1 on ivory */
   --cw-stamp-favorite:var(--cw-pink-deep);    /* 5.0:1 on ivory */
@@ -410,7 +410,7 @@
 .bar-piece:focus-visible{outline:none}.bar-piece:focus-visible .piece-focus{opacity:1}
 .bar-content{position:absolute;display:flex;align-items:center;justify-content:center;gap:.3125rem;pointer-events:none}
 .bar-word{font-family:var(--cw-font-display);font-weight:400;font-size:1em;line-height:1;letter-spacing:.02em;text-transform:uppercase;white-space:nowrap;
-  color:var(--cw-outline);padding-top:.06em}
+  padding-top:.06em}
 .bar-icon{flex-shrink:0;width:var(--bar-icon);height:var(--bar-icon);overflow:visible}
 .bar-icon :is(path,rect){fill:var(--cw-cream);stroke:var(--cw-outline);stroke-width:3px;stroke-linejoin:round;paint-order:stroke fill}
 .bar-icon .ink{fill:none;stroke-width:1.9px;stroke-linecap:round}
@@ -1564,3 +1564,11 @@ button.inspect-set{left:0;right:0;margin-inline:auto;width:fit-content;transform
 .filter-actions .filter-reset{font-size:.875rem}
 @container (max-width:320px){.tune-cell{padding-inline:7px 3px;column-gap:0}.tune-name{font-size:.6875rem}.tune-now{font-size:var(--cw-text-sm);letter-spacing:-.01em}.notes{gap:7px}.note{grid-template-columns:42% minmax(0,1fr)}.note-text{padding-inline:8px 4px}.note-text strong{font-size:var(--cw-text-xs)}.note-facts b{font-size:.9375rem}
  .filter-reset{padding:0;width:var(--cw-control);flex:none;gap:0}.filter-actions .filter-reset{font-size:0}}
+
+/* Words and icons on a pastel button (user, 2026-12-22: ink letters on mint and sky lacked
+   contrast): white inside, the ink as their contour. One rule for the decision bar, the
+   welcome and every main button; quiet, secondary and red buttons keep plain letters. */
+:is(.bar-word,.ob-next-label,.sheet-action:not(.secondary,.quiet,.destructive,.danger),.session-done .primary-empty,.scroll-cue,.mano-app .tip-ok,.house-remove){
+  color:var(--cw-cream)!important;-webkit-text-stroke:3px var(--cw-outline);paint-order:stroke fill;letter-spacing:.02em}
+:is(.ob-next-label,.sheet-action:not(.secondary,.quiet,.destructive,.danger),.session-done .primary-empty,.scroll-cue,.tip-ok,.house-remove) svg:not(.coco-loader,.coco-loader *){
+  overflow:visible;stroke:var(--cw-outline);stroke-width:36px;stroke-linejoin:round;paint-order:stroke fill}
