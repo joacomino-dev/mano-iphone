@@ -8,7 +8,7 @@ import { haptic } from './haptics';
 import { PREVIEW_QUALITIES, type PreviewQuality } from './preview';
 import { LANGS, languageChoice, locale, setLanguage, t, type Lang } from './i18n';
 import { onAndroid } from './locales/android';
-import { Pages } from './Motion';
+import { Morph, Pages } from './Motion';
 import { SETTINGS_PAGES, type SettingsPage } from './settingsPages';
 
 // Format samples only: a fixed illustrative moment, never attributed to a real file.
@@ -33,6 +33,10 @@ function Section({ icon, title, children, note, className = '' }: { icon: ReactN
 }
 function Switch({ label, hint, checked, change }: { label: string; hint?: string; checked: boolean; change: (value: boolean) => void }) {
   return <label className="switch-field"><span>{label}{hint && <small>{hint}</small>}</span><input type="checkbox" role="switch" checked={checked} onChange={e => { haptic('selection'); change(e.target.checked); }}/></label>;
+}
+/** Rows that depend on the switch above them: they unfold under it instead of appearing. */
+function Fold({ open, children }: { open: boolean; children: ReactNode }) {
+  return <Morph id={open ? 'open' : null} className="settings-fold">{open && children}</Morph>;
 }
 /** Options as an even grid: every chip the same width, rows complete
  * (2 options → 2 columns, 3 or 6 → 3, 4 → 2 × 2). Inside a group it sits
@@ -71,13 +75,13 @@ export function DisplaySettingsPanel({ display, change, stampWordsAuto = true, g
         {photo.polaroid && <span className="polaroid-caption"><span className="caption-where">{caption.where}</span>{caption.when && <span className="caption-when">{caption.when}</span>}</span>}</div></div>
       <div className="settings-group">
         <Switch label={t('Modo Polaroid')} hint={t('Marco de papel con lugar y fecha. Sin él, la foto se ve más grande.')} checked={photo.polaroid} change={polaroid => setPhoto({ polaroid })}/>
-        {photo.polaroid && <>
+        <Fold open={photo.polaroid}>
         <Switch label={t('Ubicación')} checked={photo.location} change={location => setPhoto({ location })}/>
         <Switch label={t('Fecha')} checked={photo.date} change={date => setPhoto({ date })}/>
-        {photo.date && <div className="group-sub"><Choice label={t('Formato de fecha')} value={photo.dateFormat} options={dateOptions(false)} change={dateFormat => setPhoto({ dateFormat })}/></div>}
+        <Fold open={photo.date}><div className="group-sub"><Choice label={t('Formato de fecha')} value={photo.dateFormat} options={dateOptions(false)} change={dateFormat => setPhoto({ dateFormat })}/></div></Fold>
         <Switch label={t('Hora')} checked={photo.time} change={time => setPhoto({ time })}/>
-        {photo.time && <div className="group-sub"><Choice label={t('Formato de hora')} value={photo.hour12} options={[[false, formatTime(SAMPLE_DATE, false)!], [true, formatTime(SAMPLE_DATE, true)!]]} change={hour12 => setPhoto({ hour12 })}/></div>}
-        </>}
+        <Fold open={photo.time}><div className="group-sub"><Choice label={t('Formato de hora')} value={photo.hour12} options={[[false, formatTime(SAMPLE_DATE, false)!], [true, formatTime(SAMPLE_DATE, true)!]]} change={hour12 => setPhoto({ hour12 })}/></div></Fold>
+        </Fold>
         <Switch label={t('Mostrar el sello en las fotos')} checked={photo.seal} change={seal => setPhoto({ seal })}/>
       </div>
     </Section>
@@ -89,16 +93,16 @@ export function DisplaySettingsPanel({ display, change, stampWordsAuto = true, g
       <div className="setting-preview" aria-hidden="true"><div className="mini-vhs-frame"><div className="mini-vhs"><img src={SAMPLE_PHOTO} alt="" draggable={false}/><VhsOverlay asset={SAMPLE} place={SAMPLE_PLACE} settings={video} label={false}/></div></div></div>
       <div className="settings-group">
         <Switch label={t('Letras VHS')} checked={video.osd} change={osd => setVideo({ osd })}/>
-        {video.osd && <>
+        <Fold open={video.osd}>
         <div className="group-sub"><Choice label={t('Tamaño de las letras')} value={video.osdSize} options={OSD_SIZE.map(([size, text]) => [size, text()])} change={osdSize => setVideo({ osdSize })}/></div>
         <Switch label={t('Fecha')} checked={video.date} change={date => setVideo({ date })}/>
-        {video.date && <div className="group-sub"><Choice label={t('Formato de fecha')} value={video.dateFormat} options={dateOptions(true)} change={dateFormat => setVideo({ dateFormat })}/></div>}
+        <Fold open={video.date}><div className="group-sub"><Choice label={t('Formato de fecha')} value={video.dateFormat} options={dateOptions(true)} change={dateFormat => setVideo({ dateFormat })}/></div></Fold>
         <Switch label={t('Hora')} checked={video.time} change={time => setVideo({ time })}/>
-        {video.time && <div className="group-sub"><Choice label={t('Formato de hora')} value={video.hour12} options={[[true, formatTime(SAMPLE_DATE, true, true)!], [false, formatTime(SAMPLE_DATE, false)!]]} change={hour12 => setVideo({ hour12 })}/></div>}
+        <Fold open={video.time}><div className="group-sub"><Choice label={t('Formato de hora')} value={video.hour12} options={[[true, formatTime(SAMPLE_DATE, true, true)!], [false, formatTime(SAMPLE_DATE, false)!]]} change={hour12 => setVideo({ hour12 })}/></div></Fold>
         <Switch label={t('Ubicación')} checked={video.location} change={location => setVideo({ location })}/>
         <Switch label={t('Duración')} checked={video.duration} change={duration => setVideo({ duration })}/>
         <Switch label={t('Peso')} hint={t('Lo que liberas si lo eliminas.')} checked={video.size} change={size => setVideo({ size })}/>
-        </>}
+        </Fold>
       </div>
     </Section>
     </>}
