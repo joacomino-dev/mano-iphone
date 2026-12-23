@@ -3,10 +3,10 @@ import { guardPhotoTextInteraction } from './textInteraction';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type PointerEvent, type MouseEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion, useMotionValue, useTransform, animate, type MotionValue } from 'motion/react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { HandWavingIcon, ExportIcon, FolderOpenIcon, FolderSimplePlusIcon, CaretRightIcon, CaretDownIcon, ArrowCounterClockwiseIcon, ArrowUUpLeftIcon, StackIcon, TrashIcon, CheckIcon, XIcon, ArrowClockwiseIcon, ImageBrokenIcon, PlusIcon, PushPinIcon, InfoIcon, CloudIcon, SparkleIcon } from '@phosphor-icons/react';
+import { HandWavingIcon, ExportIcon, FolderOpenIcon, FolderSimplePlusIcon, CaretLeftIcon, CaretRightIcon, CaretDownIcon, ArrowCounterClockwiseIcon, ArrowUUpLeftIcon, StackIcon, TrashIcon, CheckIcon, XIcon, ArrowClockwiseIcon, ImageBrokenIcon, PlusIcon, PushPinIcon, InfoIcon, CloudIcon, SparkleIcon } from '@phosphor-icons/react';
 import { BottomSheet, KeyboardInput, useKeyboard } from './mobile';
 import { ReviewGrid } from './ReviewGrid';
-import { decide, undo, restore, eligible, eligibleFrom, orderAssets, readState, reconcileLibrary, libraryFingerprint, filterScope, LEVELS, initialFilter, initialState, effectiveFilter, filterChanged, timeOrder, withoutSwitch, widgetFilter, widgetRange, type WidgetRange, type Action, type Asset, type Decision, type Filter, type RecordState } from './domain';
+import { decide, undo, restore, eligible, eligibleFrom, orderAssets, readState, reconcileLibrary, libraryFingerprint, filterScope, LEVELS, initialFilter, initialState, effectiveFilter, filterChanged, timeOrder, withoutSwitch, widgetFilter, widgetRange, type WidgetRange, type Action, type Asset, type Decision, type Filter, type RecordState, type Smart } from './domain';
 import { NO_HAND, playable, lockedHand, dealHand, afterDecision, cycleHand, restoreHand, upcomingFrom, type HandLock } from './sequence';
 import { Library, isNative, demoAssets, demoRound, thumbnailInfo, inCloudError, type Album, type PhotoPermission } from './library';
 import { useLibraryIndex, enrich } from './indexer';
@@ -42,8 +42,12 @@ import { installErrorReporting } from './diagnostics';
 import { Stamp, DecisionStamp, DecisionIcon, withStars, type StampKind } from './Stamp';
 import { DecisionBar } from './DecisionBar';
 import { Wordmark, PileProgress, FiltersButton } from './Chrome';
+import { Marker, Pages } from './Motion';
+import { SETTINGS_TITLE, type SettingsPage } from './settingsPages';
+import { gridSelection } from './gridSelection';
+import { FilterInvite } from './FilterInvite';
+import { finding, mayInvite, readInvite, saveInvite, type Finding } from './invite';
 import { Character } from './Characters';
-import { ContextTips } from './ContextTips';
 import { swipeZone, swipeDecision, releaseVelocity, holdBecomesSwipe, type Sample } from './swipe';
 import { assignToAlbum, afterAlbum } from './album';
 import { cardBox, cardPixels, thumbPixels, setPreviewSizing, cloudDownloads, previewPolicyKey, subscribePreviewPolicy } from './preview';
@@ -269,7 +273,7 @@ export function ManoApp() {
   const [splash,setSplash]=useState(true);
   const [onboarded,setOnboarded]=useState(()=>{try{return localStorage.getItem(ONBOARDING_KEY)==='done';}catch{return false;}});
   const [permission,setPermission]=useState<PhotoPermission|'unknown'>(demo?'authorized':'unknown');
-  const [loadError,setLoadError]=useState('');const [showDone,setShowDone]=useState(false);const [sheetTab,setSheetTab]=useState<'filters'|'settings'|'support'>('filters');
+  const [loadError,setLoadError]=useState('');const [showDone,setShowDone]=useState(false);const [sheetTab,setSheetTab]=useState<'filters'|'settings'|'support'>('filters');const [settingsPage,setSettingsPage]=useState<SettingsPage>('home');
   const [stats,setStats]=useState<RoundStats>(readStats);const [decidedHere,setDecidedHere]=useState<Set<string>>(()=>new Set());
   const videos=useRef<VideoStore|null>(null);const getVideos=()=>videos.current??(videos.current=new VideoStore());
   const [liveRequested,setLiveRequested]=useState<string|null>(null);
@@ -404,7 +408,8 @@ export function ManoApp() {
   const gridPoster=useRef<{id?:string;src:string}|null>(null);
   const handFade=useTransform(gridProgress,[0,.5],[1,0]),exitRoom=useTransform(gridProgress,[0,1],[0,44]),exitShow=useTransform(gridProgress,[.2,.75],[0,1]),exitScale=useTransform(gridProgress,[.2,.75],[.5,1]);
   // Selected in the grid, kept while moving between modes; a decision on the cards ends it.
-  const [gridSelection,setGridSelection]=useState<ReadonlySet<string>>(new Set());const gridOpenNow=useRef(false);gridOpenNow.current=gridOpen;
+  // It lives outside React and on disk (gridSelection.ts): the grid listens to it, this does not.
+  const gridOpenNow=useRef(false);gridOpenNow.current=gridOpen;
   const reducedMotionNow=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cardTarget=():CardShot|undefined=>{const w=document.querySelector('.photo-card.front .photo-window');if(!w)return undefined;const img=w.querySelector('img'),video=w.querySelector('video'),card=w.closest('.photo-card'),cap=card?.querySelector('.polaroid-caption');
     // The card's paper and caption go with the photo: the Polaroid travels as one (user, 2026-11-13).
@@ -413,6 +418,8 @@ export function ManoApp() {
   // the first new touch ends it at once, so the pile is exactly as it was the first time.
   const [gridLeaving,setGridLeaving]=useState(false),gridLeavingNow=useRef(false);
   const markGridLeaving=(value:boolean)=>{if(gridLeavingNow.current!==value){gridLeavingNow.current=value;setGridLeaving(value);}};
+  /** Mounts the grid over the pile, at the card's end of the way (progress 0). */
+  const gridMount=()=>{void LibraryGrid.preload();setGridTop((document.querySelector('.archive-progress')?.getBoundingClientRect().bottom??0)+4);gridEnter.current=document.querySelector('.decision-bar')?.getBoundingClientRect();gridCard.current=cardTarget();gridTools.current={undo:document.querySelector('.archive-tools>button:first-child .tool-icon')?.getBoundingClientRect(),album:document.querySelector('#album-trigger .tool-icon')?.getBoundingClientRect()};gridProgress.set(0);setGridAds(money.grid());setGridOpen(true);};
   const gridUnmount=()=>{gridAnim.current?.stop();gridAnim.current=null;gridProgress.stop();gridProgress.set(0);gridFingers.set(null);gridDetent.current=false;markGridLeaving(false);setGridIn(false);setGridOpen(false);setGridAds(false);money.release('grid');};
   useEffect(()=>{if(!gridLeaving)return;const takeOver=()=>gridUnmount();window.addEventListener('pointerdown',takeOver,{capture:true,once:true});return()=>window.removeEventListener('pointerdown',takeOver,{capture:true});},[gridLeaving]);
   const gridScrub=(value:number)=>{markGridLeaving(false);gridAnim.current?.stop();gridProgress.stop();gridProgress.set(value);setGridIn(value>=1);const over=value>.5;if(over!==gridDetent.current){gridDetent.current=over;haptic('selection');}};
@@ -486,7 +493,7 @@ export function ManoApp() {
     catch {dirty.current=true;}
   },[key,sessionKey,writer,journal]);
   useEffect(()=>{dirty.current=true;if(!flushTimer.current)flushTimer.current=setTimeout(()=>void flush(),350);},[state,sessionOpen,filterSetting,windowHandKey,selected,session]);
-  useEffect(()=>{const persist=()=>{dirty.current=true;void flush(true);};document.addEventListener('visibilitychange',persist);window.addEventListener('pagehide',persist);return()=>{persist();document.removeEventListener('visibilitychange',persist);window.removeEventListener('pagehide',persist);};},[flush]);
+  useEffect(()=>{const persist=()=>{gridSelection.save();dirty.current=true;void flush(true);};document.addEventListener('visibilitychange',persist);window.addEventListener('pagehide',persist);return()=>{persist();document.removeEventListener('visibilitychange',persist);window.removeEventListener('pagehide',persist);};},[flush]);
   const startOperation=()=>{if(operationBusy.current)return false;operationBusy.current=true;setBusy(true);setError('');return true;};
   const endOperation=()=>{operationBusy.current=false;setBusy(false);const fresh=deferredLibrary.current;deferredLibrary.current=null;if(fresh)reconcileFresh(fresh);};
   const persistRecord=async(next:RecordState,patch:Partial<ActiveSession>={},favorite?:{ids:string[];value:boolean},clearIntent=false)=>{
@@ -507,7 +514,9 @@ export function ManoApp() {
     resumeContext.current=undefined;setFilter(f=>widgetFilter(f,widgetAsk));setSelected([]);setLock(NO_HAND);
     setNotice({'1h':t('Última hora'),'24h':t('Últimas 24 h'),'7d':t('Últimos 7 días'),'30d':t('Últimos 30 días')}[widgetAsk]);
   },[widgetAsk,onboarded,busy,warming,loading,session,showDone]);
-  const openFilters=()=>{money.clear();setError('');setSheet('filters');};
+  // The quick filter an invitation opens with, and the invitation itself (invite.ts).
+  const [suggested,setSuggested]=useState<Smart>(),[found,setFound]=useState<Finding|null>(null);
+  const openFilters=(smart?:Smart)=>{money.clear();setError('');setSettingsPage('home');setSuggested(smart);setFound(null);const memory=readInvite();if(!memory.opened)saveInvite({...memory,opened:true});setSheet('filters');};
   const active=hand[0]; const targetIds=selected.filter(id=>hand.some(a=>a.id===id)); const targets=targetIds.length?targetIds:active?[active.id]:[];const albumTargets=albumIds??targets;
   // Ads (Monetization.tsx): only while cleaning, never over a sheet, the inspector or the splash.
   const money=useMonetization(isNative,session&&!!active&&!sheet&&!inspect&&!splash,testMode,showDone||sheet==='review',DEVELOPER&&adsOff);
@@ -579,7 +588,7 @@ export function ManoApp() {
     const next=apply(recordNow.current);
     await persistRecord(next,{context:{...context,handIds:nextLock.ids,selected:[],best:nextLock.best}},favorite,clearIntent);
     setLock(nextLock);setPinnedInspect(false);setInspect(null);setSelected([]);
-    if(!gridOpenNow.current)setGridSelection(previous=>previous.size?new Set():previous);
+    if(!gridOpenNow.current)gridSelection.set(new Set());
     // The photo opened with «Revisar en orden desde aquí» leads only until it is decided.
     if(filterSetting.startId&&ids.includes(filterSetting.startId))setFilter(f=>({...f,startId:undefined}));
     if(action!=='unfavorite'){setStats(previous=>({...previous,[action]:previous[action]+ids.length}));setFlash({kind:action,key:Date.now(),level:action==='keep'&&ids.length===1?next.marks[ids[0]]?.level:undefined});}setDecidedHere(previous=>new Set([...previous,...ids]));money.review(ids);
@@ -691,7 +700,7 @@ export function ManoApp() {
       if(!g.grid&&ratio>1.25){const asset=hand.find(h=>h.id===g.id);gesture.current=null;if(asset)openPinned(asset,g.element??e.currentTarget);return;}
       // Fingers together: the grid comes in under them, step by step; apart again, the card returns.
       // A clear pinch in (8 %) opens it: finger noise no longer flips between zoom and grid.
-      if(!g.grid&&ratio<GRID_PINCH&&!gridOpenNow.current&&!deckAd&&assets.length){g.grid=true;void LibraryGrid.preload();setGridTop((document.querySelector('.archive-progress')?.getBoundingClientRect().bottom??0)+4);gridEnter.current=document.querySelector('.decision-bar')?.getBoundingClientRect();gridCard.current=cardTarget();gridTools.current={undo:document.querySelector('.archive-tools>button:first-child .tool-icon')?.getBoundingClientRect(),album:document.querySelector('#album-trigger .tool-icon')?.getBoundingClientRect()};gridProgress.set(0);setGridAds(money.grid());setGridOpen(true);}
+      if(!g.grid&&ratio<GRID_PINCH&&!gridOpenNow.current&&!deckAd&&assets.length){g.grid=true;gridMount();}
       if(g.grid){const mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2},held=gridFingers.get();gridFingers.set(held?{...held,x:mid.x,y:mid.y,ratio}:{x0:mid.x,y0:mid.y,x:mid.x,y:mid.y,ratio});gridScrub(Math.max(0,Math.min(.98,(GRID_PINCH-ratio)/(GRID_PINCH-.55))));}return;}
     const x=e.clientX-g.x,y=e.clientY-g.y;
     g.samples.push({t:e.timeStamp,x:e.clientX,y:e.clientY});if(g.samples.length>10)g.samples.shift();
@@ -776,7 +785,7 @@ export function ManoApp() {
       const result=demo?{deleted:ids}:await Library.deleteAssets({ids});
       invalidateLibrary();
       // Only IDs confirmed by this request may become removed. Missing visibility is not deletion.
-      const confirmed=new Set(result.deleted.filter(id=>ids.includes(id)));
+      const asked=new Set(ids),confirmed=new Set(result.deleted.filter(id=>asked.has(id)));
       const next=recordNow.current;
       await persistRecord({...next,pending:next.pending.filter(id=>!confirmed.has(id)),removed:[...new Set([...next.removed,...confirmed])],history:[]},
         confirmed.size===ids.length?{active:false,context:{...context,handIds:[],selected:[]}}:{},undefined,!demo);
@@ -833,8 +842,31 @@ export function ManoApp() {
   const scope=useMemo(()=>filterScope(assets,state,filter,Date.now(),decidedHere,queue.length),[assets,state,filter,decidedHere,queue.length]);
   const currentColor=zone;
   const lastDecision=state.history.at(-1);
+  // How far the analysis is, for the ring on «Filtros»; and once there is something to show, the
+  // invitation to look at it (invite.ts), only with the pile at rest.
+  const looking=index.pending.vision||analyzing,lookingShare=index.photos?index.analyzed/index.photos:undefined;
+  const resting=session&&!splash&&onboarded&&!sheet&&!inspect&&!gridOpen&&!deckAd&&!error&&!money.askingTracking&&!!hand[0];
+  const invitable=useRef({resting,looking,assets,state});invitable.current={resting,looking,assets,state};
+  useEffect(()=>{if(!resting||!mayInvite(readInvite(),decidedHere.size))return;
+    // After the card that was decided has left.
+    const timer=setTimeout(()=>{const now=invitable.current;if(!now.resting)return;const what=finding(now.assets,now.state,!now.looking);if(!what)return;
+      const memory=readInvite();saveInvite({...memory,shown:memory.shown+1,at:Date.now()});setFound(what);},900);
+    return()=>clearTimeout(timer);},[resting,decidedHere.size,looking]);
+  useEffect(()=>{if(!resting)setFound(null);},[resting]);
+  // A selection left in the grid when iOS closed the app comes back with its grid (user,
+  // 2026-12-23: someone lost a long one). Once per start, on the pile, never over a sheet.
+  const recovered=useRef(false);
+  useEffect(()=>{gridSelection.shown(gridOpen);},[gridOpen]);
+  useEffect(()=>{
+    if(recovered.current||!session||splash||!onboarded||!allowed||!assets.length||!hand[0])return;recovered.current=true;
+    const gone=new Set(state.removed),here=new Set(assets.map(a=>a.id)),found=gridSelection.recover(id=>here.has(id)&&!gone.has(id));
+    if(!found.count||!found.open||sheet||inspect||deckAd)return;
+    void LibraryGrid.preload().then(()=>{gridMount();requestAnimationFrame(()=>gridSettle(1));setNotice(found.count===1?t('Tu foto seleccionada\nsigue aquí'):t('Tus {n} seleccionadas\nsiguen aquí',{n:formatNumber(found.count)}));});
+  },[session,splash,onboarded,allowed,assets,hand[0]?.id]);
+  // iOS is about to run out of memory: save first, then the grid lets go of its thumbnails.
+  useEffect(()=>{if(!isNative)return;const listener=Library.addListener('memoryWarning',()=>{gridSelection.save();dirty.current=true;void flush(true);window.dispatchEvent(new Event('cocowash:memory'));});return()=>{void listener.then(l=>l.remove()).catch(()=>{});};},[]);
   const noticeRoom=useNoticeRoom();
-  const filtersButton=<FiltersButton id="filter-trigger" active={filterSetting.off||filterChanged(filterSetting)} open={()=>{haptic('selection');setSheetTab('filters');openFilters();}}/>;
+  const filtersButton=<FiltersButton id="filter-trigger" active={filterSetting.off||filterChanged(filterSetting)} analysing={looking?{share:lookingShare}:undefined} open={()=>{haptic('selection');setSheetTab('filters');openFilters();}}/>;
   const brand=<h1 id="session-heading" tabIndex={-1} className="header-brand"><BrandStatus notice={notice}/></h1>;
   const visibleError=error;
   const alert=visibleError&&!sheet?<ErrorAlert message={visibleError} clear={()=>void acknowledgeError()}/>:null;
@@ -898,6 +930,14 @@ export function ManoApp() {
     {limited&&<button className="sheet-action secondary" onClick={()=>void manageLimited()}>{t('Elegir más fotos')}</button>}
   </>;
   const reviewEnd=useRef<HTMLDivElement>(null);
+  // The filters sheet: its bar, the pages under it and the element that scrolls them.
+  const sheetTabs:['filters'|'settings'|'support',string][]=[['filters',t('Filtros')],['settings',t('Ajustes')],...(money.available?[['support',t('Adiós anuncios')] as ['support',string]]:[])];
+  const settingsDeep=sheetTab==='settings'&&settingsPage!=='home';
+  // The name stays while the bar goes back to the three parts, instead of changing as it fades.
+  const lastDetail=useRef<SettingsPage>('photos');if(settingsPage!=='home')lastDetail.current=settingsPage;
+  const sheetBar=useRef<HTMLDivElement>(null);
+  const sheetScroller=useCallback(()=>sheetBar.current?.closest<HTMLElement>('.sheet-content')??sheetBar.current?.closest<HTMLElement>('.mano-sheet-body')??null,[]);
+  useAndroidBack(sheet==='filters'&&settingsDeep,()=>setSettingsPage('home'));
   const recoverDecision=async(id?:string)=>{
     if(!startOperation())return;
     try {const next=recordNow.current;await persistRecord(id?restore(next,id):{...next,pending:[],history:next.history.filter(d=>d.action!=='discard')});setSpoken(id?t('Elemento recuperado'):t('Todo recuperado'));haptic('soft');}
@@ -916,13 +956,12 @@ export function ManoApp() {
   const blockMenu=(e:MouseEvent)=>{if(!(e.target as HTMLElement).closest('input,textarea'))e.preventDefault();};
   return <div ref={root} className={`mano-app ${isNative?'on-device':''} ${session?'in-session':'on-screen'}`} onContextMenu={blockMenu}>
     {screen}
-    {/* «Trucos»: the advanced gestures, the first time each one helps (ContextTips.tsx). Presentation only. */}
-    {onboarded&&allowed&&session&&!showDone&&<ContextTips front={active?.id} history={state.history} moment={{calm:!money.askingTracking&&!!active&&!sheet&&!inspect&&!gridOpen&&!deckAd&&!busy&&!error&&!zone&&!splash,hand:hand.length,front:active?active.kind:null,albums:!onAndroid(),sealed:!!active&&display.photo.seal&&!!state.marks[active.id]}}/>}
     {/* Before Apple's tracking alert: CocoWash's explainer, one «Continuar» (Monetization.tsx). */}
     <TrackingAsk open={money.askingTracking} onContinue={money.continueTracking}/>
     <p className="sr-only" role="status" aria-live="polite">{spoken}</p>
+    <FilterInvite found={found} done={!looking} open={()=>{haptic('selection');setSheetTab('filters');openFilters(found?.smart);}} close={()=>setFound(null)}/>
     {splash&&<Splash done={()=>setSplash(false)}/>}
-    {gridOpen&&<Suspense fallback={null}><LibraryGrid leaving={gridLeaving} assets={assets} state={state} filter={filterSetting} filtersOn={!filterSetting.off} cardFrom={gridCard.current} top={gridTop} selected={gridSelection} setSelected={setGridSelection} progress={gridProgress} scrub={gridScrub} release={gridRelease} cardTarget={cardTarget} fingers={gridFingers} tools={gridTools.current}
+    {gridOpen&&<Suspense fallback={null}><LibraryGrid leaving={gridLeaving} assets={assets} state={state} filter={filterSetting} filtersOn={!filterSetting.off} cardFrom={gridCard.current} top={gridTop} progress={gridProgress} scrub={gridScrub} release={gridRelease} cardTarget={cardTarget} fingers={gridFingers} tools={gridTools.current}
       share={ids=>void shareMany(ids)} reviewFrom={asset=>{resumeContext.current=undefined;setFilter(f=>({...timeOrder(f),off:true,startAt:asset.date,startId:asset.id}));setSelected([]);setLock(NO_HAND);gridUnmount();setNotice(t('En orden desde esta foto'));}} current={hand[0]?.id} busy={busy} close={gridExit} decide={(action,ids)=>act(action,ids)} undo={()=>void undoLast()} notice={setNotice}
       album={onAndroid()?undefined:ids=>void openAlbums(ids)} albumDone={gridAlbumDone} enterFrom={gridEnter.current}
       openSet={(list,from,src)=>{gridPoster.current=src?{id:list[0]?.id,src}:null;rotating.current=false;heldVideo.current=null;inspectOrigin.current=from;resetPeek();setInspectSet(list.length>1?list:null);setInspectFromGrid(true);setPinnedInspect(true);setInspect(list[0]);haptic('rigid');}}
@@ -934,19 +973,21 @@ export function ManoApp() {
     <CenterNotice notice={notice}/>
     <AnimatePresence custom={rotating.current}>{inspect&&<InspectorBoundary key={inspect.id} close={closeInspect}><Suspense fallback={<div className="inspection is-pinned" aria-busy="true"><div className="inspection-shade"/><CocoLoader size={44}/></div>}><Inspector asset={inspect} src={sharpPreview(inspect)??(preloader.current?.get(inspect)?.poster||(gridPoster.current?.id===inspect.id?gridPoster.current.src:undefined))} cloud={!!preloader.current?.peek(inspect)?.value?.cloud} pinned={pinnedInspect} origin={inspectOrigin.current} peek={{x:peekX,y:peekY}} anchor={anchor} armed={overHook} geek={!!filter.geek} polaroid={anchoredCaption&&inspect?.kind!=='video'?{where:anchoredCaption.where,when:anchoredCaption.when,stack:stackOrder.length>1?{behind:stackOrder.slice(1,3),was:stackWas}:undefined}:undefined} close={closeInspect} decide={inspectFromGrid&&pinnedInspect?decideAnchored:undefined} next={inspectFromGrid&&inspectSet&&inspectSet.length>1?()=>rotateSet(1):undefined} pin={()=>{setPinnedInspect(true);haptic('rigid');}}
       video={(inspect.kind==='video'&&inspect.id===active?.id)||(inspect.kind==='live'&&!onAndroid())?{state:inspect.kind==='live'?inspectedLive:frontVideo,request:()=>requestLive(inspect),retry:()=>getVideos().retry(motionAsset(inspect)),download:()=>{requestLive(inspect);getVideos().download(motionAsset(inspect));},fullscreen:()=>{if(inspect.kind==='video')void play(inspect);},openSettings,sound:videoSound,onSound:()=>setVideoSound(v=>!v),freeze:inspect.kind==='video'?heldVideo.current:undefined}:undefined}/></Suspense></InspectorBoundary>}</AnimatePresence>
-    <Sheet open={sheet==='filters'} close={()=>setSheet(null)} title={sheetTab==='filters'?t('Filtros'):sheetTab==='support'?t('Adiós anuncios'):t('Ajustes')} description={sheetTab==='filters'?t('Elige qué fotos entran en la pila.'):sheetTab==='support'?t('Quita los anuncios o invita un café a quien la hace.'):t('Elige cómo se ven tus recuerdos.')} error={visibleError} returnTo="filter-trigger">
-      {/* 1.2 (user, 2026-11-25): moving between Filtros, Ajustes and «Adiós anuncios» must be
-          obvious: one segmented bar, always there, the current part filled. */}
-      <nav className="sheet-tabs" aria-label={t('Sección')}>{([['filters',t('Filtros')],['settings',t('Ajustes')],...(money.available?[['support',t('Adiós anuncios')]]:[])] as ['filters'|'settings'|'support',string][]).map(([tab,label])=>
-        <button key={tab} type="button" aria-current={sheetTab===tab?'page':undefined} onClick={()=>{if(sheetTab!==tab){haptic('selection');setSheetTab(tab);}}}><span>{label}</span></button>)}</nav>
-      <div hidden={sheetTab!=='filters'}>
-        <Filters filter={filterSetting.off?timeOrder(filterSetting):filterSetting} assets={assets} state={state} preview={draft=>prewarm(eligible(assets,state,draft,Date.now(),seed.current))} index={{sized:index.sized,total:rawAssets.length,analyzed:index.analyzed,photos:index.photos,measuring:index.measuring,analyzing:index.analyzing,grouping:analyzing}} apply={value=>{resumeContext.current=undefined;setFilter(f=>({...value,geek:f.geek,off:undefined,startAt:undefined}));setSelected([]);setLock(NO_HAND);setSheet(null);haptic('light');setSpoken(t('Filtros aplicados'));}}/>
-        {demo&&<button className="sheet-action secondary" onClick={()=>void resetDemo()}>{t('Reiniciar demostración')}</button>}
+    <Sheet open={sheet==='filters'} close={()=>setSheet(null)} title={sheetTab==='filters'?t('Filtros'):sheetTab==='support'?t('Adiós anuncios'):SETTINGS_TITLE[settingsPage]()} description={sheetTab==='filters'?t('Elige qué fotos entran en la pila.'):sheetTab==='support'?t('Quita los anuncios o invita un café a quien la hace.'):t('Elige cómo se ven tus recuerdos.')} error={visibleError} returnTo="filter-trigger">
+      {/* One bar that never moves (user, 2026-12-23): the three parts of the sheet or, inside a page
+          of Ajustes, its name and the way back. Both share the same room, so nothing jumps; the
+          pages below slide towards where the person goes (Motion.tsx). */}
+      <div className={`sheet-bar${settingsDeep?' is-deep':''}`} ref={sheetBar}>
+        <nav className="sheet-tabs" aria-label={t('Sección')} inert={settingsDeep}><Marker index={sheetTabs.findIndex(([tab])=>tab===sheetTab)} className="tab-mark"/>{sheetTabs.map(([tab,label])=>
+          <button key={tab} type="button" aria-current={sheetTab===tab?'page':undefined} onClick={()=>{if(sheetTab!==tab){haptic('selection');setSheetTab(tab);}}}><span>{label}</span></button>)}</nav>
+        <div className="sheet-back" inert={!settingsDeep}><button type="button" onClick={()=>{haptic('selection');setSettingsPage('home');}} aria-label={t('Volver a Ajustes')}><CaretLeftIcon size={22} weight="bold" className="flip-rtl"/></button><strong>{SETTINGS_TITLE[settingsDeep?settingsPage:lastDetail.current]()}</strong></div>
       </div>
-      {/* Mounted only when shown: measured while hidden (display:none), the VHS preview
-          laid out at zero size and flashed when the tab opened. */}
-      <div hidden={sheetTab!=='settings'}>{sheetTab==='settings'&&<Suspense fallback={<CocoLoader size={44}/>}><DisplaySettingsPanel display={display} change={setDisplay} stampWordsAuto={stampWordsAuto} geek={!!filter.geek} setGeek={value=>setFilter(f=>({...f,geek:value}))} library={libraryActions} replayIntro={()=>{setSheet(null);setOnboarded(false);haptic('selection');}} testing={isNative&&DEVELOPER?{on:testMode,set:on=>setTestMode(on),ads:!adsOff,setAds:on=>{saveAdsOff(!on);setAdsOff(!on);haptic('selection');}}:undefined}/></Suspense>}</div>
-      {money.available&&<div hidden={sheetTab!=='support'}>{sheet==='filters'&&sheetTab==='support'&&<PurchaseOptions money={money}/>}</div>}
+      <Pages active={sheetTab} scroller={sheetScroller} pages={[
+        {id:'filters',keep:true,content:<><Filters filter={filterSetting.off?timeOrder(filterSetting):filterSetting} assets={assets} state={state} preview={draft=>prewarm(eligible(assets,state,draft,Date.now(),seed.current))} index={{sized:index.sized,total:rawAssets.length,analyzed:index.analyzed,photos:index.photos,measuring:index.pending.sizes,analyzing:index.pending.vision,grouping:analyzing,grouped:analyzing&&progress.total?progress.done/progress.total:undefined}} suggested={suggested} apply={value=>{resumeContext.current=undefined;setFilter(f=>({...value,geek:f.geek,off:undefined,startAt:undefined}));setSelected([]);setLock(NO_HAND);setSheet(null);haptic('light');setSpoken(t('Filtros aplicados'));}}/>{demo&&<button className="sheet-action secondary" onClick={()=>void resetDemo()}>{t('Reiniciar demostración')}</button>}</>},
+        // Mounted only when shown: measured while hidden, the VHS preview laid out at zero size.
+        {id:'settings',content:<Suspense fallback={<CocoLoader size={44}/>}><DisplaySettingsPanel display={display} change={setDisplay} stampWordsAuto={stampWordsAuto} geek={!!filter.geek} setGeek={value=>setFilter(f=>({...f,geek:value}))} library={libraryActions} replayIntro={()=>{setSheet(null);setOnboarded(false);haptic('selection');}} testing={isNative&&DEVELOPER?{on:testMode,set:on=>setTestMode(on),ads:!adsOff,setAds:on=>{saveAdsOff(!on);setAdsOff(!on);haptic('selection');}}:undefined} page={settingsPage} setPage={setSettingsPage} scroller={sheetScroller}/></Suspense>},
+        ...(money.available?[{id:'support',content:<PurchaseOptions money={money}/>}]:[]),
+      ]}/>
     </Sheet>
     <Sheet open={sheet==='albums'} close={()=>{setSheet(null);setAlbumIds(null);}} title={t('Guardar en un álbum')} description={t('Se conserva y pasa a la siguiente. También sigue en tu carrete.')} error={visibleError} returnTo="album-trigger"><p className="sheet-intro">{parts(tn('selected',albumTargets.length),{n:<strong key="n">{formatNumber(albumTargets.length)}</strong>})}</p><button className="album-row album-new" onClick={()=>setCreatingAlbum(v=>!v)} disabled={busy}><span className="row-icon"><PlusIcon size={20} weight="bold"/></span>{t('Crear álbum nuevo')}</button>{creatingAlbum&&<div className="new-album"><label className="field">{t('Nombre del álbum')}<AlbumInput value={newAlbum} change={setNewAlbum}/></label><button className="sheet-action" onClick={createAlbum} disabled={busy||!newAlbum.trim()}>{tn('createAndAdd',targets.length)}</button></div>}{albums.map(a=><button className="album-row" key={a.id} onClick={()=>addAlbum(a)} disabled={busy}><span className="row-icon"><FolderOpenIcon size={20}/></span>{a.title}<CaretRightIcon size={16} weight="bold" className="flip-rtl"/></button>)}</Sheet>
     <Sheet open={sheet==='review'} close={()=>setSheet(null)} footer={reviewAssets.length>0&&money.available&&(money.placement==='review'||money.awaiting==='review'||money.house==='review')&&<div className="review-monetization">{money.placement==='review'?<AdSlot where="review" money={money}/>:money.house==='review'?<HouseLetter where="review" onRemove={openSupport}/>:<AdRoom where="review"/>}</div>} title={t('Una última mirada')} description={t('Recupera lo que quieras conservar antes de eliminar.')} error={visibleError} returnTo={session?'review-trigger':'filter-trigger'}><p className="sheet-intro">{reviewAssets.length?parts(freeLabel?(reviewBytes.partial?t('{count}: liberarías al menos {size}. Aún no se ha borrado nada.'):t('{count}: liberarías {size}. Aún no se ha borrado nada.')):t('{count}. Aún no se ha borrado nada.'),{count:<strong key="count">{t('{n} para eliminar',{n:reviewAssets.length})}</strong>,size:<strong key="size">{freeLabel}</strong>}):t('No hay nada marcado para eliminar.')}</p>

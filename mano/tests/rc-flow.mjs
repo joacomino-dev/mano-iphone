@@ -20,7 +20,7 @@ try{
  });
  await scenario('catalog empty: no unavailable purchase buttons or coming-soon claims',async page=>{
   await page.evaluate(()=>{appleFixture.adFree=false;appleFixture.products=[];document.dispatchEvent(new Event('visibilitychange'));});await support(page);await page.waitForTimeout(250);
-  assert.equal(await page.locator('.support-stamp').count(),0,'unavailable offers are still visible');
+  assert.equal(await page.locator('.ticket:not(.is-loading)').count(),0,'unavailable offers are still visible');
   assert.equal(await page.getByRole('button',{name:'Cargar precios',exact:true}).count(),1);
   assert.equal(await page.evaluate(()=>appleFixture.calls.some(c=>c.plugin==='CocoMonetization'&&c.method==='buy')),false);
  });
@@ -44,15 +44,15 @@ try{
  await scenario('catalog error and retry: only available real IDs are offered',async page=>{
   await page.evaluate(()=>{appleFixture.adFree=false;appleFixture.catalogError=true;document.dispatchEvent(new Event('visibilitychange'));});await support(page);
   await page.getByText('Los precios no están disponibles ahora. Prueba en un momento.',{exact:true}).waitFor();
-  assert.equal(await page.locator('.support-stamp').count(),0);
+  assert.equal(await page.locator('.ticket:not(.is-loading)').count(),0);
   await page.evaluate(()=>{appleFixture.catalogError=false;appleFixture.products=[{id:'work.joaquin.mano.noads.year',price:'US$ 3.99 fixture'}];});
-  await page.getByRole('button',{name:'Cargar precios',exact:true}).click();await page.locator('.support-stamp').waitFor();
-  assert.equal(await page.locator('.support-stamp').count(),1);
-  assert.match(await page.locator('.support-stamp').innerText(),/fixture/);
+  await page.getByRole('button',{name:'Cargar precios',exact:true}).click();await page.locator('.ticket:not(.is-loading)').waitFor();
+  assert.equal(await page.locator('.ticket:not(.is-loading)').count(),1);
+  assert.match(await page.locator('.ticket:not(.is-loading)').innerText(),/fixture/);
  });
  for(const outcome of ['cancelled','pending','error','purchased'])await scenario(`purchase ${outcome}: confirmation follows the bridge result`,async page=>{
   await page.evaluate(outcome=>{appleFixture.adFree=false;appleFixture.products=[{id:'work.joaquin.mano.noads.lifetime',price:'US$ 10 fixture'}];appleFixture.purchaseOutcome=outcome;appleFixture.purchaseError=outcome==='error';document.dispatchEvent(new Event('visibilitychange'));},outcome);
-  await support(page);await page.locator('.support-stamp').waitFor();await page.locator('.support-stamp').click();
+  await support(page);await page.locator('.ticket:not(.is-loading)').waitFor();await page.locator('.ticket:not(.is-loading)').click();
   await page.waitForTimeout(200);
   const message=await page.locator('.support-panel .setting-note').innerText();
   assert.equal(message,outcome==='pending'?'Compra pendiente de aprobación.':outcome==='error'?'No se pudo completar. Inténtalo de nuevo.':outcome==='purchased'?'Listo: ya no verás anuncios.':'');

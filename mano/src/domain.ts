@@ -103,8 +103,10 @@ export function matchesDate(date: number, filter: Filter, now = Date.now()): boo
  * in the «Favoritas» set like anywhere else), postponed or taken out of
  * Favorites, never queued for deletion nor favourited twice. */
 function decidable(state: RecordState, action: Action) {
-  return (id: string) => !state.removed.includes(id) && !state.pending.includes(id)
-    && (action === 'unfavorite' ? state.favorites.includes(id) : action === 'keep' || action === 'later' || !state.favorites.includes(id));
+  // Sets, not lists: a selection of thousands from the grid froze the app (2026-12-23).
+  const out = new Set([...state.removed, ...state.pending]), favorites = new Set(state.favorites);
+  return (id: string) => !out.has(id)
+    && (action === 'unfavorite' ? favorites.has(id) : action === 'keep' || action === 'later' || !favorites.has(id));
 }
 export function decide(state: RecordState, ids: string[], action: Action, now = Date.now(), context?: DecisionContext): RecordState {
   const unique = [...new Set(ids)].filter(decidable(state, action));
@@ -115,12 +117,12 @@ export function decide(state: RecordState, ids: string[], action: Action, now = 
     if (action === 'keep') { const level = sealLevel((marks[id]?.level ?? 0) + 1);
       marks[id] = { level, keptAt: now, due: Number.isFinite(DAYS[level - 1]) ? now + DAYS[level - 1] * 86400000 : Number.MAX_SAFE_INTEGER }; }
   }
-  const later = state.later ?? [];
-  const wasLater = unique.filter(id => later.includes(id));
-  const laterAt = Object.fromEntries(wasLater.map(id => [id, later.indexOf(id)]));
-  const rest = later.filter(id => !unique.includes(id));
+  const later = state.later ?? [], decided = new Set(unique), place = new Map(later.map((id, i) => [id, i]));
+  const wasLater = unique.filter(id => place.has(id));
+  const laterAt = Object.fromEntries(wasLater.map(id => [id, place.get(id)!]));
+  const rest = later.filter(id => !decided.has(id));
   return { ...state, marks, pending: action === 'discard' ? [...state.pending, ...unique] : state.pending,
-    favorites: action === 'favorite' ? [...state.favorites, ...unique] : action === 'unfavorite' ? state.favorites.filter(id => !unique.includes(id)) : state.favorites,
+    favorites: action === 'favorite' ? [...state.favorites, ...unique] : action === 'unfavorite' ? state.favorites.filter(id => !decided.has(id)) : state.favorites,
     // Postponing again moves it to the very end; any other decision settles it.
     later: action === 'later' ? [...rest, ...unique] : rest,
     history: [...state.history, { ids: unique, action, previous, at: now, ...(wasLater.length ? { wasLater, laterAt } : {}), ...(context ? { context: normalizeDecisionContext(context) } : {}) }].slice(-UNDO_LIMIT) };
@@ -128,14 +130,15 @@ export function decide(state: RecordState, ids: string[], action: Action, now = 
 export function undo(state: RecordState): RecordState {
   const last = state.history.at(-1); if (!last) return state; const marks = { ...state.marks };
   for (const id of last.ids) { const previous = last.previous[id]; if (previous) marks[id] = previous; else delete marks[id]; }
-  const later = (state.later ?? []).filter(id => !last.ids.includes(id));
+  const undone = new Set(last.ids);
+  const later = (state.later ?? []).filter(id => !undone.has(id));
   // Postponed items go back to the exact place they held (older records without
   // `laterAt` append them, as before).
   for (const id of [...(last.wasLater ?? [])].sort((a, b) => (last.laterAt?.[a] ?? Infinity) - (last.laterAt?.[b] ?? Infinity))) {
     const at = last.laterAt?.[id]; later.splice(typeof at === 'number' ? Math.min(at, later.length) : later.length, 0, id);
   }
-  return { ...state, marks, history: state.history.slice(0, -1), pending: last.action === 'discard' ? state.pending.filter(id => !last.ids.includes(id)) : state.pending,
-    favorites: last.action === 'favorite' ? state.favorites.filter(id => !last.ids.includes(id)) : last.action === 'unfavorite' ? [...new Set([...state.favorites, ...last.ids])] : state.favorites,
+  return { ...state, marks, history: state.history.slice(0, -1), pending: last.action === 'discard' ? state.pending.filter(id => !undone.has(id)) : state.pending,
+    favorites: last.action === 'favorite' ? state.favorites.filter(id => !undone.has(id)) : last.action === 'unfavorite' ? [...new Set([...state.favorites, ...last.ids])] : state.favorites,
     later };
 }
 export function restore(state: RecordState, id: string): RecordState {

@@ -1,7 +1,8 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowCounterClockwiseIcon, CalendarCheckIcon, CaretRightIcon, CoffeeIcon, HandWavingIcon, InfinityIcon, ShieldCheckIcon, SmileyIcon } from '@phosphor-icons/react';
-import { motion, useReducedMotion } from 'motion/react';
+import { ArrowCounterClockwiseIcon, CaretRightIcon, CheckIcon, HandWavingIcon, ShieldCheckIcon, SmileyIcon } from '@phosphor-icons/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { MOVE } from './Motion';
 import { AdCadence, DEFAULT_RULES, TEST_RULES, INTRO_MS } from './adCadence';
 import { Character } from './Characters';
 import { t, locale } from './i18n';
@@ -321,22 +322,24 @@ export function HouseLetter({ where, onRemove, onDone }: { where: Placement; onR
 }
 
 const offers = [
-  { id: 'work.joaquin.mano.noads.year', name: () => t('Un año sin anuncios'), detail: () => t('Pago único. Dura un año y no se renueva solo.'), icon: CalendarCheckIcon, tone: 'year' },
-  { id: 'work.joaquin.mano.noads.lifetime', name: () => t('Sin anuncios para siempre'), detail: () => t('Pago único, sin vencimiento.'), icon: InfinityIcon, tone: 'forever' },
-  { id: 'work.joaquin.mano.coffee', name: () => t('Invítame un café'), detail: () => t('CocoWash lo hace una sola persona. El café no quita anuncios: es un gracias.'), icon: CoffeeIcon, tone: 'coffee' },
+  { id: 'work.joaquin.mano.noads.year', name: () => t('Un año sin anuncios'), detail: () => t('Pago único. Dura un año y no se renueva solo.'), tone: 'year' },
+  { id: 'work.joaquin.mano.noads.lifetime', name: () => t('Sin anuncios para siempre'), detail: () => t('Pago único, sin vencimiento.'), tone: 'forever' },
+  { id: 'work.joaquin.mano.coffee', name: () => t('Invítame un café'), detail: () => t('Un gracias a la única persona que la hace. No quita anuncios.'), tone: 'coffee' },
 ] as const;
-/** «Adiós anuncios» (was «Apoyo»): the three purchases as real postage stamps — perforated paper
- * margin, a printed face with its frame and the price as the stamp's value.
- * CocoWash already speaks in stamps (Sellos), so buying one reads as sending
- * something, not a paywall. An active pass carries a postmark. */
+/** «Adiós anuncios»: the purchases as tickets (user, 2026-12-23). For sale, the ticket is whole:
+ * Coqui, what it is, and the price on its stub. Bought, the stub is torn off, Coqui is already
+ * enjoying it and the ticket says until when; nothing is printed over the words. */
+const COFFEE_KEY = 'cocowash-coffee-v1';
 export function PurchaseOptions({ money }: { money: Monetization }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState(false), reduced = !!useReducedMotion();
+  // The thanks for a coffee stays: Coqui keeps the cup, and another one can still be bought.
+  const [coffees, setCoffees] = useState(() => { try { return localStorage.getItem(COFFEE_KEY) === '1'; } catch { return false; } });
   const { clear, setStatus } = money;
   const refresh = () => { setFailed(false); setMessage(''); void Store.catalog().then(value => { setStatus(value); if (!value.products?.length) { setFailed(true); setMessage(t('Los precios no están disponibles ahora. Prueba en un momento.')); } }).catch(() => { setFailed(true); setMessage(t('Los precios no están disponibles ahora. Prueba en un momento.')); }); };
   useEffect(refresh, [setStatus]);
-  const perform = async (run: () => Promise<(Status & { outcome?: Outcome }) | void>, success: string) => {
+  const perform = async (run: () => Promise<(Status & { outcome?: Outcome }) | void>, success: string, coffee = false) => {
     if (busy) return;
     setBusy(true);
     setMessage('');
@@ -346,6 +349,7 @@ export function PurchaseOptions({ money }: { money: Monetization }) {
         if (result.adFree) clear();
         setStatus(previous => ({ ...previous, ...result }));
       }
+      if (coffee && result?.outcome === 'purchased') { setCoffees(true); try { localStorage.setItem(COFFEE_KEY, '1'); } catch { /* only the drawing */ } }
       setMessage(result?.outcome === 'pending' ? t('Compra pendiente de aprobación.') : result?.outcome === 'cancelled' ? '' : success);
     } catch { setMessage(t('No se pudo completar. Inténtalo de nuevo.')); }
     finally { setBusy(false); }
@@ -361,26 +365,26 @@ export function PurchaseOptions({ money }: { money: Monetization }) {
           : t('De vez en cuando aparece un anuncio entre tus fotos. Puedes quitarlos por un año o para siempre.')}</p>
       </div>
     </header>
-    <div className="support-stamps">{offers.map(offer => {
+    {/* A ticket that no longer applies folds away instead of making the rest jump. */}
+    <div className="tickets"><AnimatePresence initial={false}>{offers.map(offer => {
       const product = status?.products?.find(item => item.id === offer.id);
-      const coffee = offer.tone === 'coffee';
-      const owned = !coffee && !!status?.adFree && (!status.expires || offer.tone === 'year');
-      // A missing StoreKit product is unavailable, not a future feature or a price.
-      // Keep active entitlements visible; never offer an unconfigured purchase.
-      if (!product && !owned) return null;
-      const Icon = offer.icon;
-      const name = offer.name(), detail = offer.detail();
-      return <button key={offer.id} type="button" className={`support-stamp tone-${offer.tone} ${owned ? 'is-owned' : ''} ${!product && !owned ? 'is-unpriced' : ''}`} disabled={busy || !product || owned}
+      const coffee = offer.tone === 'coffee', forever = !!status?.adFree && !status.expires;
+      const owned = !coffee && !!status?.adFree && (offer.tone === 'year') === !!status.expires;
+      const loading = !product && !owned && !failed && !status?.products?.length;
+      // A missing StoreKit product is unavailable, not a future feature or a price: never offer an
+      // unconfigured purchase. With «para siempre» bought, a year has nothing left to add.
+      if (!product && !owned && !loading || forever && offer.tone === 'year') return null;
+      const name = offer.name(), thanked = coffee && coffees;
+      const detail = owned ? (status.expires ? t('Hasta el {date}', { date: new Date(status.expires).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' }) }) : t('Es tuyo, sin vencimiento.')) : thanked ? t('¡Gracias por el café!') : offer.detail();
+      return <motion.div key={offer.id} className="ticket-slot" initial={reduced ? false : { height: 0, opacity: 0, overflow: 'hidden' }} animate={{ height: 'auto', opacity: 1, transitionEnd: { overflow: 'visible' } }} exit={{ height: 0, opacity: 0, overflow: 'hidden' }} transition={reduced ? { duration: .12 } : MOVE}><button type="button" className={`ticket tone-${offer.tone}${owned ? ' is-owned' : ''}${loading ? ' is-loading' : ''}`} disabled={busy || !product || owned}
         aria-label={`${name}. ${detail} ${owned ? t('Activo.') : product ? t('Precio {price}.', { price: product.price }) : t('Precio no disponible.')}`}
-        onClick={() => void perform(() => Store.buy({ id: offer.id }), coffee ? t('¡Gracias por el café!') : t('Listo: ya no verás anuncios.'))}>
-        <span className="stamp-perf" aria-hidden="true"><span className="stamp-face">
-          <span className="stamp-art"><Icon size={30} weight={coffee ? 'fill' : 'duotone'}/></span>
-          <span className="stamp-text"><strong>{name}</strong><small>{detail}</small></span>
-          <span className="stamp-value">{owned ? '' : product?.price ?? ''}</span>
-          {owned && <span className="stamp-postmark"><span>{t('Activo')}</span></span>}
-        </span></span>
-      </button>;
-    })}</div>
+        onClick={() => void perform(() => Store.buy({ id: offer.id }), coffee ? t('¡Gracias por el café!') : t('Listo: ya no verás anuncios.'), coffee)}>
+        <span className="ticket-paper" aria-hidden="true"/>
+        <span className="ticket-art" aria-hidden="true"><img src={`/assets/coupons/${offer.tone}.webp`} alt="" draggable={false}/><img className="is-yours" data-on={owned || thanked || undefined} src={`/assets/coupons/${offer.tone}-yours.webp`} alt="" draggable={false}/></span>
+        <span className="ticket-text"><strong>{name}</strong>{owned && <span className="ticket-active"><CheckIcon size={13} weight="bold"/>{t('Activo')}</span>}<small>{detail}</small></span>
+        <span className="ticket-stub">{product?.price ? <b>{product.price}</b> : <i/>}</span>
+      </button></motion.div>;
+    })}</AnimatePresence></div>
     <div className="support-links">
       {failed && <button type="button" className="text-button" onClick={refresh}><ArrowCounterClockwiseIcon size={16}/>{t('Cargar precios')}</button>}
       <button type="button" className="text-button" disabled={busy} onClick={() => void perform(Store.restore.bind(Store), t('Compras consultadas.'))}><ArrowCounterClockwiseIcon size={16}/>{t('Restaurar compras')}</button>

@@ -160,7 +160,7 @@ class CocoReviewWidget : AppWidgetProvider() {
         private const val HEIGHT = 144f
         private const val SCALE = 3f
         private val CARD = Color.rgb(255, 253, 247)
-        private val INK = Color.rgb(37, 59, 52)
+        private val INK = Color.rgb(46, 29, 21)
         private val BUTTONS = linkedMapOf(
             "1h" to Button(R.id.widget_1h, R.id.widget_1h_plain, R.id.widget_1h_word, R.string.widget_1h),
             "24h" to Button(R.id.widget_24h, R.id.widget_24h_plain, R.id.widget_24h_word, R.string.widget_24h),

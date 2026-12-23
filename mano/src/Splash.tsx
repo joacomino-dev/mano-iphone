@@ -11,8 +11,8 @@ const HERO = '/assets/characters/coqui-hero.webp', LOGO = '/assets/brand/cocowas
 export const APP_VERSION = '1.0 (50)';
 
 /** Launch mark, like a studio card: the main Coqui (user's art, 2026-11-10, in
- * place of the retired «Coqui washing Memo») with «CocoWash» to the right, centred, and the maker's mark (Zángano's
- * isotype) near the bottom. Shown briefly at every launch over the same cream as
+ * place of the retired «Coqui washing Memo») with «CocoWash» to the right, centred, and the maker's mark (Zángano
+ * Studio's logo) near the bottom. Shown briefly at every launch over the same cream as
  * the native launch screen, so nothing flashes. Purely decorative: it never
  * takes touches and VoiceOver skips it; the app keeps loading underneath.
  * Reduce Motion: no travel or scale, only a fade. */
@@ -47,11 +47,9 @@ export function Splash({ done }: { done: () => void }) {
       <img className="splash-logo" src={LOGO} alt="" draggable={false}/>
     </motion.div>
     <motion.div className="splash-maker" initial={{ opacity: 0 }} animate={{ opacity: leaving ? 0 : 1 }} transition={{ delay: leaving || reduced ? 0 : .3, duration: leaving ? .24 : .4, ease }}>
-      <img src="/assets/brand/zangano-isotipo.svg" alt="" draggable={false}/>
-      {/* Zángano Studio's name, as in its logo: «ZANGANO» with a lighter «studio»
-          under its right end. System font until the logo's lettering (Candara,
-          not on iOS) is available as curves: mano/brand/zangano-studio-logo-source.svg. */}
-      <span className="splash-maker-name"><b>ZANGANO</b><small>studio</small></span>
+      {/* The studio's own one-line logo, in curves (user, 2026-12-23: the proportions set in the
+          quote app: name at .44 of the isotype, «studio» in Light at 80 %). Never retyped here. */}
+      <img src="/assets/brand/zangano-studio.svg" alt="" draggable={false}/>
     </motion.div>
     {/* 9.8.1: the version, barely there under the maker's mark. */}
     <motion.span className="splash-version" initial={{ opacity: 0 }} animate={{ opacity: leaving ? 0 : 1 }} transition={{ delay: leaving || reduced ? 0 : .45, duration: leaving ? .24 : .4, ease }}>{APP_VERSION}</motion.span>

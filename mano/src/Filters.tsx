@@ -6,6 +6,7 @@ import { LevelStar, levelStars, sealRest, Stamp, withStars } from './Stamp';
 import { formatNumber, locale, t, tn } from './i18n';
 import { onAndroid } from './locales/android';
 import { formatBytes } from './meta';
+import { Marker, Morph, Ring } from './Motion';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const lastDay = (year: number, month: number) => new Date(year, month + 1, 0).getDate();
@@ -36,7 +37,7 @@ function DateCalendar({from,to,since,change}:{from?:string;to?:string;since:numb
 }
 
 /** Background measuring state shown next to the sets that depend on it. */
-export type IndexProgress = { sized: number; total: number; analyzed: number; photos: number; measuring: boolean; analyzing: boolean; grouping: boolean };
+export type IndexProgress = { sized: number; total: number; analyzed: number; photos: number; measuring: boolean; analyzing: boolean; grouping: boolean; grouped?: number };
 
 /** The quick filters (user, 2026-12-22): always the same drawing for each kind, never one of
  * the person's photos: clearer, private and nothing to load. The line says what goes in it; it
@@ -87,21 +88,24 @@ function weightLabel({ count, bytes, freeable, unknown }: SetSummary, measuring:
  if (!size) return measuring ? t('Midiendo…') : t('Sin medir');
  return `${duplicates ? '≈' : ''}${size}${unknown ? '+' : ''}`;
 }
-function Note({ set, summary, chosen, pending, measuring, choose }: { set: typeof SETS[number]; summary: SetSummary; chosen: boolean; pending: boolean; measuring: boolean; choose: () => void }) {
+/** `pending`: this kind is still being looked for; a ring where the weight will be fills with `progress`
+ * (turning when there is no figure), so an empty card never reads as «there is nothing». */
+function Note({ set, summary, chosen, pending, progress, measuring, choose }: { set: typeof SETS[number]; summary: SetSummary; chosen: boolean; pending: boolean; progress?: number; measuring: boolean; choose: () => void }) {
  const amount = set.value === 'similar' ? tn('groups', summary.groups) : tn(!summary.videos ? 'photos' : summary.videos === summary.count ? 'videos' : 'files', summary.count);
  return <button type="button" className={`note${summary.count || pending ? '' : ' is-empty'}`} data-set={set.value} aria-pressed={chosen} onClick={choose}>
   <img className="note-art" src={`/assets/filters/${set.value}.webp`} alt="" draggable={false}/>
   <span className="note-text"><strong>{set.title()}</strong>
-   {summary.count ? <span className="note-facts"><span>{amount}</span><b>{weightLabel(summary, measuring, set.value === 'similar')}</b></span> : <span className="note-facts"><span>{pending ? t('Buscando…') : t('Vacío')}</span></span>}</span>
-  {chosen && <span className="note-check" aria-hidden="true"><CheckIcon size={15} weight="bold"/></span>}
+   {summary.count ? <span className="note-facts"><span>{amount}</span><b>{weightLabel(summary, measuring, set.value === 'similar')}</b></span> : <span className="note-facts"><span>{pending ? t('Analizando…') : t('Vacío')}</span>{pending && <Ring value={progress} size={22}/>}</span>}</span>
+  <span className="note-check" aria-hidden="true"><CheckIcon size={15} weight="bold"/></span>
  </button>;
 }
 type Part = 'media' | 'date' | 'order' | 'seal';
+const PARTS: Part[] = ['media', 'date', 'order', 'seal'];
 /** What enters the pile (user, 2026-12-22). First a thin bar with type, date, order and
  * seals, each with its current value; a tap opens its choices right below. Then the
  * cards. Changes are a draft until «Aplicar filtros». */
-export function Filters({filter,assets,state,apply,index,preview}: {filter:Filter;assets:Asset[];state:RecordState;apply:(f:Filter)=>void;index:IndexProgress;preview?:(draft:Filter)=>void}) {
- const [draft,setDraft]=useState<Filter>({...initialFilter,...filter});
+export function Filters({filter,assets,state,apply,index,preview,suggested}: {filter:Filter;suggested?:Smart;assets:Asset[];state:RecordState;apply:(f:Filter)=>void;index:IndexProgress;preview?:(draft:Filter)=>void}) {
+ const [draft,setDraft]=useState<Filter>({...initialFilter,...filter,...(suggested?{smart:suggested}:{})});
  const [open,setOpen]=useState<Part|null>(null);
  const draftKey=JSON.stringify(draft);
  // While choosing, the first cards of the draft warm up in the background, so
@@ -145,6 +149,11 @@ export function Filters({filter,assets,state,apply,index,preview}: {filter:Filte
        : <li key={label}><Level level={i + 1}/>{sealRest(i + 1)}</li>)}</ul></details></>,
  };
  const pick=SETS.find(s=>s.value===smart)!;
+ // What is still being looked at, and how far: the cards' rings and the line above them.
+ const visionDone=index.photos?index.analyzed/index.photos:undefined,sizesDone=index.total?index.sized/index.total:undefined;
+ const progressOf=(value:Smart)=>value==='heavy'?sizesDone:value==='similar'?index.grouped:visionDone;
+ const analysing=visionPending||index.grouping||sizePending;
+ const analysed=Math.min(index.photos?index.analyzed:index.sized,index.photos||index.total),analysable=index.photos||index.total;
  const pendingOf=(value:Smart)=>value==='similar'?index.grouping:value==='heavy'?sizePending:(value==='lowQuality'||value==='text')&&visionPending;
  const favorites=smart==='favorites'?favoritesTotal(assets,state,draft):0,free=smart==='similar'&&count?formatBytes(freeable,locale):undefined;
  const note=invalid?(!draft.from||!draft.to?t('Elige desde y hasta para aplicar'):t('La fecha inicial debe ir antes de la final'))
@@ -157,16 +166,19 @@ export function Filters({filter,assets,state,apply,index,preview}: {filter:Filte
  const go=invalid||!count?t('Aplicar filtros'):tn(videos===count?'seeVideos':videos?'seeFiles':'seePhotos',count);
  return <div className="filters-panel">
   <section className="tune-bar" aria-label={t('Afinar')}>
-   <div className="tune-cells">{bar.map(({id,label,value,on})=><button key={id} type="button" className={`tune-cell${on?' is-on':''}`} aria-label={`${label}: ${value}`} aria-expanded={open===id} aria-controls="tune-panel" onClick={()=>{haptic('selection');setOpen(current=>current===id?null:id);}}>
+   <div className="tune-cells"><Marker index={open?PARTS.indexOf(open):null} className="tune-mark"/>{bar.map(({id,label,value,on})=><button key={id} type="button" className={`tune-cell${on?' is-on':''}`} aria-label={`${label}: ${value}`} aria-expanded={open===id} aria-controls="tune-panel" onClick={()=>{haptic('selection');setOpen(current=>current===id?null:id);}}>
     <span className="tune-name">{label}</span><CaretDownIcon size={11} weight="bold" className="tune-caret" aria-hidden="true"/><span className="tune-now">{value}</span>
    </button>)}</div>
-   {open&&<div className="tune-panel" id="tune-panel">{panels[open]()}</div>}
+   <Morph id={open} order={open?PARTS.indexOf(open):0} className="tune-fold">{open&&<div className="tune-panel" id="tune-panel">{panels[open]()}</div>}</Morph>
   </section>
-  <div className="notes" role="group" aria-label={t('Filtros rápidos')}>{sets().map(set=><Note key={set.value} set={set} summary={summaries[set.value]} chosen={smart===set.value} measuring={sizePending} pending={pendingOf(set.value)} choose={()=>update({smart:set.value})}/>)}</div>
+  {/* The first days the library is still being looked at (user, 2026-12-23: people opened this,
+      saw it empty and left): how far it is, and that they can go on meanwhile. */}
+  <Morph id={analysing?'analysis':null} className="analysis-fold"><div className="analysis" role="status"><Ring size={26} value={visionPending?visionDone:sizePending?sizesDone:undefined}/><span><strong>{t('Analizando tus fotos')}</strong><small>{analysable?t('{done} de {total}. Puedes seguir mientras.',{done:formatNumber(analysed),total:formatNumber(analysable)}):t('Puedes seguir mientras.')}</small></span></div></Morph>
+  <div className="notes" role="group" aria-label={t('Filtros rápidos')}>{sets().map(set=><Note key={set.value} set={set} summary={summaries[set.value]} chosen={smart===set.value} measuring={sizePending} pending={pendingOf(set.value)} progress={progressOf(set.value)} choose={()=>update({smart:set.value})}/>)}</div>
   {/* The reset sits next to «Aplicar» (1.2, user 2026-11-25: it has to be obvious) and only
       when there is something to reset. */}
-  <div className="filter-apply"><p role="status">{note}</p>
-   <div className="filter-actions">{filterChanged(draft)&&<button type="button" className="filter-reset" onClick={()=>{haptic('selection');setDraft({...initialFilter});setOpen(null);}}><ArrowCounterClockwiseIcon size={17} weight="bold" aria-hidden="true"/>{t('Resetear filtros')}</button>}
+  <div className="filter-apply"><Morph id="note"><p role="status">{note}</p></Morph>
+   <div className="filter-actions"><button type="button" className={`filter-reset${filterChanged(draft)?' is-on':''}`} inert={!filterChanged(draft)} onClick={()=>{haptic('selection');setDraft({...initialFilter});setOpen(null);}}><ArrowCounterClockwiseIcon size={17} weight="bold" aria-hidden="true"/><span>{t('Resetear filtros')}</span></button>
    <button className="sheet-action" data-testid="apply-filters" aria-label={go===t('Aplicar filtros')?go:`${go}. ${t('Aplicar filtros')}`} disabled={invalid} onClick={()=>apply({...draft,v:2})}>{go}</button></div></div>
  </div>;
 }

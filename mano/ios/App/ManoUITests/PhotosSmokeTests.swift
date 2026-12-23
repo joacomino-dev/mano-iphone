@@ -1495,4 +1495,45 @@ final class WidgetHomeTests: XCTestCase {
         shot("opened-from-widget")
         print("COCOWASH_WIDGET opened=true")
     }
+
+    /// A long selection dragged past the bottom edge, the app killed, and the selection back on
+    /// opening it again (2026-12-23: a person lost theirs). Runs after the widget test, which
+    /// leaves the photos and the permission ready.
+    @MainActor
+    func testZGridSelectionSurvivesTermination() throws {
+        executionTimeAllowance = 900
+        let app = XCUIApplication(bundleIdentifier: "work.joaquin.mano")
+        app.launchArguments = ["-AppleLanguages", "(es)", "-AppleLocale", "es_ES"]
+        app.terminate(); app.launch()
+        let finish = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Terminar")).firstMatch
+        XCTAssertTrue(finish.waitForExistence(timeout: 240), "The session did not open")
+        Thread.sleep(forTimeInterval: 8)
+        let tiles = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Foto, '"))
+        for attempt in 1...4 where tiles.count < 6 {
+            app.webViews.firstMatch.pinch(withScale: 0.35, velocity: -1.6)
+            Thread.sleep(forTimeInterval: 4)
+            print("COCOWASH_GRID open attempt=\(attempt) tiles=\(tiles.count)")
+        }
+        shot("grid-open")
+        XCTAssertGreaterThanOrEqual(tiles.count, 6, "The grid did not open")
+        // Older photos, with a real thumb's scroll: it must not select anything.
+        for _ in 1...3 { app.webViews.firstMatch.swipeDown(velocity: .fast); Thread.sleep(forTimeInterval: 1.5) }
+        let counter = app.staticTexts.matching(NSPredicate(format: "label MATCHES '^[0-9.]+ seleccionadas?$'")).firstMatch
+        XCTAssertFalse(counter.exists, "Scrolling selected photos")
+        let window = app.windows.firstMatch
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.70))
+            .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.88, dy: 0.86)), withVelocity: 320, thenHoldForDuration: 5)
+        XCTAssertTrue(counter.waitForExistence(timeout: 20), "The drag selected nothing")
+        let before = counter.label
+        print("COCOWASH_GRID selected=\(before)")
+        shot("grid-selected")
+        XCTAssertGreaterThanOrEqual(Int(before.filter(\.isNumber)) ?? 0, 12, "The grid stopped at the edge")
+        Thread.sleep(forTimeInterval: 2)
+        app.terminate(); app.launch()
+        let back = counter.waitForExistence(timeout: 240)
+        shot("grid-recovered")
+        XCTAssertTrue(back, "The selection was lost")
+        XCTAssertEqual(counter.label, before)
+        print("COCOWASH_GRID recovered=\(counter.label)")
+    }
 }

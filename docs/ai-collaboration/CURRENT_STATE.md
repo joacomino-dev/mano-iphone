@@ -1,9 +1,15 @@
 # CocoWash — estado vigente
 
+## Claude CW-CL-107 — la 1.3 corregida (2026-12-23)
+
+El usuario probó la 1.3 (54) y encontró fallos; **retirada de la revisión** (DEVELOPER_REJECTED). Corregido: movimiento único en menús,
+flecha de volver fija, bordes, cupones nuevos, controles más discretos, trucos retirados, cuadrícula con selección que se guarda,
+memoria acotada en iPhone, anillo de análisis e invitación a Filtros, tinta espresso y firma de Zángano. Falta su prueba en teléfono.
+
 ## Claude CW-CL-106 — widget con Polaroid y 1.3 (2026-12-22)
 
 Widget de iPhone y Android: una foto favorita por hora en una Polaroid (o Coqui) y botones con relieve. Letra blanca con borde
-en los botones principales. **1.3 (54) enviada a revisión de Apple el 2026-12-22: WAITING_FOR_REVIEW**, publicación automática.
+en los botones principales. 1.3 (54) enviada el 2026-12-22 y retirada el 2026-12-23 (ver CW-CL-107).
 Widget comprobado en simulador; falta un iPhone real. Android compila y pasa sus pruebas, sin publicar.
 
 ## Claude CW-CL-105 — paleta «Menta Coqui» e imágenes nuevas (2026-12-22, local)

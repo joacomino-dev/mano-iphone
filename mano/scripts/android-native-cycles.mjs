@@ -180,8 +180,6 @@ try{
  report.initialAssetCount=assets.length;report.fixtureOwnershipVerified=true;
  await fs.writeFile(`${OUT}/native-cycle-processes.txt`,await adb('shell','dumpsys','activity','processes'));
  // Onboarding: «Continuar» on the cards; the practice (second screen) is skipped with «Saltar».
- // The pile's one-time tips are marked seen first, so they never cover a scripted touch.
- await lab.page(`localStorage.setItem('cocowash-tips-v1','{"seen":["stack","zoom","anchor","album"]}');return true;`);
  for(let i=0;i<10;i++){const at=await lab.page(`return document.querySelector('.tut-skip')?'skip':document.querySelector('.ob-sheet .ob-next')?'next':'';`);if(!at)break;await click(at==='skip'?'.tut-skip':'.ob-sheet .ob-next');await sleep(1200);}
  await wait(`!!document.querySelector('.photo-card.front')`,60000);
  // Prove R-44 on the actual debug APK without enabling synthetic test mode.

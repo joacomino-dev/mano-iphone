@@ -353,11 +353,11 @@ class CocoNativeAdCard(context: Context, val ad: NativeAd, private val deck: Boo
         }
         // Same values as the web tokens (prototype.css) and the iOS letter.
         val IVORY = Color.rgb(255, 253, 247)
-        val INK = Color.rgb(37, 59, 52)
-        val INK_SOFT = Color.rgb(60, 80, 73)
-        val MINT = Color.rgb(125, 197, 174)
+        val INK = Color.rgb(46, 29, 21)
+        val INK_SOFT = Color.rgb(87, 68, 58)
+        val MINT = Color.rgb(105, 185, 158)
         val MINT_DEEP = Color.rgb(39, 101, 83)
-        val HEART = Color.rgb(241, 162, 164)
+        val HEART = Color.rgb(236, 127, 109)
         val PAPER = Color.rgb(242, 231, 213)
         val EDGE = Color.rgb(217, 200, 172)
     }

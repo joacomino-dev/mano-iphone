@@ -86,8 +86,8 @@ export const boundsOf = (shapes: Shape[]): Hole | null => {
   return { x, y, w, h, r: Math.min(shapes[0].box.r, h / 2) };
 };
 
-const SCRIM = 'rgba(5,22,24,.7)';
-const GLOW = '#9EE0D7';
+const SCRIM = 'rgba(24,14,9,.7)';
+const GLOW = '#A9DCC6';
 const TRAVEL = { type: 'spring', stiffness: 360, damping: 36 } as const;
 
 function ShapeMark({ shape, glow = 0, fill = 'black' }: { shape: Shape; glow?: number; fill?: string }) {

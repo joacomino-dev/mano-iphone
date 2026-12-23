@@ -3,8 +3,7 @@
 export function installAppleFixture({ onboarded = true, status = 'authorized', language = 'es', video = false, resetStorage = true, nativeMedia = false, cloudOffline = false, measured = false } = {}) {
   if(resetStorage)localStorage.clear();
   localStorage.setItem('cocowash-language-v1', language);
-  // Onboarded runs also have the pile’s tips behind them (ContextTips): flows stay deterministic.
-  if (onboarded) { localStorage.setItem('cocowash-onboarding-v2', 'done'); localStorage.setItem('cocowash-tips-v1', '{"seen":["stack","zoom","anchor","album","seal"]}'); }
+  if (onboarded) { localStorage.setItem('cocowash-onboarding-v2', 'done'); localStorage.setItem('cocowash-filter-invite-v1', '{"opened":true}'); }
   const asset = (i) => ({ id: `fixture-${i}`, kind: 'photo', date: 1700000000000 + i * 86400000,
     width: 1000, height: 1500, duration: 0, hasLocation: false, demo: true, bytes: 1000000 });
   const fixture = window.appleFixture = { status, assets: video ? [{...asset(0),kind:'video',width:1500,height:1000,duration:2}] : [asset(0), asset(1), asset(2)], calls: [], deleteMode: 'cancel' };
@@ -36,7 +35,7 @@ export function installAppleFixture({ onboarded = true, status = 'authorized', l
         // trackingAnswer is what the person picks in Apple's alert.
         if(method==='prepare'&&fixture.trackingStatus==='notDetermined')return { ready: false, askTracking: true };
         if(method==='askTracking'){ if(fixture.trackingStatus==='notDetermined')fixture.trackingStatus=fixture.trackingAnswer??'denied'; return { asked: fixture.trackingStatus!=='notDetermined', allowed: fixture.trackingStatus==='authorized' }; }
-        return { adFree: fixture.adFree ?? true, products: fixture.products ?? [], ready: fixture.adReady ?? false, shown: fixture.adReady ?? false };
+        return { adFree: fixture.adFree ?? true, expires: fixture.expires, products: fixture.products ?? [], ready: fixture.adReady ?? false, shown: fixture.adReady ?? false };
       }
       switch (method) {
         case 'permissionStatus': {
@@ -57,7 +56,8 @@ export function installAppleFixture({ onboarded = true, status = 'authorized', l
           if(fixture.thumbnailMode==='offline')throw Object.assign(new Error(args.network?'Fixture: network unavailable':'Fixture: asset in iCloud'),{code:args.network?'NETWORK_ERROR':'IN_CLOUD'});
           return {path:'/assets/demo/postcard-1.svg',cloud:false};
         }
-        case 'classify': return { results: measured ? Object.fromEntries(args.ids.map(id=>[id,{text:0,lines:0,faces:0,sharp:100,luma:.5}])) : {}, skipped: 0, cancelled: false };
+        // classifyMs: how long Vision takes per call, to see the analysis under way.
+        case 'classify': if(fixture.classifyMs)await new Promise(resolve=>setTimeout(resolve,fixture.classifyMs)); return { results: measured ? Object.fromEntries(args.ids.map(id=>[id,{text:0,lines:0,faces:0,sharp:100,luma:.5}])) : {}, skipped: 0, cancelled: false };
         case 'analyze': {
           const result=structuredClone(fixture.analysisResult??{groups:[],skipped:0,cancelled:false});
           if(fixture.holdAnalysis)return new Promise(resolve=>(fixture.pendingAnalyses ||= []).push(()=>resolve(result)));

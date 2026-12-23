@@ -1,15 +1,17 @@
 import type { ReactNode } from 'react';
 import { FunnelSimpleIcon } from '@phosphor-icons/react';
 import { t } from './i18n';
+import { Ring } from './Motion';
 
 /** «Filtros», the same button on the pile and in the Fototeca. One button that does one thing
  * (user, 2026-12-22: nobody understood the check that switched the filters on and off): the
  * three shortening lines iPhone and Android both use for filters, and the word. A dot says
  * that some filter is on; taking it off is «Resetear filtros», inside. */
-export function FiltersButton({ active = false, open, id }: { active?: boolean; open: () => void; id?: string }) {
-  return <button type="button" id={id} className="header-action filters-open" aria-describedby={active ? 'filters-active' : undefined} onClick={open}>
-    <span className="filters-icon" aria-hidden="true"><FunnelSimpleIcon size={20} weight="bold"/>{active && <i/>}</span>{t('Filtros')}
-    {active && <span id="filters-active" hidden>{t('Hay filtros aplicados')}</span>}
+/** `analysing`: the library is still being looked at; a ring fills around the icon. */
+export function FiltersButton({ active = false, analysing, open, id }: { active?: boolean; analysing?: { share?: number }; open: () => void; id?: string }) {
+  return <button type="button" id={id} className="header-action filters-open" aria-describedby={active || analysing ? 'filters-state' : undefined} onClick={open}>
+    <span className={`filters-icon${analysing ? ' is-analysing' : ''}`} aria-hidden="true">{analysing && <Ring value={analysing.share} size={26}/>}<FunnelSimpleIcon size={20} weight="bold"/>{active && <i/>}</span>{t('Filtros')}
+    {(active || analysing) && <span id="filters-state" hidden>{[active && t('Hay filtros aplicados'), analysing && t('Analizando tus fotos')].filter(Boolean).join('. ')}</span>}
   </button>;
 }
 

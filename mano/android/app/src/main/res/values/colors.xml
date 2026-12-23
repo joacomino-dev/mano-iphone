@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- «Sello y papel»: paper #F3ECE1, ink #253B34, mint #7DC5AE. -->
+    <!-- «Sello y papel»: paper #F3ECE1, ink #2E1D15, mint #69B99E. -->
     <color name="cocowash_paper">#F3ECE1</color>
-    <color name="cocowash_ink">#253B34</color>
+    <color name="cocowash_ink">#2E1D15</color>
     <color name="cocowash_card">#FFFDF7</color>
-    <color name="cocowash_mint">#7DC5AE</color>
-    <color name="colorPrimary">#7DC5AE</color>
-    <color name="colorPrimaryDark">#253B34</color>
-    <color name="colorAccent">#7DC5AE</color>
+    <color name="cocowash_mint">#69B99E</color>
+    <color name="colorPrimary">#69B99E</color>
+    <color name="colorPrimaryDark">#2E1D15</color>
+    <color name="colorAccent">#69B99E</color>
 </resources>

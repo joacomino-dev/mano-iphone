@@ -278,6 +278,10 @@ textos con hablantes nativos, 1.0.1 para lo que salga.
   CW-CL-104. Pendiente: QA en iPhone y Android con fototeca grande.
 - **R-91 · Paleta pastel «Menta Coqui» e imágenes de Coqui en filtros y tutorial (usuario, 2026-12-22) — Hecho en código · CL.**
   CW-CL-105. Menta confirmada por el usuario; capturas de la tienda con la paleta nueva (CW-CL-106). Pendiente: web y QA en teléfono.
+- **R-92 · La 1.3 corregida tras probarla el usuario (usuario, 2026-12-23) — Hecho en código · CL.**
+  CW-CL-107: movimiento único, barra con flecha fija, bordes, cupones, cuadrícula con selección guardada, memoria acotada, anillo de
+  análisis e invitación a Filtros, tinta espresso, firma de Zángano. Pendiente: prueba del usuario con su fototeca (el cierre al
+  seleccionar muchas fotos no se ha podido reproducir) y Android en un teléfono.
 - **R-90 · Seguir el tamaño de letra del sistema en la interfaz web (auditoría, 2026-12-22) — Pendiente · CL.**
 - **R-88 · Widget «Revisar fotos» con 1 hora / 1 día / 1 semana / 1 mes (usuario, 2026-12-22) — En curso · CL.**
   CW-CL-104 y CW-CL-106: Polaroid con favoritas y botones con relieve en iOS y Android; comprobado en simulador y enviado con la 1.3 (54). Hecha la firma del
@@ -506,3 +510,4 @@ Ya resuelto: responsable legal/contacto, mantener monetización, dos hosts de tr
 - 2026-12-22 · Claude · CW-CL-104 · R-87/R-88: Filtros con barra y post-its, «Duplicadas y parecidas», widget iOS/Android. Unitarias 170 y flujos de navegador PASS; compilación nativa pendiente.
 - 2026-12-22 · Claude · CW-CL-105 · R-91: paleta pastel en web y nativo, tarjetas de filtro con dibujo grande, imágenes de filtros y tutorial hechas con Gemini. Unitarias 172, 20 flujos, Playwright 41 y build web PASS; compilación nativa pendiente.
 - 2026-12-22 · Claude · CW-CL-106 · R-88/R-91: widget con Polaroid de favoritas, letra blanca con borde, 35 capturas y textos de la 1.3 en 7 idiomas. Kotlin y Swift compilan en CI.
+- 2026-12-23 · Claude · CW-CL-107 · R-92: 1.3 (54) retirada de revisión y corregida con las diez observaciones del usuario. Unitarias 172, flujos de navegador, Playwright 41 y build nativa PASS.

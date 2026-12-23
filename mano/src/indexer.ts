@@ -11,6 +11,8 @@ export type LibraryIndex = {
   sizes: ReadonlyMap<string, number>; flags: ReadonlyMap<string, Flags>;
   sized: number; analyzed: number; photos: number;
   measuring: boolean; analyzing: boolean;
+  /** Still owed, running or waiting its turn: an empty set means «not looked at yet». */
+  pending: { sizes: boolean; vision: boolean };
 };
 
 const SIZE_CHUNK = 200, VISION_CHUNK = 120;
@@ -36,7 +38,7 @@ export function useLibraryIndex(assets: Asset[], fingerprint: string, enabled: b
   const [version, setVersion] = useState(0);
   const [measuring, setMeasuring] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
-  const [sized, setSized] = useState(-1);
+  const [sized, setSized] = useState(-1), [seen, setSeen] = useState(-1);
 
   useEffect(() => {
     if (!enabled) return;
@@ -66,25 +68,26 @@ export function useLibraryIndex(assets: Asset[], fingerprint: string, enabled: b
     let alive = true;
     void (async () => {
       const ids = latest.current.filter(a => a.kind !== 'video' && !flags.current.has(a.id)).map(a => a.id);
-      if (!ids.length) return;
-      setAnalyzing(true);
+      if (!ids.length) { setSeen(generation); return; }
+      setAnalyzing(true); let stopped = false;
       let shown = performance.now(), pending = false;
       try {
         for (let i = 0; i < ids.length && alive; i += VISION_CHUNK) {
           const result = await Library.classify({ ids: ids.slice(i, i + VISION_CHUNK), flush: i + VISION_CHUNK >= ids.length });
-          if (!alive || result.cancelled) return;
+          if (!alive || result.cancelled) { stopped = true; return; }
           if (generation !== index.generation) return;
           for (const [id, insight] of Object.entries(result.results)) if (index.accepts(generation,id) && validInsight(insight)) { flags.current.set(id, { ...categorize(insight), quality: qualityOf(insight) }); pending = true; }
           if (pending && performance.now() - shown > VISION_REFRESH_MS) { shown = performance.now(); pending = false; setVersion(v => v + 1); }
         }
       } catch { /* unavailable: clean-up sets stay empty */ }
-      finally { if (alive) { if (pending) setVersion(v => v + 1); setAnalyzing(false); } }
+      finally { if (alive) { if (pending) setVersion(v => v + 1); setAnalyzing(false); if (!stopped) setSeen(generation); } }
     })();
     return () => { alive = false; setAnalyzing(false); void Library.cancelClassify().catch(() => {}); };
   }, [enabled, sized, paused, fingerprint, generation]);
 
   const photos = assets.reduce((n, a) => n + (a.kind === 'video' ? 0 : 1), 0);
-  return { version, sizes: sizes.current, flags: flags.current, sized: sizes.current.size, analyzed: Math.min(photos, flags.current.size), photos, measuring, analyzing };
+  return { version, sizes: sizes.current, flags: flags.current, sized: sizes.current.size, analyzed: Math.min(photos, flags.current.size), photos, measuring, analyzing,
+    pending: { sizes: enabled && (measuring || sized !== generation), vision: enabled && photos > 0 && (analyzing || seen !== generation) } };
 }
 
 /** Library assets with their measured weight and clean-up flags. */

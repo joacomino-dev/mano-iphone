@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react';
-import { CameraIcon, FilmStripIcon, HandTapIcon, BooksIcon, ImageSquareIcon, CloudArrowDownIcon, GraduationCapIcon, PlayCircleIcon, CaretLeftIcon, CaretRightIcon, LightbulbIcon, StackIcon, MagnifyingGlassPlusIcon, PushPinIcon, FolderSimplePlusIcon, ArrowCounterClockwiseIcon, FlaskIcon, TranslateIcon, LifebuoyIcon, QuestionIcon, ShieldCheckIcon } from '@phosphor-icons/react';
+import type { ReactNode } from 'react';
+import { BookmarkSimpleIcon, CameraIcon, FilmStripIcon, HandTapIcon, BooksIcon, ImageSquareIcon, CloudArrowDownIcon, GraduationCapIcon, PlayCircleIcon, CaretRightIcon, LightbulbIcon, StackIcon, MagnifyingGlassPlusIcon, PushPinIcon, FolderSimplePlusIcon, FlaskIcon, TranslateIcon, LifebuoyIcon, QuestionIcon, ShieldCheckIcon } from '@phosphor-icons/react';
 import { helpUrl, openLink, privacyUrl } from './links';
 import type { Asset } from './domain';
 import { DATE_FORMATS, formatDate, formatTime, polaroidCaption, type DateFormat, type DisplaySettings, type OsdSize } from './meta';
@@ -8,7 +8,8 @@ import { haptic } from './haptics';
 import { PREVIEW_QUALITIES, type PreviewQuality } from './preview';
 import { LANGS, languageChoice, locale, setLanguage, t, type Lang } from './i18n';
 import { onAndroid } from './locales/android';
-import { readTips, resetSeen, saveTips } from './tips';
+import { Pages } from './Motion';
+import { SETTINGS_PAGES, type SettingsPage } from './settingsPages';
 
 // Format samples only: a fixed illustrative moment, never attributed to a real file.
 const SAMPLE_DATE = new Date(2021, 5, 17, 14, 25).getTime();
@@ -47,7 +48,10 @@ const dateOptions = (upper: boolean) => DATE_FORMATS.map(format => [format, form
 /** How information looks on cards. Applied live and saved; it never affects
  * which files the filters put in the pile. 9.8.5: grouped rows, one line of
  * help at most, the Polaroid and VHS previews as the only ornament. */
-export function DisplaySettingsPanel({ display, change, stampWordsAuto = true, geek, setGeek, library, replayIntro, testing }: {
+/** `page`: the page on screen; the sheet's bar holds the way back, always in sight (user,
+ * 2026-12-23: the arrow was tiny and scrolled away). Pages slide as on the iPhone. */
+export function DisplaySettingsPanel({ display, change, stampWordsAuto = true, geek, setGeek, library, replayIntro, testing, page, setPage, scroller }: {
+  page: SettingsPage; setPage: (page: SettingsPage) => void; scroller: () => HTMLElement | null;
   display: DisplaySettings; change: (next: DisplaySettings) => void; stampWordsAuto?: boolean; geek: boolean; setGeek: (value: boolean) => void;
   library: ReactNode; replayIntro: () => void;
   /** iPhone only, until 1.0: «Modo de prueba» (testMode.ts). */
@@ -58,12 +62,10 @@ export function DisplaySettingsPanel({ display, change, stampWordsAuto = true, g
   const setVideo = (patch: Partial<typeof video>) => change({ ...display, video: { ...video, ...patch } });
   const caption = polaroidCaption(SAMPLE, SAMPLE_PLACE, photo, locale);
   const language = languageChoice();
-  const [page, setPage] = useState<'home' | 'photos' | 'videos' | 'quality' | 'language' | 'help'>('home');
-  const go = (next: typeof page) => { haptic('selection'); setPage(next); };
+  const go = (next: SettingsPage) => setPage(next);
   // A short front page; each heavier group has its own screen (user, 2026-11-20).
-  if (page !== 'home') return <div className="settings-panel is-detail">
-    <button type="button" className="detail-back" onClick={() => go('home')}><CaretLeftIcon size={16} weight="bold" className="flip-rtl"/>{t('Volver a Ajustes')}</button>
-    {page === 'photos' && <>
+  const detail = (which: SettingsPage) => <div className="settings-panel is-detail">
+    {which === 'photos' && <>
     <Section icon={<CameraIcon size={18}/>} title={t('Fotos')}>
       <div className="setting-preview" aria-hidden="true"><div className={`mini-polaroid paper ${photo.polaroid ? '' : 'is-plain'}`}><img src={SAMPLE_PHOTO} alt="" draggable={false}/>
         {photo.polaroid && <span className="polaroid-caption"><span className="caption-where">{caption.where}</span>{caption.when && <span className="caption-when">{caption.when}</span>}</span>}</div></div>
@@ -80,7 +82,7 @@ export function DisplaySettingsPanel({ display, change, stampWordsAuto = true, g
       </div>
     </Section>
     </>}
-    {page === 'videos' && <>
+    {which === 'videos' && <>
     <Section icon={<FilmStripIcon size={18}/>} title={t('Vídeos')}>
       {/* A true miniature: the tape is laid out at a real card's width (the OSD
           fit depends on it) and only drawn smaller. */}
@@ -100,7 +102,7 @@ export function DisplaySettingsPanel({ display, change, stampWordsAuto = true, g
       </div>
     </Section>
     </>}
-    {page === 'quality' && <>
+    {which === 'quality' && <>
     <Section icon={<ImageSquareIcon size={18}/>} title={t('Nitidez de las cartas')} note={QUALITY_COPY[display.quality][1]()}>
       <Choice label={t('Nitidez de las cartas')} value={display.quality} options={PREVIEW_QUALITIES.map(q => [q, QUALITY_COPY[q][0]()])} change={quality => change({ ...display, quality })}/>
     </Section>
@@ -111,16 +113,16 @@ export function DisplaySettingsPanel({ display, change, stampWordsAuto = true, g
       </div>
     </Section>}
     </>}
-    {page === 'language' && <>
+    {which === 'language' && <>
     <Section icon={<TranslateIcon size={18}/>} title={t('Idioma')} note={t('Al cambiarlo, CocoWash se reinicia.')}>
       <Choice<Lang | 'auto'> label={t('Idioma')} value={language} columns={2} options={[['auto', t('Automático')], ...LANGS.map(l => [l.id, l.name] as [Lang, string])]} change={setLanguage}/>
     </Section>
     </>}
-    {page === 'help' && <>
+    {which === 'help' && <>
     <Section icon={<GraduationCapIcon size={18}/>} title={t('Introducción')}>
       <div className="settings-actions"><button className="sheet-action secondary replay-intro" onClick={replayIntro}><PlayCircleIcon size={20} weight="bold"/>{t('Ver la introducción de nuevo')}</button></div>
     </Section>
-    <Section icon={<LightbulbIcon size={18}/>} title={t('Trucos')} note={t('Coqui los enseña la primera vez que te sirven.')}>
+    <Section icon={<LightbulbIcon size={18}/>} title={t('Trucos')}>
       <TipsList/>
     </Section>
     <Section icon={<LifebuoyIcon size={18}/>} title={t('Ayuda')}>
@@ -132,7 +134,7 @@ export function DisplaySettingsPanel({ display, change, stampWordsAuto = true, g
     </>}
   </div>;
   const languageName = language === 'auto' ? t('Automático') : LANGS.find(l => l.id === language)?.name ?? '';
-  return <div className="settings-panel">
+  const home = <div className="settings-panel">
     <div className="nav-group">
       <NavRow icon={<CameraIcon size={18} weight="bold"/>} tone="teal" title={t('Cómo se ven tus fotos')} open={() => go('photos')}/>
       <NavRow icon={<FilmStripIcon size={18} weight="bold"/>} tone="blue" title={t('Vídeos')} open={() => go('videos')}/>
@@ -159,6 +161,8 @@ export function DisplaySettingsPanel({ display, change, stampWordsAuto = true, g
       </div>
     </Section>}
   </div>;
+  return <Pages deep active={page} back={() => { haptic('selection'); setPage('home'); }} scroller={scroller}
+    pages={[{ id: 'home', keep: true, content: home }, ...SETTINGS_PAGES.filter(id => id !== 'home').map(id => ({ id, content: detail(id) }))]}/>;
 }
 
 /** A row of the front page: icon, name, current value, and a way into its screen. */
@@ -168,19 +172,17 @@ function NavRow({ icon, tone, title, value, open }: { icon: ReactNode; tone: str
   </button>;
 }
 
-/** Ajustes › Trucos: every advanced gesture in one place (the pile teaches each one the
- * first time it helps: ContextTips.tsx), and a way to see them on the pile again. */
+/** Ajustes › Trucos: every advanced gesture in one place. Nothing on the pile interrupts to
+ * teach them any more (user, 2026-12-23): people find them, or look here. */
 function TipsList() {
-  const [again, setAgain] = useState(false);
   const rows: [ReactNode, string, string][] = [
     [<StackIcon size={22} weight="bold"/>, t('Grupos de fotos'), t('Toca la foto para ver la siguiente.')],
     [<MagnifyingGlassPlusIcon size={22} weight="bold"/>, t('Ampliar'), t('Pellizca la foto para verla de cerca.')],
     [<PushPinIcon size={22} weight="bold"/>, t('Anclar'), t('Mantén pulsada la foto y arrástrala hasta Anclar.')],
+    [<BookmarkSimpleIcon size={22} weight="bold"/>, t('Sellos'), t('El sello indica que ya la revisaste y te la quedaste. Vuelve de vez en cuando por si cambias de idea.')],
     ...(onAndroid() ? [] : [[<FolderSimplePlusIcon size={22} weight="bold"/>, t('Álbum'), t('Guarda la foto en un álbum sin salir de la pila.')] as [ReactNode, string, string]]),
   ];
   return <>
     <ul className="tips-list">{rows.map(([icon, title, text]) => <li key={title}><span className="tips-icon" aria-hidden="true">{icon}</span><span><strong>{title}</strong><span>{text}</span></span></li>)}</ul>
-    <div className="settings-actions"><button className="sheet-action secondary" disabled={again} onClick={() => { saveTips(resetSeen(readTips())); setAgain(true); haptic('selection'); }}>
-      <ArrowCounterClockwiseIcon size={20} weight="bold"/>{again ? t('Volverán a aparecer mientras revisas') : t('Mostrar los trucos otra vez')}</button></div>
   </>;
 }

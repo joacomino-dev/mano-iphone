@@ -35,14 +35,14 @@ try{
  assert.equal(await page.locator('.note img[src^="/assets/filters/"]').count(),8);assert.equal(await page.locator('.note img').count(),8);
  assert.ok(await page.locator('.note img').evaluateAll(all=>all.every(i=>i.complete&&i.naturalWidth>0)),'every drawing loads');
  assert.ok((await page.locator('.note').last().boundingBox()).y+(await page.locator('.note').last().boundingBox()).height<=(await page.locator('.filter-apply').boundingBox()).y,'the eight fit without scrolling at 390×844');
- assert.equal(await page.locator('.filter-reset').count(),0,'nothing to reset with the defaults');
+ assert.equal(await page.locator('.filter-reset.is-on').count(),0,'nothing to reset with the defaults');
  results.push('bar, counts, weights and drawings');
  // 2019 whole, without paging month by month.
  await page.getByRole('button',{name:/^Fecha:/}).click();await page.getByRole('button',{name:'Elegir fechas'}).click();
  await page.getByLabel('Año',{exact:true}).selectOption('2019');await page.getByRole('button',{name:'Todo el año'}).click();
  assert.equal(await page.getByRole('button',{name:'Fecha: 2019'}).count(),1);
  assert.match(await facts(page,'all'),/3 fotos/);assert.match(await facts(page,'similar'),/1 grupo\s+≈1\sMB/);
- await page.locator('.filter-reset').click();assert.equal(await page.locator('.tune-panel').count(),0);
+ await page.locator('.filter-reset').click();await page.locator('.tune-panel').waitFor({state:'detached'});
  results.push('a whole year in one tap; every card follows the bar');
  // Duplicates: a pile of groups only.
  await page.locator('[data-set=similar]').click();assert.equal(await page.locator('[data-set=similar]').getAttribute('aria-pressed'),'true');
@@ -63,8 +63,10 @@ try{
  const cases=['es','en','fr','de','it','ar','ja'].flatMap(language=>[320,375].map(width=>({language,width})));
  const check=async({language,width})=>{
   const [context,page]=await open({measured:true,language},{width,height:667},library);await sheet(page);
+  // With something chosen, so «Resetear» is on screen and is measured too.
+  await page.locator('.note').nth(1).click();await page.waitForTimeout(450);
   const bad=await page.evaluate(()=>{const out=[],b=document.querySelector('.filters-panel').getBoundingClientRect();
-   for(const e of document.querySelectorAll('.tune-cell,.tune-name,.tune-now,.note,.note-text strong,.note-facts,.note-facts b,.filter-apply button,.sheet-tabs button')){const r=e.getBoundingClientRect();
+   for(const e of document.querySelectorAll('.tune-cell,.tune-name,.tune-now,.note,.note-text strong,.note-facts,.note-facts b,.filter-apply button:not([inert]),.sheet-tabs button')){const r=e.getBoundingClientRect();
     if(r.left<b.left-4||r.right>b.right+4||(!e.matches('.note')&&e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline'))out.push(`${e.className||e.tagName}:${e.innerText.slice(0,30)}`);}return out;});
   if(shots)await page.screenshot({path:`${shots}/filters-${language}-${width}.png`});
   await context.close();return bad.length?[`${language} ${width}: ${bad.join(', ')}`]:[];

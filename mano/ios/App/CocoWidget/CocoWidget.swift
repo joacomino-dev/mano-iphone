@@ -18,8 +18,8 @@ private enum Reach: String, CaseIterable, Identifiable {
 private enum Paint {
     static let paper = Color(red: 0.953, green: 0.925, blue: 0.882)
     static let card = Color(red: 1, green: 0.992, blue: 0.969)
-    static let ink = Color(red: 0.145, green: 0.231, blue: 0.204)
-    static let mint = Color(red: 0.490, green: 0.773, blue: 0.682)
+    static let ink = Color(red: 0.180, green: 0.114, blue: 0.082)
+    static let mint = Color(red: 0.412, green: 0.725, blue: 0.620)
 }
 
 /// Touch and hold › Edit Widget.

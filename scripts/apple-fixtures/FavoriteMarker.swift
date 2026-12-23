@@ -5,7 +5,8 @@
 import UIKit
 import Photos
 
-/// Adds the demo photos it carries, already marked as favourites, and says so on screen.
+/// Adds the demo photos it carries, already marked as favourites, plus 30 plain copies of each,
+/// and says so on screen.
 /// It creates them itself: changing photos it does not own waited for ever on iOS 26.5.
 @main final class FavoriteMarker: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?) -> Bool { true }
@@ -30,6 +31,14 @@ import Photos
                     request.addResource(with: .photo, fileURL: url, options: nil)
                     request.creationDate = Date(timeIntervalSinceNow: -86400 * 40 * Double(index + 1))
                     request.isFavorite = true
+                }
+                // A library long enough to scroll, for the grid's selection test: plain copies.
+                for (index, url) in photos.enumerated() {
+                    for copy in 1...30 {
+                        let request = PHAssetCreationRequest.forAsset()
+                        request.addResource(with: .photo, fileURL: url, options: nil)
+                        request.creationDate = Date(timeIntervalSinceNow: -86400 * (200 + Double(copy * photos.count + index)))
+                    }
                 }
             }) { success, error in
                 let options = PHFetchOptions(); options.predicate = NSPredicate(format: "isFavorite == YES")

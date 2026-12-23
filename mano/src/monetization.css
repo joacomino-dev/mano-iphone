@@ -9,8 +9,8 @@
 /* Compact fixed letter (summary, «Una última mirada»): media 120 + 2 × 14 padding + airmail edges. */
 .cw-ad-finish, .cw-ad-review, .cw-ad-grid { height: 160px; margin-inline: auto; }
 .cw-ad-blank { position: absolute; inset: 0 14px 32px; border-radius: 6px; background: var(--cw-surface);
-  box-shadow: 0 1px 0 var(--cw-paper-edge), 0 10px 24px rgba(37, 58, 58, .14); overflow: hidden; }
-.cw-ad-finish .cw-ad-blank, .cw-ad-review .cw-ad-blank, .cw-ad-grid .cw-ad-blank { inset: 0; box-shadow: 0 1px 0 var(--cw-paper-edge), 0 5px 14px rgba(37, 58, 58, .12); }
+  box-shadow: 0 1px 0 var(--cw-paper-edge), 0 10px 24px rgba(46, 29, 21, .14); overflow: hidden; }
+.cw-ad-finish .cw-ad-blank, .cw-ad-review .cw-ad-blank, .cw-ad-grid .cw-ad-blank { inset: 0; box-shadow: 0 1px 0 var(--cw-paper-edge), 0 5px 14px rgba(46, 29, 21, .12); }
 .cw-ad-blank::before, .cw-ad-blank::after { content: ''; position: absolute; left: 0; right: 0; height: 6px;
   background: repeating-linear-gradient(-45deg, var(--cw-mint-line) 0 9px, var(--cw-surface) 9px 14px, var(--cw-pink) 14px 23px, var(--cw-surface) 23px 28px); }
 .cw-ad-blank::before { top: 0; }
@@ -24,7 +24,7 @@
 
 /* CocoWash's own letter (1.2): the ad's paper, airmail edges, Coqui and one way out. */
 .house-letter { position: relative; color: var(--cw-ink); background: var(--cw-surface); border-radius: 8px;
-  box-shadow: 0 1px 0 var(--cw-paper-edge), 0 10px 24px rgba(37, 58, 58, .14); overflow: hidden; }
+  box-shadow: 0 1px 0 var(--cw-paper-edge), 0 10px 24px rgba(46, 29, 21, .14); overflow: hidden; }
 .house-letter::before, .house-letter::after { content: ''; position: absolute; left: 0; right: 0; height: 6px;
   background: repeating-linear-gradient(-45deg, var(--cw-mint-line) 0 9px, var(--cw-surface) 9px 14px, var(--cw-pink) 14px 23px, var(--cw-surface) 23px 28px); }
 .house-letter::before { top: 0; }
@@ -54,73 +54,74 @@
 .support-hero { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--cw-space-3); align-items: center; }
 .support-hero h3 { margin: 0 0 var(--cw-space-1); color: var(--cw-ink); font: 600 var(--cw-text-xl)/1.2 var(--cw-font-brand); }
 .support-hero p { margin: 0; color: var(--cw-ink-soft); font-size: var(--cw-text-sm); line-height: 1.5; max-width: 34ch; }
-.support-stamps { display: grid; gap: var(--cw-space-4); padding: var(--cw-space-1) 2px; container-type: inline-size; }
-
-/* A real postage stamp. The button only carries the shadow (drop-shadow follows
-   the perforated outline); .stamp-perf is the white stamp paper whose edges are
-   punched by four masks — one row of holes per side, evenly spaced (round) so
-   every side ends cleanly at the corners; .stamp-face is the printed design
-   with its fine frame. */
-.support-stamp { --hole: 3.6px; --pitch: 13px; --stamp-paper: var(--cw-stamp-paper);
-  --face: var(--cw-paper-light); --face-ink: var(--cw-ink); --face-soft: var(--cw-ink-soft); --frame: var(--cw-mint-deep); --art-bg: var(--cw-surface);
-  position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; text-align: start; color: var(--face-ink);
-  filter: drop-shadow(0 1px 0 rgba(37, 58, 58, .12)) drop-shadow(0 6px 10px rgba(37, 58, 58, .14));
-  transition: transform var(--cw-base) var(--cw-ease); }
-.stamp-perf { display: block; padding: 9px; background: var(--stamp-paper);
-  -webkit-mask:
-    radial-gradient(circle var(--hole) at 50% 0, #0000 97%, #000) 50% 0 / var(--pitch) 100% round,
-    radial-gradient(circle var(--hole) at 50% 100%, #0000 97%, #000) 50% 100% / var(--pitch) 100% round,
-    radial-gradient(circle var(--hole) at 0 50%, #0000 97%, #000) 0 50% / 100% var(--pitch) round,
-    radial-gradient(circle var(--hole) at 100% 50%, #0000 97%, #000) 100% 50% / 100% var(--pitch) round;
-  -webkit-mask-composite: source-in;
-  mask:
-    radial-gradient(circle var(--hole) at 50% 0, #0000 97%, #000) 50% 0 / var(--pitch) 100% round,
-    radial-gradient(circle var(--hole) at 50% 100%, #0000 97%, #000) 50% 100% / var(--pitch) 100% round,
-    radial-gradient(circle var(--hole) at 0 50%, #0000 97%, #000) 0 50% / 100% var(--pitch) round,
-    radial-gradient(circle var(--hole) at 100% 50%, #0000 97%, #000) 100% 50% / 100% var(--pitch) round;
-  mask-composite: intersect; }
-.stamp-face { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: var(--cw-space-3);
-  min-height: 104px; padding: var(--cw-space-4) var(--cw-space-4) var(--cw-space-4) var(--cw-space-3); background: var(--face);
-  box-shadow: inset 0 0 0 1.5px var(--frame), inset 0 0 0 4px var(--face), inset 0 0 0 5px color-mix(in srgb, var(--frame) 45%, transparent); overflow: hidden; }
-.support-stamp .stamp-art { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; background: var(--art-bg); color: var(--frame);
-  box-shadow: inset 0 0 0 2px currentColor, inset 0 0 0 5px var(--art-bg), inset 0 0 0 6px currentColor; transform: rotate(-8deg); }
-.stamp-text { display: grid; gap: 3px; min-width: 0; }
-.stamp-text strong { font: 600 var(--cw-text-lg)/1.25 var(--cw-font); color: var(--face-ink); }
-.stamp-text small { color: var(--face-soft); font-size: var(--cw-text-sm); line-height: 1.4; }
-/* The value, printed in the corner like a stamp's denomination. */
-.stamp-value { align-self: start; justify-self: end; max-width: 7.5em; color: var(--frame); font: 600 var(--cw-text-lg)/1.2 var(--cw-font-mono); font-variant-numeric: tabular-nums;
-  letter-spacing: -.01em; text-align: end; overflow-wrap: anywhere; }
-.stamp-value-wait { display: block; width: 3.2em; height: .8em; margin-top: .25em; border-radius: 3px; background: color-mix(in srgb, var(--frame) 22%, transparent); }
-.support-stamp.is-unpriced .stamp-value { font: 500 var(--cw-text-xs)/1.3 var(--cw-font); color: var(--face-soft); letter-spacing: 0; }
-.support-stamp.tone-forever { --face: var(--cw-teal-800); --face-ink: var(--cw-paper); --face-soft: var(--cw-on-dark-soft); --frame: var(--cw-pink); --art-bg: var(--cw-teal-700); }
-.support-stamp.tone-coffee { --face: var(--cw-stamp-coffee); --frame: var(--cw-coconut-deep); --art-bg: var(--cw-stamp-coffee-art); }
-.support-stamp:not(:disabled):active { transform: scale(.985) rotate(-.6deg); }
-.support-stamp:disabled { opacity: 1; cursor: default; }
-/* Active pass: a round postmark with wavy cancellation lines across the stamp. */
-.stamp-postmark { position: absolute; right: 10px; top: 50%; width: 76px; height: 76px; margin-top: -38px; display: grid; place-items: center; border-radius: 50%;
-  border: 2px solid var(--frame); color: var(--frame); transform: rotate(-14deg); opacity: .85; pointer-events: none; }
-.stamp-postmark::before { content: ''; position: absolute; right: 70px; top: 22px; width: 90px; height: 30px;
-  background: repeating-radial-gradient(circle at 0 120%, transparent 0 9px, currentColor 9px 10.5px, transparent 10.5px 14px); opacity: .55;
-  -webkit-mask: linear-gradient(90deg, transparent, #000 40%); mask: linear-gradient(90deg, transparent, #000 40%); }
-.stamp-postmark span { font: 600 var(--cw-text-xs)/1.2 var(--cw-font-mono); letter-spacing: .12em; text-transform: uppercase; }
-.support-links { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--cw-space-2) var(--cw-space-4); }
+/* Tickets. Two layers of the same paper, line and face, share one outline: rounded corners and
+   a half-moon bitten at each end of the perforation (--at). Bought, the outline ends in the
+   torn row of holes where the stub was. */
+.tickets { padding: 2px 0 0; margin-bottom: -10px; container-type: inline-size; }
+.ticket-slot { display: flow-root; }
+.ticket { --stub: 100px; --art: 108px; --notch: 8px; --line: var(--cw-mint-line); --tint: #CAE6D6; --value: var(--cw-mint);
+  position: relative; display: grid; grid-template-columns: var(--art) minmax(0, 1fr) var(--stub); width: 100%; min-height: 116px; padding: 0; border: 0; background: none;
+  color: var(--cw-ink); text-align: start; margin: 0 0 14px; filter: drop-shadow(0 6px 12px rgba(46, 29, 21, .13)); transition: transform var(--cw-base) var(--cw-ease); }
+.ticket.tone-forever { --line: #B98A2B; --tint: #F8EABD; --value: #F1C654; }
+.ticket.tone-coffee { --line: #C9705C; --tint: #F8D1BF; --value: var(--cw-wash); }
+.ticket-paper, .ticket-paper::before { --at: calc(100% - var(--stub)); position: absolute; inset: 0; border-radius: 18px; background: var(--line);
+  -webkit-mask: radial-gradient(circle var(--notch) at var(--at) 0, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle var(--notch) at var(--at) 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+  mask: radial-gradient(circle var(--notch) at var(--at) 0, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle var(--notch) at var(--at) 100%, #0000 97%, #000) bottom / 100% 51% no-repeat; }
+.ticket-paper::before { content: ''; --notch: 9.5px; --at: calc(100% - var(--stub) + 1.5px); inset: 1.5px; border-radius: 16.5px; background: var(--cw-paper-light);
+  -webkit-mask: radial-gradient(circle var(--notch) at var(--at) -1.5px, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle var(--notch) at var(--at) calc(100% + 1.5px), #0000 97%, #000) bottom / 100% 51% no-repeat;
+  mask: radial-gradient(circle var(--notch) at var(--at) -1.5px, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle var(--notch) at var(--at) calc(100% + 1.5px), #0000 97%, #000) bottom / 100% 51% no-repeat; }
+/* The perforation, between the two half-moons. */
+.ticket-paper::after { content: ''; position: absolute; inset-block: 14px; inset-inline-end: calc(var(--stub) - .75px); width: 1.5px; background: repeating-linear-gradient(var(--line) 0 5px, transparent 5px 10px); }
+.ticket-art { position: relative; margin: 1.5px 0 1.5px 1.5px; margin-inline: 1.5px 0; overflow: hidden; border-start-start-radius: 16.5px; border-end-start-radius: 16.5px; background: var(--tint); }
+.ticket-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ticket-art .is-yours { opacity: 0; transition: opacity .45s linear .15s; }
+.ticket-art .is-yours[data-on] { opacity: 1; }
+.ticket-text { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; padding: 12px 10px 12px 14px; padding-inline: 14px 10px; }
+.ticket-text strong { font: 600 1.0625rem/1.18 var(--cw-font); letter-spacing: -.01em; text-wrap: balance; }
+.ticket-text small { font: 400 var(--cw-text-xs)/1.35 var(--cw-font); color: var(--cw-ink-soft); text-wrap: pretty; }
+/* The price: the raised button of the app, on the stub. */
+.ticket-stub { position: relative; display: grid; place-items: center; padding: 8px; transition: transform .5s var(--cw-ease-move), opacity .3s linear .1s; }
+.ticket-stub b { display: grid; place-items: center; width: 100%; min-height: 46px; padding: 4px 6px; border-radius: 13px; background: var(--value); box-shadow: inset 0 0 0 1.5px var(--cw-ink), 0 3px 0 var(--cw-ink); color: var(--cw-ink);
+  font: 600 1rem/1.1 var(--cw-font-brand); font-variant-numeric: tabular-nums; text-align: center; overflow-wrap: anywhere; transition: transform .1s, box-shadow .1s; }
+.ticket:not(:disabled):active { transform: scale(.99); }
+.ticket:not(:disabled):active .ticket-stub b { transform: translateY(3px); box-shadow: inset 0 0 0 1.5px var(--cw-ink), 0 0 0 var(--cw-ink); }
+.ticket:disabled { opacity: 1; cursor: default; }
+.ticket-stub i { display: block; width: 62px; height: 40px; border-radius: 12px; background: color-mix(in srgb, var(--line) 20%, transparent); animation: ticket-wait 1.1s ease-in-out infinite alternate; }
+@keyframes ticket-wait { from { opacity: .45; } to { opacity: 1; } }
+/* Yours: the stub is gone and the paper takes the colour of the scene. */
+.ticket.is-owned { --torn: 30px; }
+.ticket.is-owned .ticket-stub { transform: translate(26px, 16px) rotate(13deg); opacity: 0; }
+.ticket.is-owned .ticket-text { margin-inline-end: calc(var(--torn) - var(--stub)); }
+.ticket.is-owned .ticket-paper { inset-inline-end: var(--torn); border-start-end-radius: 0; border-end-end-radius: 0;
+  -webkit-mask: linear-gradient(#000 0 0) left / calc(100% - 6px) 100% no-repeat, radial-gradient(circle at 0 50%, #000 5.4px, #0000 5.9px) right center / 6px 12px repeat-y;
+  mask: linear-gradient(#000 0 0) left / calc(100% - 6px) 100% no-repeat, radial-gradient(circle at 0 50%, #000 5.4px, #0000 5.9px) right center / 6px 12px repeat-y; }
+/* A torn edge has no printed line: the face runs to the end and the paper's outline cuts it. */
+.ticket.is-owned .ticket-paper::before { inset-inline-end: 0; border-start-end-radius: 0; border-end-end-radius: 0; -webkit-mask: none; mask: none; background: color-mix(in srgb, var(--tint) 62%, var(--cw-paper-light)); }
+.ticket.is-owned .ticket-paper::after { display: none; }
+.ticket.is-owned .ticket-text small { color: var(--cw-ink); }
+.ticket-active { display: inline-flex; align-items: center; align-self: flex-start; gap: 4px; padding: 3px 9px 3px 7px; border-radius: 999px; background: var(--cw-ink); color: var(--cw-paper-light); font: 600 var(--cw-text-xs)/1.2 var(--cw-font); }
+[dir=rtl] .ticket-paper { --at: var(--stub); }
+[dir=rtl] .ticket-paper::before { --at: calc(var(--stub) - 1.5px); }
+[dir=rtl] .ticket.is-owned .ticket-stub { transform: translate(-26px, 16px) rotate(-13deg); }
+[dir=rtl] .ticket.is-owned .ticket-paper {
+  -webkit-mask: linear-gradient(#000 0 0) right / calc(100% - 6px) 100% no-repeat, radial-gradient(circle at 100% 50%, #000 5.4px, #0000 5.9px) left center / 6px 12px repeat-y;
+  mask: linear-gradient(#000 0 0) right / calc(100% - 6px) 100% no-repeat, radial-gradient(circle at 100% 50%, #000 5.4px, #0000 5.9px) left center / 6px 12px repeat-y; }
+@container (max-width: 330px) { .ticket { --stub: 84px; --art: 88px; } .ticket-stub { padding: 6px; } .ticket-text { padding-inline: 10px 8px; } .ticket-text strong { font-size: .9375rem; } }
+@media (prefers-reduced-motion: reduce) { .ticket, .ticket-stub, .ticket-stub b, .ticket-art .is-yours { transition: none; } .ticket-stub i { animation: none; } .ticket:not(:disabled):active { transform: none; } }
+.support-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--cw-space-4); }
+.support-panel > .setting-note { text-align: center; }
 .support-links .text-button { display: inline-flex; align-items: center; gap: 6px; color: var(--cw-ink); }
-@container (max-width: 380px) { .stamp-face { grid-template-columns: auto minmax(0, 1fr); } .stamp-value { grid-column: 2; justify-self: start; margin-top: var(--cw-space-2); } }
-@media (prefers-reduced-motion: reduce) { .support-stamp:not(:disabled):active { transform: none; } }
-/* 9.8.2: «para siempre» as a soft gold stamp (champagne, not brassy). */
-.support-stamp.tone-forever { --face: linear-gradient(140deg, var(--cw-gold-100), var(--cw-gold-300) 55%, var(--cw-gold-400)); --face-ink: var(--cw-gold-ink); --face-soft: var(--cw-gold-ink-soft); --frame: var(--cw-gold-700); --art-bg: var(--cw-gold-50); }
-.support-stamp.tone-forever .stamp-face { background: var(--face); box-shadow: inset 0 0 0 1.5px var(--frame), inset 0 0 0 4px var(--cw-gold-200), inset 0 0 0 5px color-mix(in srgb, var(--cw-gold-700) 45%, transparent); }
 
 /* Before Apple's tracking alert (1.1): a paper card rising over a dimmed screen, Coqui
    waving above its edge, one button. Not dismissible: the only way on is Apple's alert. */
 .tracking-ask { position: fixed; inset: 0; z-index: 210; display: flex; align-items: flex-end; justify-content: center;
-  padding: 0 var(--cw-space-3) calc(env(safe-area-inset-bottom) + var(--cw-space-3)); background: rgba(8, 32, 33, .55);
+  padding: 0 var(--cw-space-3) calc(env(safe-area-inset-bottom) + var(--cw-space-3)); background: rgba(32, 20, 14, .55);
   touch-action: none; overscroll-behavior: contain; }
 .tracking-ask-card { position: relative; width: min(100%, 420px); display: flex; flex-direction: column; align-items: center;
   gap: var(--cw-space-3); padding: 72px var(--cw-space-5) var(--cw-space-6); border-radius: var(--cw-radius-xl);
-  box-shadow: 0 -2px 0 rgba(255, 255, 255, .5) inset, 0 24px 48px rgba(8, 32, 33, .32); color: var(--cw-ink); text-align: center; }
+  box-shadow: 0 -2px 0 rgba(255, 255, 255, .5) inset, 0 24px 48px rgba(32, 20, 14, .32); color: var(--cw-ink); text-align: center; }
 .tracking-ask-coqui { position: absolute; top: -56px; left: 50%; translate: -50% 0; width: auto;
-  filter: drop-shadow(0 6px 10px rgba(18, 45, 46, .2)); pointer-events: none; }
+  filter: drop-shadow(0 6px 10px rgba(46, 29, 21, .2)); pointer-events: none; }
 .tracking-ask h2 { margin: 0; max-width: 18ch; font: 600 1.4rem/1.2 var(--cw-font-brand); text-wrap: balance; }
 .tracking-ask p { margin: 0; max-width: 34ch; font: 400 var(--cw-text-md)/1.45 var(--cw-font); color: var(--cw-ink-soft); text-wrap: pretty; }
 .tracking-ask-facts { list-style: none; margin: var(--cw-space-1) 0 0; padding: var(--cw-space-1) var(--cw-space-3); width: 100%;

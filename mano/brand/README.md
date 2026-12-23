@@ -73,9 +73,12 @@ it. New poses should be added to the model sheets first and cut the same way.
 - **App icon** `public/assets/app-icon.png` = `AppIcon-512@2x.png`: the logo at
   80 % width centred on its own cream `#FDF9F6`, 1024² opaque RGB. Supersedes the
   0.8 character icon below.
-- **Maker mark** `zangano-isotipo.svg`: Zángano's isotype (`#1A1A1A`), traced the
-  same way (IoU 0.998), shown under the full logo at launch. Full Zángano
-  lockup (with name) pending from the user.
+- **Maker mark** `zangano-studio-horizontal.svg` (served as
+  `public/assets/brand/zangano-studio.svg`): the studio's standardised lockup, isotype and
+  name in curves, taken as is from the studio's own quoting app (user, 23 December 2026).
+  Centred at the foot of the launch screen, 176–212 px wide, 86 % ink: a signature, not a
+  second logo. `zangano-studio-vertical.svg` is the stacked version, kept for narrow uses.
+  It replaces the traced isotype with the name set as text.
 - Native launch screen (`Splash.imageset`): plain cream `#F3ECE1`, so the web
   launch mark appears over the same colour without a flash.
 
@@ -98,3 +101,14 @@ model sheet and the pastel palette. Sheets are kept here; the app ships the cuts
   background, one big object filling ~85 %, no words except «6 GB» on the dial.
 - Idea behind the photos: Coqui took them himself. His glove holds the camera in the
   selfies and shows in the daisy and the receipt; the floor is his own slip.
+
+## Tickets for «Adiós anuncios» — 23 December 2026 (user, CW-CL-107)
+
+Made with Gemini («Crear imagen») from Coqui's model sheet: a new chat, the reference attached
+and a short plain request; long prompts and follow-ups were refused.
+
+- `coupons/new.webp`: for sale — Coqui with a calendar (a year), with a golden ticket (for
+  ever) and with an empty cup (coffee). `coupons/yours.webp`: already bought — in a hammock with
+  the calendar ticked, crowned with confetti, hugging a full cup.
+- Cut into `public/assets/coupons/*.webp` with `node brand/coupons/slice.mjs` (from `mano/`).
+- The ticket itself (outline, perforation, stub, torn edge) is CSS: `src/monetization.css`.

@@ -1,7 +1,8 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CheckIcon, ArrowUUpLeftIcon, CloudIcon, ImageBrokenIcon, FolderSimplePlusIcon, XIcon, PushPinIcon, ExportIcon, ListNumbersIcon } from '@phosphor-icons/react';
 import type { Action, Asset, Filter, RecordState } from './domain';
 import { gridMatch } from './domain';
+import { gridSelection, useGridSelection } from './gridSelection';
 import { ReviewLoader } from './review';
 import { Library, reviewThumbnail, inCloudError, type Thumb } from './library';
 import { thumbPixels } from './preview';
@@ -25,6 +26,15 @@ import { repeatedPress } from './textInteraction';
  * 2026-11-12); only the one on screen hosts it. */
 const GAP = 2, OVERSCAN = 4, OVERSCAN_DELAY_MS = 100, COLUMNS_KEY = 'cocowash-grid-columns-v1', AD_EVERY = 50, AD_H = 184;
 const loader = new ReviewLoader<Thumb>(4, 240);
+/** Decoded tiles PhotoKit may hold ready ahead of the finger. Counting photos (240) let three
+ * columns ask for some 200 MB, and iOS closes an app for that; memory is what is counted now. */
+const AHEAD_BYTES = 48e6;
+/** Within this of the top or of the dock, a selecting finger makes the grid advance. */
+const EDGE = 76;
+/** A drag selects only when it is clearly sideways: a thumb scrolling draws a slight diagonal. */
+const SIDEWAYS = 1.25;
+/** A touch this soon after the list last moved is stopping it, not choosing a photo. */
+const STOPS_MS = 90;
 // File references only. Keep a larger local thumbnail when a denser grid needs
 // fewer pixels, rather than decoding/encoding the same photo again at that size.
 const gridThumbs = new Map<string, { size: number; value: Thumb }>();
@@ -49,8 +59,6 @@ type Props = {
    * Filtros, Terminar and the progress row stay where they are; the grid fills the
    * room below them (`top`, the progress row's bottom edge). */
   top: number;
-  /** The selection lives in the app, so it survives going back to the cards. */
-  selected: ReadonlySet<string>; setSelected: Dispatch<SetStateAction<ReadonlySet<string>>>;
   /** Card ↔ grid (user, 2026-11-13): 0 is the card, 1 the grid. Fingers scrub it both
    * ways (a pinch on the card, or spreading two fingers here at 3 columns); letting go
    * springs to the nearer end (`release`). Everything here is painted from it. */
@@ -130,7 +138,9 @@ const Tile = memo(function Tile({ asset, index, x, y, side, size, visible, selec
   </button>;
 });
 
-export default function LibraryGrid({ leaving, assets, state, filter, filtersOn, current, busy, close, decide, undo, notice, open, openSet, enterFrom, cardFrom, ad, album, albumDone, share, reviewFrom, top, selected, setSelected, progress, scrub, release, cardTarget, fingers: grasp, tools }: Props) {
+export default function LibraryGrid({ leaving, assets, state, filter, filtersOn, current, busy, close, decide, undo, notice, open, openSet, enterFrom, cardFrom, ad, album, albumDone, share, reviewFrom, top, progress, scrub, release, cardTarget, fingers: grasp, tools }: Props) {
+  // The selection outlives this screen and the app itself (gridSelection.ts).
+  const selected = useGridSelection(), setSelected = gridSelection.set;
   const scroller = useRef<HTMLDivElement>(null), dock = useRef<HTMLDivElement>(null), bar = useRef<HTMLDivElement>(null);
   const section = useRef<HTMLElement>(null), body = useRef<HTMLDivElement>(null), paper = useRef<HTMLDivElement>(null), shade = useRef<HTMLDivElement>(null), ghost = useRef<HTMLDivElement>(null), ghostImg = useRef<HTMLImageElement>(null), ghostPaper = useRef<HTMLDivElement>(null), ghostCaption = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0), [height, setHeight] = useState(0), [offset, setOffset] = useState(0);
@@ -341,7 +351,7 @@ export default function LibraryGrid({ leaving, assets, state, filter, filtersOn,
       const ids = items.slice(from * columns, (to + 1) * columns).filter(a => {
         const known = gridThumbs.get(`${a.id}:${a.modified ?? 0}`);
         return !a.demo && (!known || known.size < size);
-      }).map(a => a.id).slice(0, 240);
+      }).map(a => a.id).slice(0, Math.max(24, Math.min(240, Math.floor(AHEAD_BYTES / (size * size * 4)))));
       // PhotoKit need not decode a second representation of a file the grid
       // already reuses. Empty also cancels obsolete work after a fast reversal.
       void Library.cacheThumbnails({ ids, size }).catch(() => {});
@@ -350,7 +360,8 @@ export default function LibraryGrid({ leaving, assets, state, filter, filtersOn,
   }, [first, last, columns, items, size]);
   useEffect(() => () => { void Library.cacheThumbnails({ ids: [], size: 0 }).catch(() => {}); }, []);
   const frame = useRef(0);
-  const onScroll = () => { if (frame.current) return; frame.current = requestAnimationFrame(() => { frame.current = 0; setOffset(scroller.current?.scrollTop ?? 0); }); };
+  const movedAt = useRef(-Infinity);
+  const onScroll = () => { movedAt.current = performance.now(); if (frame.current) return; frame.current = requestAnimationFrame(() => { frame.current = 0; setOffset(scroller.current?.scrollTop ?? 0); }); };
   useEffect(() => () => { cancelAnimationFrame(frame.current); loader.cancelAll(); }, []);
   // Density: every visible photo glides and scales from where it was to where it goes.
   const lastDecision = state.history.at(-1);
@@ -369,29 +380,61 @@ export default function LibraryGrid({ leaving, assets, state, filter, filtersOn,
         { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' });
     }
   }, [lastDecision]);
-  useEffect(() => { if (!lastDecision) return; setSelected(previous => lastDecision.ids.some(id => previous.has(id)) ? new Set([...previous].filter(id => !lastDecision.ids.includes(id))) : previous); }, [lastDecision]);
+  useEffect(() => { if (!lastDecision) return; const done = new Set(lastDecision.ids); setSelected(previous => lastDecision.ids.some(id => previous.has(id)) ? new Set([...previous].filter(id => !done.has(id))) : previous); }, [lastDecision]);
+  // iOS is short of memory: what can be asked for again goes, the selection is already safe.
+  useEffect(() => { const ease = () => { gridThumbs.clear(); loader.cancelAll(); }; window.addEventListener('cocowash:memory', ease); return () => window.removeEventListener('cocowash:memory', ease); }, []);
   const lastAlbum = useRef(albumDone);
   useEffect(() => { if (albumDone !== lastAlbum.current) { lastAlbum.current = albumDone; setSelected(new Set()); } }, [albumDone]);
 
   // Gestures: a tap selects or deselects; holding a photo opens it large (as on the
   // pile); a sideways drag selects the whole range (as in Photos); up/down scrolls;
   // two fingers pinch between 3 and 5 columns.
-  const gesture = useRef<{ start: number; x: number; y: number; mode: 'wait' | 'select' | 'scroll' | 'held'; adding: boolean; base: ReadonlySet<string>; timer: number; id: number } | null>(null);
+  const gesture = useRef<{ start: number; x: number; y: number; mode: 'wait' | 'select' | 'scroll' | 'held'; adding: boolean; base: ReadonlySet<string>; timer: number; id: number; to?: number } | null>(null);
   const indexAt = (x: number, y: number) => { const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-i]'); return el ? Number(el.dataset.i) : -1; };
+  // Dragging works on the layout, not on what is under the finger: over the dock, past the last
+  // row or outside the grid it still means a photo (2026-12-23: it stopped at the dock).
+  const indexNear = (x: number, y: number) => {
+    const el = scroller.current, box = body.current?.getBoundingClientRect(); if (!el || !box || !pitch || !items.length) return -1;
+    const inside = Math.max(box.top, Math.min(box.bottom - dockHeight - 1, y)) - box.top + el.scrollTop;
+    const col = Math.max(0, Math.min(columns - 1, Math.floor((x - box.left) / pitch)));
+    return Math.max(0, Math.min(items.length - 1, Math.min(rows - 1, rowAt(inside)) * columns + col));
+  };
   const selectRange = (to: number) => {
-    const g = gesture.current; if (!g || to < 0) return;
+    const g = gesture.current; if (!g || to < 0 || g.to === to) return; g.to = to;
     const next = new Set(g.base);
     for (let i = Math.min(g.start, to); i <= Math.max(g.start, to); i++) { const id = items[i]?.id; if (!id) continue; if (g.adding) next.add(id); else next.delete(id); }
     setSelected(next);
   };
-  const edge = useRef(0), lastPoint = useRef({ x: 0, y: 0 });
-  const autoScroll = (y: number) => {
-    const el = scroller.current; if (!el) return; const box = el.getBoundingClientRect();
-    const speed = y < box.top + 56 ? -14 : y > box.bottom - dockHeight - 40 ? 14 : 0;
-    cancelAnimationFrame(edge.current); if (!speed) return;
-    const step = () => { el.scrollTop += speed; const g = gesture.current; if (g?.mode === 'select') { selectRange(indexAt(lastPoint.current.x, lastPoint.current.y)); edge.current = requestAnimationFrame(step); } };
-    edge.current = requestAnimationFrame(step);
+  // One loop per frame while selecting: it moves the grid by elapsed time (faster the deeper
+  // the finger is in the edge, easing in over half a second) and then selects up to the finger.
+  const lastPoint = useRef({ x: 0, y: 0 }), sweepFrame = useRef(0);
+  const reach = () => selectRange(indexNear(lastPoint.current.x, lastPoint.current.y));
+  const push = () => {
+    const box = body.current?.getBoundingClientRect(), y = lastPoint.current.y; if (!box) return 0;
+    const over = y < box.top + EDGE ? (y - box.top - EDGE) / EDGE : Math.max(0, (y - (box.bottom - dockHeight - EDGE)) / EDGE);
+    return Math.max(-1.4, Math.min(1.4, over));
   };
+  const begin = () => {
+    const g = gesture.current, el = scroller.current; if (!g || !el || g.mode === 'select') return;
+    clearTimeout(g.timer); g.mode = 'select';
+    try { el.setPointerCapture(g.id); } catch { /* already lifted */ }
+    let before = performance.now(), since = 0, at = el.scrollTop;
+    const step = (now: number) => {
+      if (gesture.current !== g || g.mode !== 'select') return;
+      const elapsed = Math.min(50, now - before); before = now;
+      const force = sweep.current.push();
+      if (force) {
+        since += elapsed; if (Math.abs(at - el.scrollTop) > 2) at = el.scrollTop;
+        at = Math.max(0, Math.min(el.scrollHeight - el.clientHeight, at + Math.sign(force) * (90 + 1500 * force * force) * Math.min(1, .25 + since / 600) * elapsed / 1000));
+        el.scrollTop = at;
+      } else { since = 0; at = el.scrollTop; }
+      sweep.current.reach();
+      sweepFrame.current = requestAnimationFrame(step);
+    };
+    cancelAnimationFrame(sweepFrame.current); sweepFrame.current = requestAnimationFrame(step);
+  };
+  const sweep = useRef({ begin, reach, push }); sweep.current = { begin, reach, push };
+  useEffect(() => () => cancelAnimationFrame(sweepFrame.current), []);
   const tileRect = (index: number) => scroller.current?.querySelector<HTMLElement>(`[data-i="${index}"]`)?.getBoundingClientRect();
   // The tile's thumbnail goes with it, so the opened photo shows from its first frame.
   const tileSrc = (index: number) => scroller.current?.querySelector<HTMLImageElement>(`[data-i="${index}"] img`)?.src;
@@ -515,7 +558,8 @@ export default function LibraryGrid({ leaving, assets, state, filter, filtersOn,
       pinch.current = { spread: spread(), ratio: 1, ox: (a.x + b.x) / 2 - (c?.left ?? 0), oy: (a.y + b.y) / 2 - (c?.top ?? 0), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, startT: morph.current?.t ?? 0 }; return;
     }
     const index = indexAt(e.clientX, e.clientY); if (index < 0 || !e.isPrimary || progress.get() < 1) return;
-    const g = { start: index, x: e.clientX, y: e.clientY, mode: 'wait' as 'wait' | 'select' | 'scroll' | 'held', adding: !selected.has(items[index].id), base: selected, timer: 0, id: e.pointerId };
+    const g = { start: index, x: e.clientX, y: e.clientY, mode: 'wait' as 'wait' | 'select' | 'scroll' | 'held', adding: !gridSelection.get().has(items[index].id), base: gridSelection.get(), timer: 0, id: e.pointerId, to: undefined as number | undefined };
+    if (e.pointerType === 'touch' && performance.now() - movedAt.current < STOPS_MS) { g.mode = 'scroll'; gesture.current = g; return; }
     g.timer = window.setTimeout(() => { // hold: see it large
       if (gesture.current !== g || g.mode !== 'wait') return;
       g.mode = 'held'; haptic('rigid'); const rect = tileRect(index); if (rect) open(items[index], rect, tileSrc(index));
@@ -557,18 +601,20 @@ export default function LibraryGrid({ leaving, assets, state, filter, filtersOn,
     const dx = e.clientX - g.x, dy = e.clientY - g.y;
     if (g.mode === 'wait' && e.pointerType !== 'touch' && Math.hypot(dx, dy) > 9) {
       clearTimeout(g.timer);
-      if (Math.abs(dx) > Math.abs(dy)) { g.mode = 'select'; scroller.current?.setPointerCapture?.(e.pointerId); } else g.mode = 'scroll';
+      if (Math.abs(dx) > Math.abs(dy)) sweep.current.begin(); else g.mode = 'scroll';
     }
-    if (g.mode === 'select') { selectRange(indexAt(e.clientX, e.clientY)); autoScroll(e.clientY); }
   };
-  const toggle = (index: number) => { const id = items[index]?.id; if (!id) return; const next = new Set(selected); if (next.has(id)) next.delete(id); else next.add(id); setSelected(next); haptic('selection'); };
+  const toggle = (index: number) => { const id = items[index]?.id; if (!id) return; setSelected(previous => { const next = new Set(previous); if (!next.delete(id)) next.add(id); return next; }); haptic('selection'); };
   const onPointerUp = (e: React.PointerEvent) => {
     fingers.current.delete(e.pointerId); if (fingers.current.size < 2) endPinch();
     const g = gesture.current; if (!g || e.pointerId !== g.id) return;
-    clearTimeout(g.timer); cancelAnimationFrame(edge.current); gesture.current = null;
+    clearTimeout(g.timer);
+    // The last movement may still be waiting for its frame.
+    if (g.mode === 'select') sweep.current.reach();
+    gesture.current = null;
     if (g.mode === 'wait') toggle(g.start);
   };
-  const onPointerCancel = (e: React.PointerEvent) => { fingers.current.delete(e.pointerId); endPinch(); const g = gesture.current; if (g) clearTimeout(g.timer); cancelAnimationFrame(edge.current); gesture.current = null; };
+  const onPointerCancel = (e: React.PointerEvent) => { fingers.current.delete(e.pointerId); endPinch(); const g = gesture.current; if (g) clearTimeout(g.timer); gesture.current = null; };
   const lastTouch = useRef<{ time: number; clientX: number; clientY: number } | undefined>(undefined);
   // Touch: WebKit only stops a scroll when the FIRST touchmove is cancelled, so the
   // direction is chosen there: sideways selects, up/down scrolls.
@@ -581,7 +627,7 @@ export default function LibraryGrid({ leaving, assets, state, filter, filtersOn,
       const touch = e.touches[0], dx = touch.clientX - g.x, dy = touch.clientY - g.y;
       if (Math.abs(dx) + Math.abs(dy) < 2) return;
       clearTimeout(g.timer);
-      if (Math.abs(dx) >= Math.abs(dy)) { g.mode = 'select'; e.preventDefault(); } else g.mode = 'scroll';
+      if (Math.abs(dx) >= Math.abs(dy) * SIDEWAYS) { lastPoint.current = { x: touch.clientX, y: touch.clientY }; sweep.current.begin(); e.preventDefault(); } else g.mode = 'scroll';
     };
     // A second quick touch in the same spot (tap, then tap and hold) must never start
     // WebKit's text loupe here: the grid handles its own touches (user, 2026-11-13).
@@ -594,7 +640,7 @@ export default function LibraryGrid({ leaving, assets, state, filter, filtersOn,
     el.addEventListener('touchend', end, { passive: true });
     el.addEventListener('touchmove', move, { passive: false });
     return () => { el.removeEventListener('touchstart', start); el.removeEventListener('touchend', end); el.removeEventListener('touchmove', move); };
-  });
+  }, []);
   // Keyboard and assistive technology: Enter/Space on a tile selects it.
   const onClick = (e: React.MouseEvent) => {
     if (e.detail !== 0) return;
@@ -617,14 +663,21 @@ export default function LibraryGrid({ leaving, assets, state, filter, filtersOn,
     if (targets.length && rect) openSet(targets, rect, tileSrc(index));
   };
 
-  const tiles = [];
-  for (let row = first; row <= last; row++) for (let col = 0; col < columns; col++) {
-    const index = row * columns + col, asset = items[index]; if (!asset) break;
+  const tiles: ReactNode[] = [];
+  // The tile a long drag started on stays mounted while the grid runs away from it: a touch
+  // whose element leaves the page stops being reported, and the selection froze there.
+  const heldTile = gesture.current?.mode === 'select' ? gesture.current.start : -1;
+  const addTile = (index: number) => {
+    const asset = items[index]; if (!asset) return;
+    const row = Math.floor(index / columns), col = index % columns;
     tiles.push(<Tile key={asset.id} asset={asset} index={index} x={col * pitch} y={rowY(row)} side={side} size={size}
       visible={rowY(row) + side > offset && rowY(row) < offset + height}
       selected={selected.has(asset.id)} current={asset.id === current} level={state.marks[asset.id]?.level ?? 0}
       pending={marks.pending.has(asset.id)} favorite={marks.favorites.has(asset.id)} later={marks.later.has(asset.id)} flying={asset.id === flyingId}/>);
-  }
+  };
+  if (heldTile >= 0 && heldTile < first * columns) addTile(heldTile);
+  for (let index = first * columns; index < Math.min(items.length, (last + 1) * columns); index++) addTile(index);
+  if (heldTile >= (last + 1) * columns) addTile(heldTile);
   let strip: ReactNode = null;
   if (ad && pitch) {
     let best = -1, distance = Infinity; const middle = offset + height / 2;

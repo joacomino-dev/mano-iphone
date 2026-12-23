@@ -158,6 +158,20 @@ texto 130 %, movimiento normal y reducido).
   (primer deslizamiento con rebote, segundo la lanza), entrada 300 ms igual
   que la web, compras con filas de Ajustes.
 
+## Tinta espresso y tonos más firmes (CW-CL-107, 2026-12-23)
+
+El usuario seguía viendo turquesa en los contornos (corazón, Conservar, Eliminar, Filtros) y pidió un sustituto que no hiciera la
+app más pastel ni más «girly». La tinta verde `#253B34` pasa a **espresso `#2E1D15`**, la misma línea que ya dibuja a Coqui y al logo:
+13,7:1 sobre papel. Texto suave `#57443A` (7,8:1) y tenue `#6B584D` (5,7:1). Menta y celeste ganan cuerpo y el rosa de Favorita pasa a
+coral. Todas las sombras son marrones; no queda ningún gris verdoso. Tokens: `--pal-text*`, `--pal-mint`, `--pal-discard`,
+`--pal-heart*`, `--cw-wash`; los `--cw-teal-*` son la escala de esa tinta. Mismos valores en iOS, Android, widgets y `palette.json`.
+
+- **Un solo borde para elegir** (`prototype.css`, al final): en reposo, línea de papel de 1 px; elegido, 2 px de menta por dentro y
+  fondo `--cw-pick`; esquinas de 12. La marca de la barra (`Marker`) es un objeto que viaja, a 3 px de la línea por los cuatro lados.
+- **Un solo movimiento** (`Motion.tsx`): 360 ms, `cubic-bezier(.32,.72,0,1)`. Lo que se abre empuja con suavidad (`Morph`), las páginas de
+  la hoja se deslizan hacia donde va la persona (`Pages`) y todo se puede interrumpir. Con Reducir movimiento, solo fundido.
+- Controles sobre la foto al 64–66 %, sin aro ni sombra; el icono mantiene 3:1 sobre foto negra o blanca.
+
 ## Estudio de color «Menta Coqui» (CW-CL-105, 2026-12-22)
 
 Pedido del usuario: el turquesa molesta («no me parece muy pastel»); todo más pastel, amigable y menos técnico.
@@ -166,12 +180,12 @@ rosa, lila, durazno y mantequilla. Eran los dos únicos tonos oscuros: por eso s
 
 | Papel | Menta | Celeste (Eliminar) | Rosa (Favorita) |
 |---|---|---|---|
-| Relleno | `#7DC5AE` (0,77) | `#99B8D6` (0,77) | `#F1A2A4`; corazón de la barra `#F58E8E` |
-| Línea, aros, iconos (≥ 3:1) | `#43917A` | `#5A7EA3` | `#BF5C62` |
-| Texto (≥ 4,5:1) | `#276553` | `#3F6080` | — |
+| Relleno | `#69B99E` | `#7FA6CE` | coral `#EC7F6D`; corazón de la barra `#EC6F5B` |
+| Línea, aros, iconos (≥ 3:1) | `#43917A` | `#4F7BA8` | `#B4493A` |
+| Texto (≥ 4,5:1) | `#276553` | `#355E88` | `#A83C4A` |
 
 - **Botones principales (usuario, 2026-12-22, CW-CL-106): letra e icono crema con contorno de tinta.** En fichas, chips y avisos sobre
-  pastel el texto sigue en tinta `#253B34` (5,8:1 a 6:1; 5,2:1 en el corazón de la barra), nunca en blanco.
+  color el texto va en tinta (6,9:1 en menta; 6,3:1 en celeste; 5,4:1 en coral), nunca en blanco.
 - El rojo `#B3261E` sigue reservado a «Eliminar N» en la revisión.
 - **Menta elegida por el usuario (2026-12-22).** Alternativas descartadas, con la misma claridad: Salvia `#96C1A0` / `#588F67` / `#386344` y
   Agua `#7EC3C0` / `#35908D` / `#1A6462`. Se cambian con `--pal-mint`, `--pal-mint-line` y `--pal-mint-deep`, y hay

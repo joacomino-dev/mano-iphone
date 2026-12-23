@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The app's sticker button: an ink base below, an ink contour, a cream band and the mint
      face. Each radius is the outer one less the line between them. -->
-<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#33253B34">
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#332E1D15">
     <item>
         <layer-list>
             <item android:left="0dp" android:top="3dp" android:right="0dp" android:bottom="0dp">

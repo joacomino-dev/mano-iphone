@@ -173,12 +173,19 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
     /// The home-screen widget opens `cocowash://review?range=…` (CocoWidget.swift). Kept until
     /// the web side listens: on a cold start the link arrives before the interface is ready.
     private var widgetLink: NSObjectProtocol?
+    private var memoryWatch: NSObjectProtocol?
     override public func load() {
         widgetLink = NotificationCenter.default.addObserver(forName: .capacitorOpenURL, object: nil, queue: .main) { [weak self] note in
             guard let url = (note.object as? [String: Any?])?["url"] as? URL, url.scheme == "cocowash", url.host == "review",
                   let range = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "range" })?.value,
                   ["1h", "24h", "7d", "30d"].contains(range) else { return }
             self?.notifyListeners("openReview", data: ["range": range], retainUntilConsumed: true)
+        }
+        memoryWatch = NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { [weak self] _ in
+            guard let self else { return }
+            // The tiles prepared ahead are the largest thing here and can be asked for again.
+            self.precacheQueue.async { self.imageManager.stopCachingImagesForAllAssets(); self.precached = [:] }
+            self.notifyListeners("memoryWarning", data: [:])
         }
     }
     private let geocoder = CLGeocoder()
@@ -594,8 +601,9 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
     private var precacheSize = 0
     @objc func cacheThumbnails(_ call: CAPPluginCall) {
         guard allowed(call) else { return }
-        let ids = Array((call.getArray("ids", String.self) ?? []).prefix(240))
         let size = min(3072, max(200, call.getInt("size") ?? 300))
+        // Bounded by decoded memory (some 48 MB), not by a number of photos: LibraryGrid.tsx.
+        let ids = Array((call.getArray("ids", String.self) ?? []).prefix(max(24, min(240, 48_000_000 / (size * size * 4)))))
         precacheQueue.async {
             let options = PHImageRequestOptions()
             options.isNetworkAccessAllowed = false; options.deliveryMode = .highQualityFormat; options.resizeMode = .fast

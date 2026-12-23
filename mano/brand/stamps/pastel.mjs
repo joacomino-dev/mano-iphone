@@ -9,8 +9,8 @@ const from = process.argv[2];
  * chroma and gains light by the same curve, so the heart keeps its own shading. `fill`: only
  * the field around Coqui (flooded from the seeds), because it shares his browns. */
 const MAP = {
-  keep: { flat: [['auto', '#7DC5AE', .2]] },
-  discard: { flat: [['#4A5B70', '#99B8D6', .13]] },
+  keep: { flat: [['auto', '#69B99E', .2]] },
+  discard: { flat: [['#4A5B70', '#7FA6CE', .13]] },
   favorite: { soften: true },
   later: { fill: { seeds: [[.17, .5], [.8, .28], [.5, .12], [.13, .7], [.36, .84], [.62, .45], [.55, .8], [.88, .6], [.49, .69], [.373, .6]], to: '#F3D48C', reach: .14 } },
 };

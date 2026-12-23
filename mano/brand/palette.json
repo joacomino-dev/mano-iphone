@@ -1,18 +1,18 @@
 {
-  "teal": "#26443A",
+  "teal": "#3A261B",
   "cream": "#F2E7D5",
   "coffee": "#8A4B2D",
-  "ink": "#253B34",
+  "ink": "#2E1D15",
   "coconut": "#AF6742",
   "shade": "#955135",
-  "pink": "#F1A2A4",
-  "pinkShade": "#DC787D",
+  "pink": "#EC7F6D",
+  "pinkShade": "#D2604E",
   "sponge": "#7CCBC2",
-  "graphite": "#3F6080",
+  "graphite": "#355E88",
   "destructive": "#B3261E",
-  "mint": "#7DC5AE",
+  "mint": "#69B99E",
   "mintLine": "#43917A",
   "mintDeep": "#276553",
   "mintSoft": "#D9EFE7",
-  "sky": "#99B8D6"
+  "sky": "#7FA6CE"
 }

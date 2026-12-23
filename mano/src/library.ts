@@ -47,6 +47,8 @@ type LibraryPlugin = {
   addListener(event: 'analysisProgress', cb: (data: { done: number; total: number }) => void): Promise<{ remove(): Promise<void> }>;
   addListener(event: 'mediaPreparationProgress', cb: (data: { requestId: string; phase?: 'download' | 'prepare'; progress: number }) => void): Promise<{ remove(): Promise<void> }>;
   /** Android only: Back closes the open sheet or anchored view (androidBack.ts). */
+  /** iOS: the system is short of memory and may close the app. */
+  addListener(event: 'memoryWarning', cb: () => void): Promise<{ remove(): Promise<void> }>;
   addListener(event: 'backButton', cb: () => void): Promise<{ remove(): Promise<void> }>;
   /** A button of the home-screen widget opened the app (kept until someone listens). */
   addListener(event: 'openReview', cb: (data: { range?: string }) => void): Promise<{ remove(): Promise<void> }>;

@@ -56,7 +56,7 @@ status=0
 TEST_RUNNER_COCO_WIDGET_PROBE=1 xcodebuild -project mano/ios/App/App.xcodeproj -scheme ManoSmoke -configuration Release \
   -destination "platform=iOS Simulator,id=$sim" -derivedDataPath "$out/DerivedData" -resultBundlePath "$out/result.xcresult" \
   -only-testing:ManoUITests/WidgetHomeTests test-without-building > "$out/test.log" 2>&1 || status=$?
-grep -E 'COCOWASH_WIDGET|error:|Test Case' "$out/test.log" | head -40 || true
+grep -E 'COCOWASH_(WIDGET|GRID)|error:|Test Case' "$out/test.log" | head -40 || true
 xcrun simctl io "$sim" screenshot "$out/final.png" >/dev/null 2>&1 || true
 mkdir -p "$out/shots"; xcrun xcresulttool export attachments --path "$out/result.xcresult" --output-path "$out/shots" || true
 xcrun simctl spawn "$sim" log show --last 6m --style compact --predicate 'process == "CocoWidgetExtension" OR (process == "tccd" AND composedMessage CONTAINS "work.joaquin.mano")' > "$out/widget.log" 2>&1 || true
