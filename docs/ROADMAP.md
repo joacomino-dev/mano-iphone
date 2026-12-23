@@ -285,6 +285,16 @@ textos con hablantes nativos, 1.0.1 para lo que salga.
 - **R-89 · Filtros escritos («restaurantes, Italia, 2023») con Apple Intelligence (usuario, 2026-12-22) — Idea, no implementar.**
   Encaje: el modelo del teléfono traduce la frase a filtros; lugar, fecha y tipo de escena los resuelve la app en el
   dispositivo. Requiere índice local de lugares y escenas y una alternativa sin Apple Intelligence.
+  Investigado el 2026-12-23 (sin implementar):
+  - La frase solo se traduce a filtros visibles y editables; el modelo nunca ve las fotos. Foundation Models: iOS 26+, iPhone 15 Pro,
+    16 o posterior, 4096 tokens, respuesta con estructura fija; español sí, árabe no. Sin él, reglas propias (fechas, países, etiquetas).
+  - Lugar: `PHAsset.location` ya se recorre en `assets()`; país y continente sin conexión con Natural Earth (dominio público; 0,8 MB el
+    mapa básico, 3,1 MB el detallado). `CLGeocoder` limita las consultas: solo para nombres de ciudad.
+  - Escena: `VNClassifyImageRequest` (1303 etiquetas: restaurant, beach, wedding, receipt…) en la pasada de `insights()`, con su caché.
+  - Dictado: el micrófono del teclado basta; sin permiso nuevo.
+  - No es posible: el buscador de Fotos de Apple (sin API pública), personas o mascotas por nombre. MobileCLIP: licencia solo de investigación.
+  - Android: ML Kit GenAI Prompt API (beta, solo algunos modelos); las reglas sirven igual.
+  - Sin medir: acierto en español con fechas relativas, precisión de las etiquetas y batería. Orden propuesto: lugar y reglas, luego escenas y modelo.
 - **R-80 · Onboarding interactivo (reseñas: no se entiende deslizar hacia arriba) — En curso · CL.**
   Hecho en local (CW-CL-095, 2026-11-19): bienvenida → práctica de 6 pasos → privacidad; trucos en
   contexto y «Ajustes › Trucos». Pendiente: sensación en iPhone (gestos, háptica, 60 fps), XCTest en
