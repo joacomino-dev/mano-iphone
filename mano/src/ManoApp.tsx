@@ -978,8 +978,8 @@ export function ManoApp() {
           of Ajustes, its name and the way back. Both share the same room, so nothing jumps; the
           pages below slide towards where the person goes (Motion.tsx). */}
       <div className={`sheet-bar${settingsDeep?' is-deep':''}`} ref={sheetBar}>
-        <nav className="sheet-tabs" aria-label={t('Sección')} inert={settingsDeep}><Marker index={sheetTabs.findIndex(([tab])=>tab===sheetTab)} className="tab-mark"/>{sheetTabs.map(([tab,label])=>
-          <button key={tab} type="button" aria-current={sheetTab===tab?'page':undefined} onClick={()=>{if(sheetTab!==tab){haptic('selection');setSheetTab(tab);}}}><span>{label}</span></button>)}</nav>
+        <nav className="sheet-tabs" aria-label={t('Sección')} inert={settingsDeep}>{sheetTabs.map(([tab,label])=>
+          <button key={tab} type="button" aria-current={sheetTab===tab?'page':undefined} onClick={()=>{if(sheetTab!==tab){haptic('selection');setSheetTab(tab);}}}><span>{label}</span></button>)}<Marker index={sheetTabs.findIndex(([tab])=>tab===sheetTab)} className="tab-mark"/></nav>
         <div className="sheet-back" inert={!settingsDeep}><button type="button" onClick={()=>{haptic('selection');setSettingsPage('home');}} aria-label={t('Volver a Ajustes')}><CaretLeftIcon size={22} weight="bold" className="flip-rtl"/></button><strong>{SETTINGS_TITLE[settingsDeep?settingsPage:lastDetail.current]()}</strong></div>
       </div>
       <Pages active={sheetTab} scroller={sheetScroller} pages={[

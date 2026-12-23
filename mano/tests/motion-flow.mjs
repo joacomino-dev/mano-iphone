@@ -54,10 +54,11 @@ try {
     results.push(`discard: ${dust} dust specks, gone after`);
     // Armed by a drag, the stamp drops in (not a pop) and lifts away when the card returns.
     const card = await page.locator('.photo-card.front').boundingBox(), cx = card.x + card.width / 2, cy = card.y + card.height / 2;
+    // The highest scale of the whole entrance, frame by frame: one fixed instant missed it on slow hosts.
+    await page.evaluate(() => { window.__raised = null; const tick = () => { const el = document.querySelector('.drag-stamp-ink'); if (el) window.__raised = Math.max(window.__raised ?? 0, new DOMMatrix(getComputedStyle(el).transform).a); requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
     await page.mouse.move(cx, cy); await page.mouse.down(); for (let k = 1; k <= 6; k++) await page.mouse.move(cx + 14 * k, cy);
-    await page.waitForTimeout(30);
-    const early = await page.evaluate(() => { const el = document.querySelector('.drag-stamp-ink'); return el ? new DOMMatrix(getComputedStyle(el).transform).a : null; });
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(430);
+    const early = await page.evaluate(() => window.__raised);
     const late = await page.evaluate(() => { const el = document.querySelector('.drag-stamp-ink'); return el ? new DOMMatrix(getComputedStyle(el).transform).a : null; });
     assert.ok(early !== null && early > 1.02, `the armed stamp starts raised (scale ${early})`); assert.ok(Math.abs(late - 1) < .02, `and settles (scale ${late})`);
     for (let k = 5; k >= 0; k--) await page.mouse.move(cx + 14 * k, cy); await page.mouse.up(); await page.waitForTimeout(400);

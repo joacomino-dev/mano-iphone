@@ -166,9 +166,9 @@ export function Filters({filter,assets,state,apply,index,preview,suggested}: {fi
  const go=invalid||!count?t('Aplicar filtros'):tn(videos===count?'seeVideos':videos?'seeFiles':'seePhotos',count);
  return <div className="filters-panel">
   <section className="tune-bar" aria-label={t('Afinar')}>
-   <div className="tune-cells"><Marker index={open?PARTS.indexOf(open):null} className="tune-mark"/>{bar.map(({id,label,value,on})=><button key={id} type="button" className={`tune-cell${on?' is-on':''}`} aria-label={`${label}: ${value}`} aria-expanded={open===id} aria-controls="tune-panel" onClick={()=>{haptic('selection');setOpen(current=>current===id?null:id);}}>
+   <div className="tune-cells">{bar.map(({id,label,value,on})=><button key={id} type="button" className={`tune-cell${on?' is-on':''}`} aria-label={`${label}: ${value}`} aria-expanded={open===id} aria-controls="tune-panel" onClick={()=>{haptic('selection');setOpen(current=>current===id?null:id);}}>
     <span className="tune-name">{label}</span><CaretDownIcon size={11} weight="bold" className="tune-caret" aria-hidden="true"/><span className="tune-now">{value}</span>
-   </button>)}</div>
+   </button>)}<Marker index={open?PARTS.indexOf(open):null} className="tune-mark"/></div>
    <Morph id={open} order={open?PARTS.indexOf(open):0} className="tune-fold">{open&&<div className="tune-panel" id="tune-panel">{panels[open]()}</div>}</Morph>
   </section>
   {/* The first days the library is still being looked at (user, 2026-12-23: people opened this,

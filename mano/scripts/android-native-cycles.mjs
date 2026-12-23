@@ -183,7 +183,7 @@ try{
  for(let i=0;i<10;i++){const at=await lab.page(`return document.querySelector('.tut-skip')?'skip':document.querySelector('.ob-sheet .ob-next')?'next':'';`);if(!at)break;await click(at==='skip'?'.tut-skip':'.ob-sheet .ob-next');await sleep(1200);}
  await wait(`!!document.querySelector('.photo-card.front')`,60000);
  // Prove R-44 on the actual debug APK without enabling synthetic test mode.
- await click('#filter-trigger');await click('.sheet-tabs button:nth-child(2)');await wait(`!!document.querySelector('.test-mode-field')`);await shot('developer-channel-native');
+ await click('#filter-trigger');await click('.sheet-tabs button:nth-of-type(2)');await wait(`!!document.querySelector('.test-mode-field')`);await shot('developer-channel-native');
  report.developerControlsVisible=true;await adb('shell','input','keyevent','4');await wait(`!document.querySelector('.native-sheet')`);report.nativeBackClosesSheet=true;
  await favoriteRefreshAndUndo();
  await inlineFullscreen();

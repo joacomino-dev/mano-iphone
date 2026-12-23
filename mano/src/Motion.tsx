@@ -45,7 +45,7 @@ const ACROSS = {
 const STILL = { from: { opacity: 0 }, here: { opacity: 1, transition: FADE }, gone: { opacity: 0, transition: FADE } };
 
 /** The mark of the chosen option in a bar: one object that travels to the new choice. It is
- * the bar's first child and measures the button it marks; the visible shape is drawn inside it
+ * the bar's last child (under its buttons, by z-index) and measures the one it marks; the visible shape is drawn inside it
  * by CSS with the bar's own padding, so its corners are concentric and never stick out. */
 export function Marker({ index, className }: { index: number | null; className: string }) {
   const node = useRef<HTMLSpanElement>(null), placed = useRef(false);
