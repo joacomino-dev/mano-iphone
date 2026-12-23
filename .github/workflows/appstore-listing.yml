@@ -12,7 +12,7 @@ on:
         default: '1.0'
         required: true
       steps:
-        description: 'Pasos (create, metadata, whatsnew, screenshots, price, purchases, attach, status)'
+        description: 'Pasos (create, metadata, whatsnew, screenshots, price, purchases, attach, status; o withdraw, solo, para retirar de la revisión)'
         default: 'metadata,screenshots,price,purchases,status'
         required: true
       price_year:

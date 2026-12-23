@@ -212,6 +212,33 @@ def reopen_draft(asc, app_id, version_id):
                 log('  version taken out of the unsent draft submission')
 
 
+def withdraw(asc, app_id, version):
+    """Take a version back from the review queue, by hand only (step «withdraw»): the owner found
+    something to fix before it goes out. Nothing already on sale is touched."""
+    versions = asc.get_all(f'/v1/apps/{app_id}/appStoreVersions', **{'filter[platform]': 'IOS'})
+    target = next((v for v in versions if v['attributes']['versionString'] == version), None)
+    if not target:
+        sys.exit(f'Version {version} not found')
+    state = target['attributes'].get('appStoreState')
+    log(f'Version {version}: {state}')
+    if state not in ('WAITING_FOR_REVIEW', 'IN_REVIEW'):
+        log('  nothing to withdraw')
+        return
+    for submission in asc.get_all('/v1/reviewSubmissions', **{'filter[app]': app_id, 'filter[platform]': 'IOS',
+                                                              'filter[state]': state}):
+        items = asc.get_all(f'/v1/reviewSubmissions/{submission["id"]}/items', include='appStoreVersion')
+        if any((((i.get('relationships') or {}).get('appStoreVersion') or {}).get('data') or {}).get('id') == target['id'] for i in items):
+            asc.send('PATCH', f'/v1/reviewSubmissions/{submission["id"]}', 'reviewSubmissions', ident=submission['id'],
+                     attributes={'canceled': True})
+            log('  WITHDRAWN FROM REVIEW')
+    for _ in range(12):
+        time.sleep(5)
+        state = asc.get(f'/v1/appStoreVersions/{target["id"]}')['data']['attributes'].get('appStoreState')
+        if state in EDITABLE:
+            break
+    log(f'  version state: {state}')
+
+
 def find_version(asc, app_id, version, reopen=False, create=False):
     versions = asc.get_all(f'/v1/apps/{app_id}/appStoreVersions', **{'filter[platform]': 'IOS'})
     if create and not any(v['attributes']['versionString'] == version for v in versions):
@@ -558,7 +585,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--version', default='1.0')
     parser.add_argument('--steps', default='metadata,screenshots,price,purchases,status',
-                        help='comma list: create, metadata, whatsnew, screenshots, price, purchases, attach, submit, status')
+                        help='comma list: create, metadata, whatsnew, screenshots, price, purchases, attach, submit, status; or withdraw, alone')
     parser.add_argument('--screens', help='folder with <lang>-<screen>.png')
     parser.add_argument('--display', default='APP_IPHONE_67', help='screenshot display type of the 6.9" slot')
     parser.add_argument('--release-type', default='AFTER_APPROVAL', choices=['AFTER_APPROVAL', 'MANUAL'])
@@ -574,6 +601,9 @@ def main():
     excluded = {t.strip() for t in args.exclude_territories.split(',') if t.strip()}
     app = find_app(asc)
     log(f'App {app["attributes"]["name"]} ({BUNDLE}), primary locale {app["attributes"]["primaryLocale"]}')
+    if steps == ['withdraw']:
+        withdraw(asc, app['id'], args.version)
+        return
     version = find_version(asc, app['id'], args.version, reopen='attach' in steps, create='create' in steps)
     if 'metadata' in steps:
         step_metadata(asc, app, version, args.release_type, sources)
