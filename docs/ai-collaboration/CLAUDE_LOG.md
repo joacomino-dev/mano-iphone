@@ -1314,4 +1314,5 @@ Pedido del usuario: el turquesa no es pastel; estudio de color, propuestas y cam
 - Bloqueos resueltos: Gemini fallaba con el modelo Neon; funciona con Helio y «Crear imagen» activado.
 - Evidencia: `tsc`, 172 unitarias, runtime 28, `build:native`, 20 flujos de navegador (Filtros en 7 idiomas a 320 y 375) y Playwright 41/41 PASS. Sin compilar Swift ni Kotlin tras el cambio de color, sin teléfono y sin subir: el usuario pidió no compilar aún.
 - Impacto para Codex: los tokens de identidad son `--pal-mint*`, `--cw-mint*` y `--cw-on-mint`; los `turquoise` ya no existen y los `--cw-teal-*` que quedan son neutros oscuros, no identidad. Nada de letra blanca sobre pastel.
-- Pendientes: que el usuario elija entre las tres propuestas de verde; capturas de la tienda y web aún en turquesa; boceto del widget; el sello «ACTIVO» de «Adiós anuncios» pisa el texto (anterior a este cambio).
+- El usuario elige la menta entre las tres propuestas (2026-12-22).
+- Pendientes: capturas de la tienda y web aún en turquesa; boceto del widget; el sello «ACTIVO» de «Adiós anuncios» pisa el texto (anterior a este cambio).

@@ -172,7 +172,7 @@ rosa, lila, durazno y mantequilla. Eran los dos únicos tonos oscuros: por eso s
 
 - Sobre un pastel el texto va siempre en tinta `#253B34` (5,8:1 a 6:1; 5,2:1 en el corazón de la barra), nunca en blanco.
 - El rojo `#B3261E` sigue reservado a «Eliminar N» en la revisión.
-- Alternativas con la misma claridad, por si el usuario prefiere otra: Salvia `#96C1A0` / `#588F67` / `#386344` y
+- **Menta elegida por el usuario (2026-12-22).** Alternativas descartadas, con la misma claridad: Salvia `#96C1A0` / `#588F67` / `#386344` y
   Agua `#7EC3C0` / `#35908D` / `#1A6462`. Se cambian con `--pal-mint`, `--pal-mint-line` y `--pal-mint-deep`, y hay
   que repetir los sellos (`brand/stamps/pastel.mjs`), `brand/palette.json` y los colores nativos.
 - Siguen con el turquesa antiguo: las capturas de la tienda (`scripts/compose-store-frames.mjs`) y la web. El icono no lo usa (café y rosa).
