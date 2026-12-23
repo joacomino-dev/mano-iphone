@@ -48,8 +48,8 @@ async function inlineFullscreen(){
  // test sent it immediately after tapping immersive education; neither the
  // Activity's key handler nor its fullscreen callback received that event.
  const education=async()=>{
-  await adb('shell','uiautomator','dump','/sdcard/coco-fullscreen.xml');
-  const xml=await adb('shell','cat','/sdcard/coco-fullscreen.xml');
+  // uiautomator writes nothing while the screen keeps moving (a playing video): ask again.
+  let xml;for(let n=1;;n++){await adb('shell','uiautomator','dump','/sdcard/coco-fullscreen.xml').catch(()=>{});try{xml=await adb('shell','cat','/sdcard/coco-fullscreen.xml');break;}catch(e){if(n===6)throw e;await sleep(2000);}}
   return [...xml.matchAll(/<node [^>]*>/g)].map(m=>m[0]).find(n=>/package="(?:com\.android\.systemui|android)"/.test(n)&&/text="(?:Got it|Entendido)"/.test(n)&&/clickable="true"/.test(n));
  };
  const notice=await education(),bounds=notice&&/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(notice);
