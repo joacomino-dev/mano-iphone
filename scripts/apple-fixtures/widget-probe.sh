@@ -19,6 +19,11 @@ echo "Simulator: $name, iOS $version"
 sim=$(xcrun simctl create "CocoWidget-$GITHUB_RUN_ID" "$type" "$runtime")
 trap 'xcrun simctl shutdown "$sim" >/dev/null 2>&1 || true; xcrun simctl delete "$sim" >/dev/null 2>&1 || true' EXIT
 
+# The simulator without a GPU stalls on the full-screen paper texture (build-ios.yml, run
+# 41373241834): flat paper in this copy only.
+css=$(grep -l -e '--cw-paper-texture:url(' mano/ios/App/App/public/assets/*.css)
+sed -i '' 's#--cw-paper-texture:url([^;}]*#--cw-paper-texture:none#' $css
+
 # Signed ad hoc: the system does not load an unsigned extension.
 xcodebuild -project mano/ios/App/App.xcodeproj -scheme ManoSmoke -configuration Release -sdk iphonesimulator \
   -destination "platform=iOS Simulator,id=$sim" -derivedDataPath "$out/DerivedData" ONLY_ACTIVE_ARCH=YES \
@@ -45,22 +50,8 @@ xcrun --sdk iphonesimulator swiftc -swift-version 5 -parse-as-library -target "$
   -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" scripts/apple-fixtures/FavoriteMarker.swift -o "$out/Marker.app/Marker"
 codesign --force --sign - "$out/Marker.app"
 xcrun simctl install "$sim" "$out/Marker.app"
-xcrun simctl privacy "$sim" grant photos work.joaquin.coco.favoritemarker
-xcrun simctl launch --console "$sim" work.joaquin.coco.favoritemarker > "$out/marker.log" 2>&1 &
-marker=$!
-sleep 6
-report="$(xcrun simctl get_app_container "$sim" work.joaquin.coco.favoritemarker data)/Documents/report.txt"
-for _ in $(seq 150); do [ -s "$report" ] && break; sleep 1; done
-cat "$out/marker.log"; grep '^PASS' "$report" || { xcrun simctl io "$sim" screenshot "$out/marker-failed.png" || true; xcrun simctl spawn "$sim" log show --last 3m --style compact --predicate 'process == "Marker"' | tail -30; exit 1; }
-kill "$marker" 2>/dev/null || true
-
 xcrun simctl install "$sim" "$app"
-xcrun simctl privacy "$sim" grant photos work.joaquin.mano
-# As on a phone: the app is opened once before its widget is added. The picture also shows it starts.
-xcrun simctl launch "$sim" work.joaquin.mano
-sleep 25
-xcrun simctl io "$sim" screenshot "$out/app-first-launch.png" >/dev/null 2>&1 || true
-xcrun simctl terminate "$sim" work.joaquin.mano   # fails if it had already closed by itself
+# Both permissions are given in the test, on the system's own prompt.
 status=0
 TEST_RUNNER_COCO_WIDGET_PROBE=1 xcodebuild -project mano/ios/App/App.xcodeproj -scheme ManoSmoke -configuration Release \
   -destination "platform=iOS Simulator,id=$sim" -derivedDataPath "$out/DerivedData" -resultBundlePath "$out/result.xcresult" \

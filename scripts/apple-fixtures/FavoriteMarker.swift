@@ -5,7 +5,7 @@
 import UIKit
 import Photos
 
-/// Adds the demo photos it carries, already marked as favourites, and leaves a small report.
+/// Adds the demo photos it carries, already marked as favourites, and says so on screen.
 /// It creates them itself: changing photos it does not own waited for ever on iOS 26.5.
 @main final class FavoriteMarker: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?) -> Bool { true }
@@ -16,8 +16,9 @@ import Photos
     var window: UIWindow?
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         guard let scene = scene as? UIWindowScene else { return }
-        window = UIWindow(windowScene: scene); window?.rootViewController = UIViewController(); window?.makeKeyAndVisible()
-        let report = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("report.txt")
+        let label = UILabel(frame: CGRect(x: 20, y: 200, width: 340, height: 60)); label.text = "FAVORITES_PENDING"
+        let controller = UIViewController(); controller.view.backgroundColor = .white; controller.view.addSubview(label)
+        window = UIWindow(windowScene: scene); window?.rootViewController = controller; window?.makeKeyAndVisible()
         setbuf(stdout, nil)
         print("MARKER authorization")
         PHPhotoLibrary.requestAuthorization(for: .readWrite) { status in
@@ -34,7 +35,8 @@ import Photos
                 let options = PHFetchOptions(); options.predicate = NSPredicate(format: "isFavorite == YES")
                 let count = PHAsset.fetchAssets(with: .image, options: options).count
                 print("MARKER success=\(success) favorites=\(count) error=\(String(describing: error))")
-                try? "\(success && count >= photos.count && count > 0 ? "PASS" : "FAIL") status=\(status.rawValue) favorites=\(count)\n".write(to: report, atomically: true, encoding: .utf8)
+                let done = success && count >= photos.count && count > 0
+                DispatchQueue.main.async { label.text = done ? "FAVORITES_READY" : "FAVORITES_FAILED" }
             }
         }
     }

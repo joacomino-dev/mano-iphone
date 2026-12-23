@@ -1396,6 +1396,49 @@ final class WidgetHomeTests: XCTestCase {
         home.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", text)).firstMatch
     }
 
+    /// The system's own prompt, on this disposable simulator (iOS 26.5 ignores «simctl privacy grant»).
+    @MainActor
+    private func allowPhotos(timeout: TimeInterval) -> Bool {
+        let full = home.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Full Access' OR label CONTAINS[c] 'All Photos' OR label CONTAINS[c] 'acceso total' OR label CONTAINS[c] 'acceso completo'")).firstMatch
+        guard full.waitForExistence(timeout: timeout) else { return false }
+        full.tap(); return true
+    }
+
+    /// Four generated photos, already favourites, created by the helper app.
+    @MainActor
+    private func seedFavorites() {
+        let marker = XCUIApplication(bundleIdentifier: "work.joaquin.coco.favoritemarker")
+        marker.launch()
+        print("COCOWASH_WIDGET seed prompt=\(allowPhotos(timeout: 30))")
+        let ready = marker.staticTexts["FAVORITES_READY"].waitForExistence(timeout: 120)
+        if !ready { shot("seed-failed") }
+        XCTAssertTrue(ready, "The demo favourites were not created")
+        marker.terminate()
+    }
+
+    /// CocoWash's own welcome and its real permission: what the widget is expected to inherit.
+    @MainActor
+    private func openCocoWash() {
+        let app = XCUIApplication(bundleIdentifier: "work.joaquin.mano")
+        app.launchArguments = ["-AppleLanguages", "(es)", "-AppleLocale", "es_ES"]
+        app.launch()
+        let next = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Continuar")).firstMatch
+        let skip = app.buttons["Saltar"].firstMatch, allow = app.buttons["Permitir acceso a Fotos"].firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 240), "The welcome did not open")
+        shot("app-welcome")
+        for _ in 1...10 where !allow.exists {
+            if skip.exists { skip.tap() } else if next.exists, next.isEnabled { next.tap() }
+            _ = allow.waitForExistence(timeout: 4)
+        }
+        XCTAssertTrue(allow.waitForExistence(timeout: 15), "The privacy card did not appear")
+        for _ in 1...3 { if allow.exists { allow.tap() }; if allowPhotos(timeout: 15) { break }; if !allow.exists { break } }
+        let finish = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Terminar")).firstMatch
+        let started = finish.waitForExistence(timeout: 120)
+        shot("app-session")
+        XCTAssertTrue(started, "The session did not open")
+        print("COCOWASH_WIDGET app started=true")
+    }
+
     @MainActor
     private func addWidget(medium: Bool) {
         XCUIDevice.shared.press(.home); XCUIDevice.shared.press(.home)
@@ -1434,6 +1477,9 @@ final class WidgetHomeTests: XCTestCase {
 
     @MainActor
     func testWidgetShowsAFavorite() throws {
+        executionTimeAllowance = 1500
+        seedFavorites()
+        openCocoWash()
         addWidget(medium: false)
         addWidget(medium: true)
         // The first timeline reads and draws six photos.
