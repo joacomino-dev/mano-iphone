@@ -1344,3 +1344,5 @@ El usuario probó la 1.3 (54) en su iPhone y encontró fallos «que no tuvieron 
 - **Tinta espresso** `#2E1D15` en lugar de la verde, menta y celeste más firmes, coral en Favorita; velos y sombras marrones. Web, iOS, Android, widgets y sellos. Valores en `UI_BASELINE.md`.
 - **Firma de Zángano Studio** oficial (la del cotizador) al pie del arranque.
 - Impacto para Codex: `sheet-nav-*`, `detail-back`, `support-stamp` y `cocowash-tips-v1` ya no existen; las pruebas usan `.ticket`, `.sheet-back` y `cocowash-filter-invite-v1`.
+- Compilación (el usuario: «Me gusta todo, manda a compilar»): 1.3 (55) desde `b997622` a TestFlight, ejecución 51267834534. Sin enviar a revisión. `Verify CocoWash Android` y `browser flows` PASS sobre `7b8ad10`; `Verify CocoWash release` PASS sobre `5e54873`.
+- Prueba nueva `testZGridSelectionSurvivesTermination` (`widget-probe.yml`, opción `grid_only`): selección larga, cierre forzado y recuperación en un iPhone simulado. Sin resultado todavía.
