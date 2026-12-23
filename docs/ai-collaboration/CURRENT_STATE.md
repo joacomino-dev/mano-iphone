@@ -3,7 +3,8 @@
 ## Claude CW-CL-106 — widget con Polaroid y 1.3 (2026-12-22)
 
 Widget de iPhone y Android: una foto favorita por hora en una Polaroid (o Coqui) y botones con relieve. Letra blanca con borde
-en los botones principales. Capturas de la tienda y textos de la 1.3 listos. El usuario autorizó subir, compilar y enviar a revisión.
+en los botones principales. **1.3 (54) enviada a revisión de Apple el 2026-12-22: WAITING_FOR_REVIEW**, publicación automática.
+Widget comprobado en simulador; falta un iPhone real. Android compila y pasa sus pruebas, sin publicar.
 
 ## Claude CW-CL-105 — paleta «Menta Coqui» e imágenes nuevas (2026-12-22, local)
 

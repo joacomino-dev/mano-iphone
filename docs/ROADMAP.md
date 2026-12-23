@@ -280,7 +280,7 @@ textos con hablantes nativos, 1.0.1 para lo que salga.
   CW-CL-105. Menta confirmada por el usuario; capturas de la tienda con la paleta nueva (CW-CL-106). Pendiente: web y QA en teléfono.
 - **R-90 · Seguir el tamaño de letra del sistema en la interfaz web (auditoría, 2026-12-22) — Pendiente · CL.**
 - **R-88 · Widget «Revisar fotos» con 1 hora / 1 día / 1 semana / 1 mes (usuario, 2026-12-22) — En curso · CL.**
-  CW-CL-104 y CW-CL-106: Polaroid con favoritas y botones con relieve en iOS y Android; compila en CI. Pendiente: firma del
+  CW-CL-104 y CW-CL-106: Polaroid con favoritas y botones con relieve en iOS y Android; comprobado en simulador y enviado con la 1.3 (54). Hecha la firma del
   identificador nuevo `work.joaquin.mano.widget` en TestFlight y prueba en los dos teléfonos.
 - **R-89 · Filtros escritos («restaurantes, Italia, 2023») con Apple Intelligence (usuario, 2026-12-22) — Idea, no implementar.**
   Encaje: el modelo del teléfono traduce la frase a filtros; lugar, fecha y tipo de escena los resuelve la app en el
