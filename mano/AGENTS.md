@@ -111,8 +111,8 @@ same bundle/keys/permissions).
 
 - **Current palette: «Menta Coqui» (user, 2026-12-22, CW-CL-105).** It replaces every teal,
   turquoise and graphite value in the historical notes below: mint #7DC5AE = identity and
-  Conservar, sky #99B8D6 = Eliminar, pink #F1A2A4 = Favorita; ink #253B34 on pastels, never
-  white. Study, line and text tiers: `docs/ai-handoff/UI_BASELINE.md`.
+  Conservar, sky #99B8D6 = Eliminar, pink #F1A2A4 = Favorita; ink #253B34 on pastel chips and
+  notices; main buttons take cream letters and icons with an ink contour (CW-CL-106). Study, line and text tiers: `docs/ai-handoff/UI_BASELINE.md`.
 - Colour semantics (one meaning per colour, WCAG AA measured): teal/turquoise =
   identity and Conservar (#1E7470 on paper); ivory = surfaces; coffee (coconut
   shell, #8A4B2D / #6E3B22) = structure, contrast and everything that used to be

@@ -184,7 +184,7 @@ for (const lang of langs) for (const screen of copy.order) {
     const bottom = document.querySelector('.copy').getBoundingClientRect().bottom, screen = document.querySelector('.screen');
     const top = Math.max(screen.getBoundingClientRect().top, bottom + 44);
     screen.style.top = top + 'px';
-    const pill = document.querySelector('.pill'); if (pill) pill.style.top = (top - 74) + 'px';
+    const pill = document.querySelector('.pill'); if (pill) pill.style.top = (top - 46) + 'px';
   });
   const held = HELD[screen];
   if (held) {

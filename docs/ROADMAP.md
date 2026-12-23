@@ -277,10 +277,10 @@ textos con hablantes nativos, 1.0.1 para lo que salga.
 - **R-87 · Filtros: barra delgada, mini tarjetas con fotos propias y duplicadas (usuario, 2026-12-22) — Hecho en código · CL.**
   CW-CL-104. Pendiente: QA en iPhone y Android con fototeca grande.
 - **R-91 · Paleta pastel «Menta Coqui» e imágenes de Coqui en filtros y tutorial (usuario, 2026-12-22) — Hecho en código · CL.**
-  CW-CL-105. Menta confirmada por el usuario. Pendiente: capturas de la tienda y web con la paleta nueva, QA en teléfono.
+  CW-CL-105. Menta confirmada por el usuario; capturas de la tienda con la paleta nueva (CW-CL-106). Pendiente: web y QA en teléfono.
 - **R-90 · Seguir el tamaño de letra del sistema en la interfaz web (auditoría, 2026-12-22) — Pendiente · CL.**
 - **R-88 · Widget «Revisar fotos» con 1 hora / 1 día / 1 semana / 1 mes (usuario, 2026-12-22) — En curso · CL.**
-  CW-CL-104: escrito para iOS y Android; el lado web probado en navegador. Pendiente: compilar en CI, firma del
+  CW-CL-104 y CW-CL-106: Polaroid con favoritas y botones con relieve en iOS y Android; compila en CI. Pendiente: firma del
   identificador nuevo `work.joaquin.mano.widget` en TestFlight y prueba en los dos teléfonos.
 - **R-89 · Filtros escritos («restaurantes, Italia, 2023») con Apple Intelligence (usuario, 2026-12-22) — Idea, no implementar.**
   Encaje: el modelo del teléfono traduce la frase a filtros; lugar, fecha y tipo de escena los resuelve la app en el
@@ -495,3 +495,4 @@ Ya resuelto: responsable legal/contacto, mantener monetización, dos hosts de tr
 - 2026-11-25 · Claude · CW-CL-102 · R-86: anuncios cada 15–20 fotos con carta propia, «Adiós anuncios», Filtros con pestañas y «Afinar» en línea, encabezado a 320 pt, tip del sello. Unitarias, Playwright, apple-readiness y builds PASS; falta iPhone.
 - 2026-12-22 · Claude · CW-CL-104 · R-87/R-88: Filtros con barra y post-its, «Duplicadas y parecidas», widget iOS/Android. Unitarias 170 y flujos de navegador PASS; compilación nativa pendiente.
 - 2026-12-22 · Claude · CW-CL-105 · R-91: paleta pastel en web y nativo, tarjetas de filtro con dibujo grande, imágenes de filtros y tutorial hechas con Gemini. Unitarias 172, 20 flujos, Playwright 41 y build web PASS; compilación nativa pendiente.
+- 2026-12-22 · Claude · CW-CL-106 · R-88/R-91: widget con Polaroid de favoritas, letra blanca con borde, 35 capturas y textos de la 1.3 en 7 idiomas. Kotlin y Swift compilan en CI.

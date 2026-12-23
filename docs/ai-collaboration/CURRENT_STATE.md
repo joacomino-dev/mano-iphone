@@ -1,10 +1,15 @@
 # CocoWash — estado vigente
 
+## Claude CW-CL-106 — widget con Polaroid y 1.3 (2026-12-22)
+
+Widget de iPhone y Android: una foto favorita por hora en una Polaroid (o Coqui) y botones con relieve. Letra blanca con borde
+en los botones principales. Capturas de la tienda y textos de la 1.3 listos. El usuario autorizó subir, compilar y enviar a revisión.
+
 ## Claude CW-CL-105 — paleta «Menta Coqui» e imágenes nuevas (2026-12-22, local)
 
 Toda la app en pastel: menta (Conservar), celeste (Eliminar) y rosa (Favorita), con texto en tinta. Dibujos de filtros y fotos
 del tutorial «tomadas por Coqui», hechos con Gemini (láminas y prompts en `mano/brand`). Navegador y unitarias PASS;
-**sin compilar ni subir hasta que el usuario lo pida**. Capturas de la tienda y web siguen en turquesa.
+subido con CW-CL-106. La web sigue en turquesa.
 
 ## Claude CW-CL-104 — Filtros con mini tarjetas y widget «Revisar fotos» (2026-12-22, local)
 

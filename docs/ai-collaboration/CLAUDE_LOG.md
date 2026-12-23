@@ -1316,3 +1316,14 @@ Pedido del usuario: el turquesa no es pastel; estudio de color, propuestas y cam
 - Impacto para Codex: los tokens de identidad son `--pal-mint*`, `--cw-mint*` y `--cw-on-mint`; los `turquoise` ya no existen y los `--cw-teal-*` que quedan son neutros oscuros, no identidad. Nada de letra blanca sobre pastel.
 - El usuario elige la menta entre las tres propuestas (2026-12-22).
 - Pendientes: capturas de la tienda y web aún en turquesa; boceto del widget; el sello «ACTIVO» de «Adiós anuncios» pisa el texto (anterior a este cambio).
+
+## CW-CL-106 — Widget con Polaroid, letra blanca con borde y envío de la 1.3 (2026-12-22)
+Pedido del usuario: widget con una Polaroid de sus fotos que rota y los botones a la derecha, con relieve como los del menú; letra blanca con borde oscuro (e iconos) en Conservar, Eliminar y los botones en general; capturas de la App Store con la estética actual, con el perrito; compilar y enviar a revisión de Apple.
+- Letras: una regla en `prototype.css` para la barra, «Continuar» y los botones principales (crema con contorno de tinta de 3 px; 2 px en árabe y japonés, donde 3 px tapaban los trazos). Sustituye a la tinta sobre pastel de CW-CL-105.
+- Widget iPhone (`CocoWidget.swift`): lee Favoritas con PhotoKit desde la extensión (sin App Group ni copias), sin capturas de pantalla ni panorámicas, sin descargar de iCloud. Seis fotos por carga, una por hora, redibujadas a 384×408 (0,6 MB) por el límite de unos 30 MB. Coqui si no hay fotos, permiso o la persona lo prefiere (Editar widget); en la galería siempre Coqui; con el teléfono bloqueado la foto es `privacySensitive`. El pequeño es solo la Polaroid. Se refresca al salir de la app (`SceneDelegate`).
+- Widget Android (`CocoReviewWidget.kt`): igual, dibujado en un hilo con `goAsync`; cada hora con `updatePeriodMillis`; `CocoWidgetOptions` elige favoritas o Coqui.
+- WidgetKit y PhotosUI no pueden ir en el mismo archivo con Xcode 27.1: desaparece `PHLivePhotoView`.
+- Prueba nueva `widget-probe.yml`: añade el widget real a la pantalla de inicio de un simulador con fotos de demostración y guarda capturas.
+- Tienda: 35 capturas con la paleta nueva (mismas fotos), «Novedades» y descripción con el widget en 7 idiomas, notas para el revisor y política de privacidad (falta desplegar la web).
+- Nombre: el usuario pidió «gratis» en el nombre; tras explicar el límite de 30 caracteres y la norma 2.3.7, eligió conservar el actual. «Gratis» va en capturas, texto promocional y descripción.
+- CI de Android: el guion de ciclos nativos buscaba `.sheet-nav-link` y fallaba desde la 1.2; corregido.

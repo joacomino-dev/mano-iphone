@@ -170,7 +170,8 @@ rosa, lila, durazno y mantequilla. Eran los dos únicos tonos oscuros: por eso s
 | Línea, aros, iconos (≥ 3:1) | `#43917A` | `#5A7EA3` | `#BF5C62` |
 | Texto (≥ 4,5:1) | `#276553` | `#3F6080` | — |
 
-- Sobre un pastel el texto va siempre en tinta `#253B34` (5,8:1 a 6:1; 5,2:1 en el corazón de la barra), nunca en blanco.
+- **Botones principales (usuario, 2026-12-22, CW-CL-106): letra e icono crema con contorno de tinta.** En fichas, chips y avisos sobre
+  pastel el texto sigue en tinta `#253B34` (5,8:1 a 6:1; 5,2:1 en el corazón de la barra), nunca en blanco.
 - El rojo `#B3261E` sigue reservado a «Eliminar N» en la revisión.
 - **Menta elegida por el usuario (2026-12-22).** Alternativas descartadas, con la misma claridad: Salvia `#96C1A0` / `#588F67` / `#386344` y
   Agua `#7EC3C0` / `#35908D` / `#1A6462`. Se cambian con `--pal-mint`, `--pal-mint-line` y `--pal-mint-deep`, y hay
