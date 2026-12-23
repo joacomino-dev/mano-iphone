@@ -5,7 +5,8 @@
 import UIKit
 import Photos
 
-/// Marks every photo of the disposable simulator as a favourite and leaves a small report.
+/// Adds the demo photos it carries, already marked as favourites, and leaves a small report.
+/// It creates them itself: changing photos it does not own waited for ever on iOS 26.5.
 @main final class FavoriteMarker: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?) -> Bool { true }
 }
@@ -17,15 +18,23 @@ import Photos
         guard let scene = scene as? UIWindowScene else { return }
         window = UIWindow(windowScene: scene); window?.rootViewController = UIViewController(); window?.makeKeyAndVisible()
         let report = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("report.txt")
+        setbuf(stdout, nil)
         print("MARKER authorization")
         PHPhotoLibrary.requestAuthorization(for: .readWrite) { status in
             print("MARKER status=\(status.rawValue)")
-            let assets = PHAsset.fetchAssets(with: .image, options: nil)
+            let photos = Bundle.main.urls(forResourcesWithExtension: "jpg", subdirectory: nil) ?? []
             PHPhotoLibrary.shared().performChanges({
-                assets.enumerateObjects { asset, _, _ in PHAssetChangeRequest(for: asset).isFavorite = true }
+                for (index, url) in photos.sorted(by: { $0.path < $1.path }).enumerated() {
+                    let request = PHAssetCreationRequest.forAsset()
+                    request.addResource(with: .photo, fileURL: url, options: nil)
+                    request.creationDate = Date(timeIntervalSinceNow: -86400 * 40 * Double(index + 1))
+                    request.isFavorite = true
+                }
             }) { success, error in
-                print("MARKER success=\(success) error=\(String(describing: error))")
-                try? "\(success ? "PASS" : "FAIL") status=\(status.rawValue) photos=\(assets.count)\n".write(to: report, atomically: true, encoding: .utf8)
+                let options = PHFetchOptions(); options.predicate = NSPredicate(format: "isFavorite == YES")
+                let count = PHAsset.fetchAssets(with: .image, options: options).count
+                print("MARKER success=\(success) favorites=\(count) error=\(String(describing: error))")
+                try? "\(success && count >= photos.count && count > 0 ? "PASS" : "FAIL") status=\(status.rawValue) favorites=\(count)\n".write(to: report, atomically: true, encoding: .utf8)
             }
         }
     }

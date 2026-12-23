@@ -5,7 +5,7 @@
 set -euo pipefail
 test "${GITHUB_ACTIONS:-}" = true && test "${RUNNER_ENVIRONMENT:-}" = github-hosted || { echo 'hosted runner required'; exit 1; }
 cd "$(dirname "$0")/../.."
-out="$PWD/work/widget-probe"; mkdir -p "$out/media" "$out/Marker.app"
+out="$PWD/work/widget-probe"; mkdir -p "$out/Marker.app"
 choice=$(xcrun simctl list -j | python3 -c '
 import json,sys
 d=json.load(sys.stdin); v=lambda r:tuple(int(x) for x in r["version"].split("."))
@@ -30,9 +30,8 @@ test -d "$app/PlugIns/CocoWidgetExtension.appex"
 
 xcrun simctl boot "$sim"; xcrun simctl bootstatus "$sim" -b >/dev/null
 for photo in k1-beach-dog k3-pier-friends k4-pasta k5-yard-dog-ball; do
-  sips -s format jpeg "docs/apple-readiness/storefront/library/$photo.webp" --out "$out/media/$photo.jpg" >/dev/null
+  sips -s format jpeg "docs/apple-readiness/storefront/library/$photo.webp" --out "$out/Marker.app/$photo.jpg" >/dev/null
 done
-xcrun simctl addmedia "$sim" "$out"/media/*.jpg
 
 python3 - "$out/Marker.app/Info.plist" <<'PY'
 import plistlib,sys
@@ -51,8 +50,8 @@ xcrun simctl launch --console "$sim" work.joaquin.coco.favoritemarker > "$out/ma
 marker=$!
 sleep 6
 report="$(xcrun simctl get_app_container "$sim" work.joaquin.coco.favoritemarker data)/Documents/report.txt"
-for _ in $(seq 90); do [ -s "$report" ] && break; sleep 1; done
-cat "$out/marker.log"; grep '^PASS' "$report" || { xcrun simctl spawn "$sim" log show --last 3m --style compact --predicate 'process == "Marker"' | tail -30; exit 1; }
+for _ in $(seq 150); do [ -s "$report" ] && break; sleep 1; done
+cat "$out/marker.log"; grep '^PASS' "$report" || { xcrun simctl io "$sim" screenshot "$out/marker-failed.png" || true; xcrun simctl spawn "$sim" log show --last 3m --style compact --predicate 'process == "Marker"' | tail -30; exit 1; }
 kill "$marker" 2>/dev/null || true
 
 xcrun simctl install "$sim" "$app"
