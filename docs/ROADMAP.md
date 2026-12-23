@@ -276,6 +276,8 @@ textos con hablantes nativos, 1.0.1 para lo que salga.
 
 - **R-87 · Filtros: barra delgada, mini tarjetas con fotos propias y duplicadas (usuario, 2026-12-22) — Hecho en código · CL.**
   CW-CL-104. Pendiente: QA en iPhone y Android con fototeca grande.
+- **R-91 · Paleta pastel «Menta Coqui» e imágenes de Coqui en filtros y tutorial (usuario, 2026-12-22) — Hecho en código · CL.**
+  CW-CL-105. Pendiente: elección final del verde, capturas de la tienda y web con la paleta nueva, QA en teléfono.
 - **R-90 · Seguir el tamaño de letra del sistema en la interfaz web (auditoría, 2026-12-22) — Pendiente · CL.**
 - **R-88 · Widget «Revisar fotos» con 1 hora / 1 día / 1 semana / 1 mes (usuario, 2026-12-22) — En curso · CL.**
   CW-CL-104: escrito para iOS y Android; el lado web probado en navegador. Pendiente: compilar en CI, firma del
@@ -492,3 +494,4 @@ Ya resuelto: responsable legal/contacto, mantener monetización, dos hosts de tr
 - 2026-11-24 · Claude · CW-CL-101 · R-85: plan de marketing, carrete demo, compositor con carta despegada y colores por acción, captura nativa por idioma (en curso), 1.1.1 con capturas de la versión web por decisión del usuario.
 - 2026-11-25 · Claude · CW-CL-102 · R-86: anuncios cada 15–20 fotos con carta propia, «Adiós anuncios», Filtros con pestañas y «Afinar» en línea, encabezado a 320 pt, tip del sello. Unitarias, Playwright, apple-readiness y builds PASS; falta iPhone.
 - 2026-12-22 · Claude · CW-CL-104 · R-87/R-88: Filtros con barra y post-its, «Duplicadas y parecidas», widget iOS/Android. Unitarias 170 y flujos de navegador PASS; compilación nativa pendiente.
+- 2026-12-22 · Claude · CW-CL-105 · R-91: paleta pastel en web y nativo, tarjetas de filtro con dibujo grande, imágenes de filtros y tutorial hechas con Gemini. Unitarias 172, 20 flujos, Playwright 41 y build web PASS; compilación nativa pendiente.

@@ -1,5 +1,11 @@
 # CocoWash — estado vigente
 
+## Claude CW-CL-105 — paleta «Menta Coqui» e imágenes nuevas (2026-12-22, local)
+
+Toda la app en pastel: menta (Conservar), celeste (Eliminar) y rosa (Favorita), con texto en tinta. Dibujos de filtros y fotos
+del tutorial «tomadas por Coqui», hechos con Gemini (láminas y prompts en `mano/brand`). Navegador y unitarias PASS;
+**sin compilar ni subir hasta que el usuario lo pida**. Capturas de la tienda y web siguen en turquesa.
+
 ## Claude CW-CL-104 — Filtros con mini tarjetas y widget «Revisar fotos» (2026-12-22, local)
 
 Filtros: barra delgada (Tipo · Fecha · Orden · Sellos) y recuadros blancos con un dibujo por tipo, cuántas y cuánto pesan;

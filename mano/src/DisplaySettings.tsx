@@ -14,7 +14,7 @@ import { readTips, resetSeen, saveTips } from './tips';
 const SAMPLE_DATE = new Date(2021, 5, 17, 14, 25).getTime();
 const SAMPLE: Asset = { id: 'sample', kind: 'video', date: SAMPLE_DATE, width: 1000, height: 1500, duration: 84, hasLocation: true, demo: true, bytes: 148_300_000 };
 const SAMPLE_PLACE = { locality: 'Quito', country: 'Ecuador' };
-const SAMPLE_PHOTO = '/assets/demo/postcard-2.svg';
+const SAMPLE_PHOTO = '/assets/coqui/mountain.webp';
 const QUALITY_COPY: Record<PreviewQuality, [() => string, () => string]> = {
   fast: [() => t('Rápida'), () => t('Ocupa menos espacio y carga antes.')],
   balanced: [() => t('Equilibrada'), () => t('Nitidez de pantalla en la carta.')],

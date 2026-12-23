@@ -78,3 +78,23 @@ it. New poses should be added to the model sheets first and cut the same way.
   lockup (with name) pending from the user.
 - Native launch screen (`Splash.imageset`): plain cream `#F3ECE1`, so the web
   launch mark appears over the same colour without a flash.
+
+## Filter drawings and Coqui's camera roll — 22 December 2026 (user, CW-CL-105)
+
+Made with Gemini (Nano Banana 3, «Crear imagen») at the user's request, from Coqui's
+model sheet and the pastel palette. Sheets are kept here; the app ships the cuts.
+
+- `filters/sheet-1.webp`: 4×2 icons (a bit of everything, duplicates, scale, blurry,
+  receipt, screenshot, clock, heart). `filters/sheet-2.webp`: the scale and the phone
+  that replaced panels 3 and 6. Cut (from `mano/`):
+  `node brand/filters/slice.mjs brand/filters/sheet-1.webp all similar - lowQuality text - later favorites`
+  and `… sheet-2.webp heavy screenshots`.
+- `coqui-photos/sheet-1.webp`: beach selfie, daisy, birthday. `sheet-2.webp`: receipt,
+  accidental photo of the floor, mountain selfie. Cut:
+  `node brand/coqui-photos/slice.mjs brand/coqui-photos/sheet-1.webp beach:.85 flowers:.7 birthday:.35`
+  and `… sheet-2.webp ticket:.6 floor:.5:46 mountain:.5` (the last number is the smear).
+- Prompt recipe: attach the previous sheet and ask for «exactly the same hand, outline
+  and pastel colours», one 16:9 image, tall 2:3 panels, white gutters, flat pastel
+  background, one big object filling ~85 %, no words except «6 GB» on the dial.
+- Idea behind the photos: Coqui took them himself. His glove holds the camera in the
+  selfies and shows in the daisy and the receipt; the floor is his own slip.

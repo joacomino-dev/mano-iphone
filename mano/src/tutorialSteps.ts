@@ -47,17 +47,18 @@ export function advance(state: TutorialState): TutorialState {
   return step >= STEP_COUNT ? { ...state, finished: true } : { step, phase: 'ask', misses: 0, finished: false };
 }
 
-/** The tutorial's own pile, in order. Each photo invites its gesture: a lovely sunset to
- * keep, a field of flowers worth keeping (deleted by mistake, then rescued), a birthday
- * to love, a receipt you may still need, and a blurry photo of the floor taken by
- * accident — deleted for real. At «Terminar» the pile is empty: what was marked waits in the
+/** The tutorial's own pile, in order: Coqui's camera roll, taken by himself (user, 2026-12-22:
+ * the old ones had nothing to do with each other). Each photo invites its gesture: his selfie
+ * at sunset to keep, a daisy he picked (deleted by mistake, then rescued), his birthday to
+ * love, a receipt he may still need, and his own shoes, blurry, taken by accident — deleted
+ * for real. At «Terminar» the pile is empty: what was marked waits in the
  * counter on «Terminar» (showing the deleted photo again read as if it had not gone; user, 2026-11-20). */
 export const PHOTOS = {
-  beach: { src: '/assets/demo/postcard-1.svg', width: 200, height: 300 },
-  flowers: { src: '/assets/demo/postcard-6.svg', width: 200, height: 300 },
-  birthday: { src: '/assets/demo/tutorial-birthday.svg', width: 200, height: 280 },
-  ticket: { src: '/assets/demo/postcard-7.svg', width: 200, height: 300 },
-  floor: { src: '/assets/demo/tutorial-floor.svg', width: 200, height: 300 },
+  beach: { src: '/assets/coqui/beach.webp', width: 200, height: 300 },
+  flowers: { src: '/assets/coqui/flowers.webp', width: 200, height: 300 },
+  birthday: { src: '/assets/coqui/birthday.webp', width: 200, height: 300 },
+  ticket: { src: '/assets/coqui/ticket.webp', width: 200, height: 300 },
+  floor: { src: '/assets/coqui/floor.webp', width: 200, height: 300 },
 } as const;
 export type PhotoId = keyof typeof PHOTOS;
 /** The flowers leave with the mistake and come back with «Deshacer» on top again. */

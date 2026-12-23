@@ -157,3 +157,22 @@ texto 130 %, movimiento normal y reducido).
 - Monetización: tarjeta nativa en papel/Polaroid, gesto en toda la tarjeta
   (primer deslizamiento con rebote, segundo la lanza), entrada 300 ms igual
   que la web, compras con filas de Ajustes.
+
+## Estudio de color «Menta Coqui» (CW-CL-105, 2026-12-22)
+
+Pedido del usuario: el turquesa molesta («no me parece muy pastel»); todo más pastel, amigable y menos técnico.
+Claridad en OKLCH (0 negro, 1 blanco): turquesa `#1E7470` 0,51 y grafito `#4E5A68` 0,46, frente a 0,77–0,89 de
+rosa, lila, durazno y mantequilla. Eran los dos únicos tonos oscuros: por eso se separaban del resto.
+
+| Papel | Menta | Celeste (Eliminar) | Rosa (Favorita) |
+|---|---|---|---|
+| Relleno | `#7DC5AE` (0,77) | `#99B8D6` (0,77) | `#F1A2A4`; corazón de la barra `#F58E8E` |
+| Línea, aros, iconos (≥ 3:1) | `#43917A` | `#5A7EA3` | `#BF5C62` |
+| Texto (≥ 4,5:1) | `#276553` | `#3F6080` | — |
+
+- Sobre un pastel el texto va siempre en tinta `#253B34` (5,8:1 a 6:1; 5,2:1 en el corazón de la barra), nunca en blanco.
+- El rojo `#B3261E` sigue reservado a «Eliminar N» en la revisión.
+- Alternativas con la misma claridad, por si el usuario prefiere otra: Salvia `#96C1A0` / `#588F67` / `#386344` y
+  Agua `#7EC3C0` / `#35908D` / `#1A6462`. Se cambian con `--pal-mint`, `--pal-mint-line` y `--pal-mint-deep`, y hay
+  que repetir los sellos (`brand/stamps/pastel.mjs`), `brand/palette.json` y los colores nativos.
+- Siguen con el turquesa antiguo: las capturas de la tienda (`scripts/compose-store-frames.mjs`) y la web. El icono no lo usa (café y rosa).

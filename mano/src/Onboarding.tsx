@@ -9,10 +9,8 @@ import { FiltersButton, Wordmark } from './Chrome';
 import { Tutorial } from './Tutorial';
 import { t } from './i18n';
 
-/* CocoWash's own generated postcards: no stock photos, no people, and no
-   character presented as final (character scenes come later). */
-const PHOTO = '/assets/demo/postcard-1.svg';
-const FAN = ['/assets/demo/postcard-2.svg', PHOTO, '/assets/demo/postcard-5.svg'];
+/* Coqui's own photos, the same camera roll the practice uses: no stock photos, no people. */
+const FAN = ['/assets/coqui/mountain.webp', '/assets/coqui/beach.webp', '/assets/coqui/flowers.webp'];
 
 /** The empty main screen behind the tour: header and an empty pile, inert. */
 function Ghost() {
