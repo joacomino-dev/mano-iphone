@@ -1572,3 +1572,6 @@ button.inspect-set{left:0;right:0;margin-inline:auto;width:fit-content;transform
   color:var(--cw-cream)!important;-webkit-text-stroke:3px var(--cw-outline);paint-order:stroke fill;letter-spacing:.02em}
 :is(.ob-next-label,.sheet-action:not(.secondary,.quiet,.destructive,.danger),.session-done .primary-empty,.scroll-cue,.tip-ok,.house-remove) svg:not(.coco-loader,.coco-loader *){
   overflow:visible;stroke:var(--cw-outline);stroke-width:36px;stroke-linejoin:round;paint-order:stroke fill}
+/* Joined Arabic letters and dense kanji fill up under a 3 px contour: a finer one, heavier type. */
+:is(:lang(ar),:lang(ja)) :is(.bar-word,.ob-next-label,.sheet-action:not(.secondary,.quiet,.destructive,.danger),.session-done .primary-empty,.scroll-cue,.mano-app .tip-ok,.house-remove){
+  -webkit-text-stroke-width:2px;letter-spacing:0;font-weight:700!important}

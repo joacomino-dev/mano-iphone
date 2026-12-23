@@ -134,7 +134,8 @@ class CocoReviewWidget : AppWidgetProvider() {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = Typeface.DEFAULT_BOLD
             textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 15f, metrics)
-            strokeWidth = 3f * metrics.density
+            // Finer for joined Arabic letters and dense kanji, which would fill up.
+            strokeWidth = (if (context.resources.configuration.locales[0].language in listOf("ar", "ja")) 2f else 3f) * metrics.density
             strokeJoin = Paint.Join.ROUND
         }
         val line = paint.fontMetrics

@@ -24,18 +24,18 @@ const SHOT = 1000, PT = SHOT / 440, SCREEN_X = (W - SHOT) / 2, SCREEN_Y = 626;
 // The three held swipes (swipe.ts: right keeps, left discards, up favorites) and what the pile
 // draws for each: the card's edge colour, the stamp's tilt (prototype.css .drag-stamp) and the photo.
 const HELD = {
-  '01-keep': { kind: 'keep', edge: [30, 116, 112], tilt: -8, photo: 'k1-beach-dog.webp' },
-  '03-delete': { kind: 'discard', edge: [78, 90, 104], tilt: 6, photo: 'd1-pocket.webp' },
+  '01-keep': { kind: 'keep', edge: [67, 145, 122], tilt: -8, photo: 'k1-beach-dog.webp' },
+  '03-delete': { kind: 'discard', edge: [63, 96, 128], tilt: 6, photo: 'd1-pocket.webp' },
   '02-favorite': { kind: 'favorite', edge: [163, 64, 90], tilt: 0, photo: 'k3-pier-friends.webp' },
 };
-// Highlight colour by action: turquoise keeps, graphite discards, pink favorites, coffee otherwise.
-const ACCENT = { '01-keep': '#1E7470', '02-favorite': '#B23E62', '03-delete': '#4E5A68' };
+// Highlight colour by action, the line tone of each pastel (≥ 3:1 on paper): mint keeps, sky deletes, pink favorites, coffee otherwise.
+const ACCENT = { '01-keep': '#43917A', '02-favorite': '#BF5C62', '03-delete': '#5A7EA3' };
 const dateOf = Object.fromEntries(manifest.items.map(i => [i.file, i.capturedAt.slice(0, 10)]));
 
 const css = `
 @font-face{font-family:Fredoka;src:url(${asset('fonts/fredoka-latin-600.woff2', 'font/woff2')}) format('woff2');font-weight:600}
 @font-face{font-family:'Patua One';src:url(${asset('fonts/patua-one-latin-400.woff2', 'font/woff2')}) format('woff2')}
-:root{--paper:#F2E7D5;--paper-light:#FAF6EE;--ink:#122D2E;--ink-soft:#3B4E4B;--coffee:#90481D;--teal:#1E7470;
+:root{--paper:#F3ECE1;--paper-light:#FFFDF7;--ink:#253B34;--ink-soft:#3C5049;--coffee:#90481D;--mint:#7DC5AE;
   --brand:Fredoka,"Hiragino Maru Gothic ProN","Yu Gothic UI","Meiryo","Segoe UI",Tahoma,sans-serif;
   --text:-apple-system,"SF Pro Text","Segoe UI","Yu Gothic UI","Meiryo",Tahoma,sans-serif}
 *{box-sizing:border-box;margin:0}
@@ -46,16 +46,16 @@ h1{font-family:var(--brand);font-weight:600;font-size:108px;line-height:1.02;let
 h1 em{font-style:normal;color:var(--accent,var(--coffee))}
 p{font-family:var(--text);font-weight:500;font-size:56px;line-height:1.26;color:var(--ink-soft);text-wrap:pretty;max-width:1000px}
 .screen{position:absolute;left:${SCREEN_X - 16}px;top:${SCREEN_Y - 16}px;padding:16px;border-radius:${Math.round(55 * PT) + 16}px;background:var(--ink);
-  box-shadow:0 2px 0 rgba(255,255,255,.35) inset,0 44px 90px rgba(18,45,46,.24),0 10px 24px rgba(18,45,46,.14)}
+  box-shadow:0 2px 0 rgba(255,255,255,.35) inset,0 44px 90px rgba(20,38,31,.24),0 10px 24px rgba(20,38,31,.14)}
 .screen img{display:block;width:${SHOT}px;height:${Math.round(SHOT * H / W)}px;border-radius:${Math.round(55 * PT)}px}
-.screen img.pending{object-fit:cover;opacity:.92}
-/* The decision bar's «Conservar» pill: teal, ink outline, cream ring, Patua One capitals */
-.pill{position:absolute;padding:20px 54px 24px;border-radius:999px;background:var(--teal);border:8px solid var(--ink);box-shadow:inset 0 0 0 7px var(--paper-light),0 18px 36px rgba(18,45,46,.22);
-  font:400 64px/1 'Patua One',var(--brand);letter-spacing:.03em;text-transform:uppercase;color:var(--paper-light);z-index:5}
+.screen img.pending{object-fit:cover${process.env.STORE_STAND_IN_FINAL === '1' ? '' : ';opacity:.92'}}
+/* The decision bar's «Conservar» pill: mint, ink outline and base, cream ring, white Patua One capitals with an ink contour */
+.pill{position:absolute;padding:20px 54px 24px;border-radius:999px;background:var(--mint);border:8px solid var(--ink);box-shadow:inset 0 0 0 9px var(--paper-light),0 9px 0 var(--ink),0 26px 40px rgba(20,38,31,.2);
+  font:400 64px/1 'Patua One',var(--brand);letter-spacing:.03em;text-transform:uppercase;color:var(--paper-light);-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;z-index:5}
 /* The lifted card: prototype.css .photo-card (paper-light, 8 pt frame, 32 pt caption) with the drag's coloured edge */
 .lift{position:absolute;transform-origin:0 0;z-index:3}
 .lift .card{position:absolute;inset:0;background:var(--paper-light);border-style:solid;border-radius:var(--r);transform:scale(1.035);transform-origin:50% 50%;
-  box-shadow:0 34px 70px rgba(18,45,46,.34),0 10px 22px rgba(18,45,46,.18)}
+  box-shadow:0 34px 70px rgba(20,38,31,.34),0 10px 22px rgba(20,38,31,.18)}
 .lift .card img{position:absolute;object-fit:cover}
 .lift time{position:absolute;font-family:"IBM Plex Mono",ui-monospace,Consolas,monospace;color:var(--ink-soft);letter-spacing:.06em;white-space:nowrap}
 .mark{position:absolute;display:flex;flex-direction:column;align-items:center;z-index:4;transform-origin:50% 0}

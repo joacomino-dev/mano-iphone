@@ -159,7 +159,11 @@ private struct Polaroid: View {
 /// text stroke: the ink is the same word drawn around itself.
 private struct Sticker: View {
     let title: LocalizedStringKey
-    private static let ring: [CGSize] = (0..<12).map { CGSize(width: 1.4 * cos(Double($0) * .pi / 6), height: 1.4 * sin(Double($0) * .pi / 6)) }
+    /// Finer for joined Arabic letters and dense kanji, which would fill up.
+    private static let ring: [CGSize] = {
+        let line = ["ar", "ja"].contains(Bundle.main.preferredLocalizations.first ?? "") ? 1.0 : 1.4
+        return (0..<12).map { CGSize(width: line * cos(Double($0) * .pi / 6), height: line * sin(Double($0) * .pi / 6)) }
+    }()
     var body: some View {
         ZStack {
             ForEach(Self.ring.indices, id: \.self) { word.foregroundStyle(Paint.ink).offset(Self.ring[$0]) }
