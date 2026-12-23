@@ -1345,4 +1345,12 @@ El usuario probó la 1.3 (54) en su iPhone y encontró fallos «que no tuvieron 
 - **Firma de Zángano Studio** oficial (la del cotizador) al pie del arranque.
 - Impacto para Codex: `sheet-nav-*`, `detail-back`, `support-stamp` y `cocowash-tips-v1` ya no existen; las pruebas usan `.ticket`, `.sheet-back` y `cocowash-filter-invite-v1`.
 - Compilación (el usuario: «Me gusta todo, manda a compilar»): 1.3 (55) desde `b997622` a TestFlight, ejecución 51267834534. Sin enviar a revisión. `Verify CocoWash Android` y `browser flows` PASS sobre `7b8ad10`; `Verify CocoWash release` PASS sobre `5e54873`.
-- Prueba nueva `testZGridSelectionSurvivesTermination` (`widget-probe.yml`, opción `grid_only`): selección larga, cierre forzado y recuperación en un iPhone simulado. Sin resultado todavía.
+- Prueba nueva `testZGridSelectionSurvivesTermination` (`widget-probe.yml`, opción `grid_only`): selección larga, cierre forzado y recuperación en un iPhone simulado. En el simulador el pellizco sintético no abre la cuadrícula: la recuperación tras cerrar la app queda sin comprobar en iPhone.
+
+## CW-CL-108 — Retoques tras probar la 1.3 (55) (2026-12-23)
+El usuario aprueba el movimiento («en serio que te luciste») y pide cinco retoques.
+- **Parpadeo entre menús**: al acabar el deslizamiento se quitaban las animaciones antes de que React ocultara la página anterior, y se pintaba un cuadro entera en su sitio. Ahora `settle` oculta primero (`flushSync`) y limpia después. Medido cuadro a cuadro: de 1 destello por cambio a 0. Prueba permanente `tests/sheet-pages-flow.mjs`.
+- **Deslizar entre menús**: Filtros · Ajustes · Adiós anuncios siguen al dedo; dentro de una página de Ajustes, hacia el lado de volver desde cualquier punto. Un movimiento corto y lento vuelve, el desplazamiento vertical no cambia de página y lo que hay bajo el dedo no se pulsa. Árabe en espejo.
+- **Cupones**: dibujo con margen y más aire; comprado, la parte larga mide lo mismo que sin comprar (250×126 a 390 pt), conserva la línea punteada y le queda un trozo de talón rasgado y chueco (`.ticket-tear`; el usuario vio raro el corte perfecto).
+- **Capturas**: un solo teléfono con un chat, dibujado en SVG (`brand/filters/screenshots.svg`, `draw.mjs`).
+- **Anillo de análisis**: duplicadas y Vision cuentan como un solo recorrido; antes se quedaba en 0 durante la primera parte.

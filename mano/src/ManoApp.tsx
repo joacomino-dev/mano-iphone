@@ -844,7 +844,10 @@ export function ManoApp() {
   const lastDecision=state.history.at(-1);
   // How far the analysis is, for the ring on «Filtros»; and once there is something to show, the
   // invitation to look at it (invite.ts), only with the pile at rest.
-  const looking=index.pending.vision||analyzing,lookingShare=index.photos?index.analyzed/index.photos:undefined;
+  const looking=index.pending.vision||analyzing,grouped=analyzing&&progress.total?progress.done/progress.total:0;
+  // Two passes over the library, duplicates first: one ring that never stands still at zero.
+  const twoPasses=useRef(false);if(analyzing)twoPasses.current=true;else if(!looking)twoPasses.current=false;
+  const seenShare=index.photos?index.analyzed/index.photos:0,lookingShare=twoPasses.current?(analyzing?grouped/2:.5+seenShare/2):index.photos?seenShare:undefined;
   const resting=session&&!splash&&onboarded&&!sheet&&!inspect&&!gridOpen&&!deckAd&&!error&&!money.askingTracking&&!!hand[0];
   const invitable=useRef({resting,looking,assets,state});invitable.current={resting,looking,assets,state};
   useEffect(()=>{if(!resting||!mayInvite(readInvite(),decidedHere.size))return;
@@ -982,8 +985,8 @@ export function ManoApp() {
           <button key={tab} type="button" aria-current={sheetTab===tab?'page':undefined} onClick={()=>{if(sheetTab!==tab){haptic('selection');setSheetTab(tab);}}}><span>{label}</span></button>)}<Marker index={sheetTabs.findIndex(([tab])=>tab===sheetTab)} className="tab-mark"/></nav>
         <div className="sheet-back" inert={!settingsDeep}><button type="button" onClick={()=>{haptic('selection');setSettingsPage('home');}} aria-label={t('Volver a Ajustes')}><CaretLeftIcon size={22} weight="bold" className="flip-rtl"/></button><strong>{SETTINGS_TITLE[settingsDeep?settingsPage:lastDetail.current]()}</strong></div>
       </div>
-      <Pages active={sheetTab} scroller={sheetScroller} pages={[
-        {id:'filters',keep:true,content:<><Filters filter={filterSetting.off?timeOrder(filterSetting):filterSetting} assets={assets} state={state} preview={draft=>prewarm(eligible(assets,state,draft,Date.now(),seed.current))} index={{sized:index.sized,total:rawAssets.length,analyzed:index.analyzed,photos:index.photos,measuring:index.pending.sizes,analyzing:index.pending.vision,grouping:analyzing,grouped:analyzing&&progress.total?progress.done/progress.total:undefined}} suggested={suggested} apply={value=>{resumeContext.current=undefined;setFilter(f=>({...value,geek:f.geek,off:undefined,startAt:undefined}));setSelected([]);setLock(NO_HAND);setSheet(null);haptic('light');setSpoken(t('Filtros aplicados'));}}/>{demo&&<button className="sheet-action secondary" onClick={()=>void resetDemo()}>{t('Reiniciar demostración')}</button>}</>},
+      <Pages active={sheetTab} scroller={sheetScroller} swipe={settingsDeep?undefined:id=>{haptic('selection');setSheetTab(id as typeof sheetTab);}} pages={[
+        {id:'filters',keep:true,content:<><Filters filter={filterSetting.off?timeOrder(filterSetting):filterSetting} assets={assets} state={state} preview={draft=>prewarm(eligible(assets,state,draft,Date.now(),seed.current))} index={{sized:index.sized,total:rawAssets.length,analyzed:index.analyzed,photos:index.photos,measuring:index.pending.sizes,analyzing:index.pending.vision,grouping:analyzing,grouped:analyzing&&progress.total?progress.done/progress.total:undefined,share:lookingShare}} suggested={suggested} apply={value=>{resumeContext.current=undefined;setFilter(f=>({...value,geek:f.geek,off:undefined,startAt:undefined}));setSelected([]);setLock(NO_HAND);setSheet(null);haptic('light');setSpoken(t('Filtros aplicados'));}}/>{demo&&<button className="sheet-action secondary" onClick={()=>void resetDemo()}>{t('Reiniciar demostración')}</button>}</>},
         // Mounted only when shown: measured while hidden, the VHS preview laid out at zero size.
         {id:'settings',content:<Suspense fallback={<CocoLoader size={44}/>}><DisplaySettingsPanel display={display} change={setDisplay} stampWordsAuto={stampWordsAuto} geek={!!filter.geek} setGeek={value=>setFilter(f=>({...f,geek:value}))} library={libraryActions} replayIntro={()=>{setSheet(null);setOnboarded(false);haptic('selection');}} testing={isNative&&DEVELOPER?{on:testMode,set:on=>setTestMode(on),ads:!adsOff,setAds:on=>{saveAdsOff(!on);setAdsOff(!on);haptic('selection');}}:undefined} page={settingsPage} setPage={setSettingsPage} scroller={sheetScroller}/></Suspense>},
         ...(money.available?[{id:'support',content:<PurchaseOptions money={money}/>}]:[]),

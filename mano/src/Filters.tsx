@@ -37,7 +37,9 @@ function DateCalendar({from,to,since,change}:{from?:string;to?:string;since:numb
 }
 
 /** Background measuring state shown next to the sets that depend on it. */
-export type IndexProgress = { sized: number; total: number; analyzed: number; photos: number; measuring: boolean; analyzing: boolean; grouping: boolean; grouped?: number };
+export type IndexProgress = { sized: number; total: number; analyzed: number; photos: number; measuring: boolean; analyzing: boolean; grouping: boolean; grouped?: number;
+  /** The whole analysis, duplicates and Vision together. */
+  share?: number };
 
 /** The quick filters (user, 2026-12-22): always the same drawing for each kind, never one of
  * the person's photos: clearer, private and nothing to load. The line says what goes in it; it
@@ -151,7 +153,7 @@ export function Filters({filter,assets,state,apply,index,preview,suggested}: {fi
  const pick=SETS.find(s=>s.value===smart)!;
  // What is still being looked at, and how far: the cards' rings and the line above them.
  const visionDone=index.photos?index.analyzed/index.photos:undefined,sizesDone=index.total?index.sized/index.total:undefined;
- const progressOf=(value:Smart)=>value==='heavy'?sizesDone:value==='similar'?index.grouped:visionDone;
+ const progressOf=(value:Smart)=>value==='heavy'?sizesDone:value==='similar'?index.grouped:index.grouping?undefined:visionDone;
  const analysing=visionPending||index.grouping||sizePending;
  const analysed=Math.min(index.photos?index.analyzed:index.sized,index.photos||index.total),analysable=index.photos||index.total;
  const pendingOf=(value:Smart)=>value==='similar'?index.grouping:value==='heavy'?sizePending:(value==='lowQuality'||value==='text')&&visionPending;
@@ -173,7 +175,7 @@ export function Filters({filter,assets,state,apply,index,preview,suggested}: {fi
   </section>
   {/* The first days the library is still being looked at (user, 2026-12-23: people opened this,
       saw it empty and left): how far it is, and that they can go on meanwhile. */}
-  <Morph id={analysing?'analysis':null} className="analysis-fold"><div className="analysis" role="status"><Ring size={26} value={visionPending?visionDone:sizePending?sizesDone:undefined}/><span><strong>{t('Analizando tus fotos')}</strong><small>{analysable?t('{done} de {total}. Puedes seguir mientras.',{done:formatNumber(analysed),total:formatNumber(analysable)}):t('Puedes seguir mientras.')}</small></span></div></Morph>
+  <Morph id={analysing?'analysis':null} className="analysis-fold"><div className="analysis" role="status"><Ring size={26} value={visionPending||index.grouping?index.share:sizePending?sizesDone:undefined}/><span><strong>{t('Analizando tus fotos')}</strong><small>{analysable&&!index.grouping?t('{done} de {total}. Puedes seguir mientras.',{done:formatNumber(analysed),total:formatNumber(analysable)}):t('Puedes seguir mientras.')}</small></span></div></Morph>
   <div className="notes" role="group" aria-label={t('Filtros rápidos')}>{sets().map(set=><Note key={set.value} set={set} summary={summaries[set.value]} chosen={smart===set.value} measuring={sizePending} pending={pendingOf(set.value)} progress={progressOf(set.value)} choose={()=>update({smart:set.value})}/>)}</div>
   {/* The reset sits next to «Aplicar» (1.2, user 2026-11-25: it has to be obvious) and only
       when there is something to reset. */}

@@ -112,3 +112,5 @@ and a short plain request; long prompts and follow-ups were refused.
   the calendar ticked, crowned with confetti, hugging a full cup.
 - Cut into `public/assets/coupons/*.webp` with `node brand/coupons/slice.mjs` (from `mano/`).
 - The ticket itself (outline, perforation, stub, torn edge) is CSS: `src/monetization.css`.
+- `filters/screenshots.svg` (23 December 2026, user): the Capturas card, drawn by hand — one phone with a chat
+  inside the corners of a capture. Export with `node brand/filters/draw.mjs`; it replaces the Gemini panel.

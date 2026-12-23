@@ -282,6 +282,7 @@ textos con hablantes nativos, 1.0.1 para lo que salga.
   CW-CL-107: movimiento único, barra con flecha fija, bordes, cupones, cuadrícula con selección guardada, memoria acotada, anillo de
   análisis e invitación a Filtros, tinta espresso, firma de Zángano. Pendiente: prueba del usuario con su fototeca (el cierre al
   seleccionar muchas fotos no se ha podido reproducir) y Android en un teléfono.
+- **R-93 · Retoques tras probar la 55: parpadeo, deslizar entre menús, cupones y Capturas (usuario, 2026-12-23) — Hecho en código · CL.** CW-CL-108.
 - **R-90 · Seguir el tamaño de letra del sistema en la interfaz web (auditoría, 2026-12-22) — Pendiente · CL.**
 - **R-88 · Widget «Revisar fotos» con 1 hora / 1 día / 1 semana / 1 mes (usuario, 2026-12-22) — En curso · CL.**
   CW-CL-104 y CW-CL-106: Polaroid con favoritas y botones con relieve en iOS y Android; comprobado en simulador y enviado con la 1.3 (54). Hecha la firma del

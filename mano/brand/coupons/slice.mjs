@@ -3,9 +3,9 @@
 // Run from mano/ (needs Edge): node brand/coupons/slice.mjs
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
-// Square windows on the 2688×1512 sheets, inside each panel's dark border: Coqui fills them.
-const WINDOWS = { year: [142, 452, 712], forever: [1016, 398, 736], coffee: [1880, 478, 660] };
-const YOURS = { year: [66, 354, 798], forever: [1016, 398, 736], coffee: [1884, 462, 680] };
+// Square windows on the 2688×1512 sheets, inside each panel's dark border: Coqui with some air around (user, 2026-12-23).
+const WINDOWS = { year: [110, 400, 756], forever: [984, 392, 760], coffee: [1842, 440, 716] };
+const YOURS = { year: [66, 354, 798], forever: [984, 392, 760], coffee: [1882, 430, 726] };
 const browser = await chromium.launch({ channel: 'msedge' }), page = await browser.newPage();
 for (const [sheet, windows, suffix] of [['new', WINDOWS, ''], ['yours', YOURS, '-yours']]) {
   const src = 'data:image/webp;base64,' + fs.readFileSync(`brand/coupons/${sheet}.webp`).toString('base64');
