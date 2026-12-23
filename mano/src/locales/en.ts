@@ -532,10 +532,11 @@ const table: Record<string, string> = {
   'Aquí el corazón las quita de Favoritas; no se eliminan.': 'Here the heart takes them out of Favorites; nothing is deleted.',
   'Vídeos pesados': 'Heavy videos',
   'De más de 50 MB, primero los más grandes.': 'Over 50 MB, biggest first.',
-  'hasta {size}': 'up to {size}',
-  'Libera hasta {size} si te quedas una de cada grupo.': 'Frees up to {size} if you keep one of each group.',
   'Tienes {n} favoritas; aquí salen las que faltan por revisar.': 'You have {n} favorites; these are the ones left to review.',
   'Hay filtros aplicados': 'Some filters are on',
+  'Libera unos {size} si te quedas una de cada grupo.': 'Frees about {size} if you keep one of each group.',
+  'Midiendo…': 'Measuring…',
+  'Sin medir': 'Not measured',
   'Última hora': 'Last hour',
   '1 h': '1 h',
   '24 h': '24 h',
@@ -548,9 +549,6 @@ const table: Record<string, string> = {
   'Todo el año': 'Whole year',
   'Todo el mes': 'Whole month',
   'Para luego': 'For later',
-  'Midiendo el peso…': 'Measuring size…',
-  'Peso sin medir': 'Size not measured',
-  'Al menos {size}': 'At least {size}',
   'Buscando…': 'Looking…',
 };
 export default table;

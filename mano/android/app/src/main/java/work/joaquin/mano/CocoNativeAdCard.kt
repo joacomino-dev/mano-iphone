@@ -92,12 +92,12 @@ class CocoNativeAdCard(context: Context, val ad: NativeAd, private val deck: Boo
         val creative = NativeAdView(context)
 
         // «Publicidad» in a dashed stamp frame, read first by TalkBack.
-        val stamp = text(12f, TURQUOISE, bold = true).apply {
+        val stamp = text(12f, MINT_DEEP, bold = true).apply {
             text = labels.stamp
             setPadding(dpi(8f), dpi(3f), dpi(8f), dpi(3f))
             background = GradientDrawable().apply {
                 cornerRadius = dp(3f)
-                setStroke(dpi(1.5f), TURQUOISE, dp(3f), dp(2f))
+                setStroke(dpi(1.5f), MINT_DEEP, dp(3f), dp(2f))
             }
         }
         val headline = text(if (deck) 17f else 15f, INK, bold = true).apply {
@@ -114,7 +114,7 @@ class CocoNativeAdCard(context: Context, val ad: NativeAd, private val deck: Boo
             ad.mediaContent?.let { mediaContent = it }
         }
         // The SDK handles the tap on the call to action; the view only draws it.
-        val action = text(if (deck) 15f else 14f, PAPER, bold = true).apply {
+        val action = text(if (deck) 15f else 14f, INK, bold = true).apply {
             text = ad.callToAction
             visibility = if (ad.callToAction == null) View.GONE else View.VISIBLE
             gravity = Gravity.CENTER
@@ -122,7 +122,7 @@ class CocoNativeAdCard(context: Context, val ad: NativeAd, private val deck: Boo
             setPadding(dpi(14f), dpi(6f), dpi(14f), dpi(6f))
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
-            background = GradientDrawable().apply { setColor(TEAL); cornerRadius = dp(100f) }
+            background = GradientDrawable().apply { setColor(MINT); cornerRadius = dp(100f) }
         }
         val icon = ImageView(context).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
@@ -312,7 +312,7 @@ class CocoNativeAdCard(context: Context, val ad: NativeAd, private val deck: Boo
         }
     }
 
-    /** Diagonal airmail stripes: turquoise, paper, heart pink, paper. */
+    /** Diagonal airmail stripes: mint, paper, heart pink, paper. */
     private class Airmail(private val tile: Float) : Drawable() {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         override fun draw(canvas: Canvas) {
@@ -322,7 +322,7 @@ class CocoNativeAdCard(context: Context, val ad: NativeAd, private val deck: Boo
             var start = b.left - b.height() - tile
             var i = 0
             while (start < b.right + tile) {
-                paint.color = if (i % 2 == 0) TURQUOISE else HEART
+                paint.color = if (i % 2 == 0) MINT else HEART
                 val w = tile * 9f / 28f; val h = b.height().toFloat()
                 val path = Path().apply {
                     moveTo(start, b.bottom.toFloat()); lineTo(start + w, b.bottom.toFloat())
@@ -353,11 +353,11 @@ class CocoNativeAdCard(context: Context, val ad: NativeAd, private val deck: Boo
         }
         // Same values as the web tokens (prototype.css) and the iOS letter.
         val IVORY = Color.rgb(255, 253, 247)
-        val INK = Color.rgb(37, 58, 58)
-        val INK_SOFT = Color.rgb(59, 78, 75)
-        val TEAL = Color.rgb(29, 64, 66)
-        val TURQUOISE = Color.rgb(30, 116, 112)
-        val HEART = Color.rgb(239, 154, 152)
+        val INK = Color.rgb(37, 59, 52)
+        val INK_SOFT = Color.rgb(60, 80, 73)
+        val MINT = Color.rgb(125, 197, 174)
+        val MINT_DEEP = Color.rgb(39, 101, 83)
+        val HEART = Color.rgb(241, 162, 164)
         val PAPER = Color.rgb(242, 231, 213)
         val EDGE = Color.rgb(217, 200, 172)
     }

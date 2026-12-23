@@ -413,13 +413,13 @@ final class CocoNativeAdCard: UIView {
     private let light = UIImpactFeedbackGenerator(style: .light)
 
     // Same values as the web tokens (prototype.css): --pal-surface, --pal-text,
-    // --cw-teal-800, --pal-turquoise, --pal-heart, --cw-paper, --cw-paper-edge.
+    // --pal-mint, --pal-mint-deep, --pal-heart, --cw-paper, --cw-paper-edge.
     private static let ivory = UIColor(red: 1.0, green: 0.992, blue: 0.969, alpha: 1)
-    private static let ink = UIColor(red: 0.145, green: 0.227, blue: 0.227, alpha: 1)
-    private static let inkSoft = UIColor(red: 0.231, green: 0.306, blue: 0.294, alpha: 1)
-    private static let teal = UIColor(red: 0.114, green: 0.251, blue: 0.259, alpha: 1)
-    private static let turquoise = UIColor(red: 0.118, green: 0.455, blue: 0.439, alpha: 1)
-    private static let heart = UIColor(red: 0.937, green: 0.604, blue: 0.596, alpha: 1)
+    private static let ink = UIColor(red: 0.145, green: 0.231, blue: 0.204, alpha: 1)
+    private static let inkSoft = UIColor(red: 0.235, green: 0.314, blue: 0.286, alpha: 1)
+    private static let mint = UIColor(red: 0.490, green: 0.773, blue: 0.682, alpha: 1)
+    private static let mintDeep = UIColor(red: 0.153, green: 0.396, blue: 0.325, alpha: 1)
+    private static let heart = UIColor(red: 0.945, green: 0.635, blue: 0.643, alpha: 1)
     private static let paper = UIColor(red: 0.949, green: 0.906, blue: 0.835, alpha: 1)
     private static let edge = UIColor(red: 0.851, green: 0.784, blue: 0.675, alpha: 1)
     private var reduced: Bool { UIAccessibility.isReduceMotionEnabled }
@@ -431,13 +431,13 @@ final class CocoNativeAdCard: UIView {
         if let maximum { return metrics.scaledFont(for: rounded, maximumPointSize: maximum) }
         return metrics.scaledFont(for: rounded)
     }
-    /// Diagonal airmail stripes: turquoise, paper, heart pink, paper.
+    /// Diagonal airmail stripes: mint, paper, heart pink, paper.
     private static let airmail: UIColor = {
         let tile = CGSize(width: 28, height: 28)
         let image = UIGraphicsImageRenderer(size: tile).image { ctx in
             CocoNativeAdCard.ivory.setFill(); ctx.fill(CGRect(origin: .zero, size: tile))
             let c = ctx.cgContext
-            for (i, color) in [CocoNativeAdCard.turquoise, CocoNativeAdCard.heart].enumerated() {
+            for (i, color) in [CocoNativeAdCard.mint, CocoNativeAdCard.heart].enumerated() {
                 color.setFill()
                 for shift in [-28.0, 0.0, 28.0] {
                     let x = CGFloat(i) * 14 + shift
@@ -465,8 +465,8 @@ final class CocoNativeAdCard: UIView {
         stamp.text = labels.stamp
         stamp.font = Self.font(12, .semibold, .caption1, maximum: 18)
         stamp.adjustsFontForContentSizeCategory = true
-        stamp.textColor = Self.turquoise
-        stamp.stroke = Self.turquoise
+        stamp.textColor = Self.mintDeep
+        stamp.stroke = Self.mintDeep
         stamp.setContentHuggingPriority(.required, for: .horizontal)
 
         let headline = UILabel()
@@ -486,8 +486,8 @@ final class CocoNativeAdCard: UIView {
 
         // The SDK handles the tap on the call to action; the button only draws it.
         var config = UIButton.Configuration.filled()
-        config.baseBackgroundColor = Self.teal
-        config.baseForegroundColor = Self.paper
+        config.baseBackgroundColor = Self.mint
+        config.baseForegroundColor = Self.ink
         config.cornerStyle = .capsule
         config.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 14, bottom: 6, trailing: 14)
         config.titleLineBreakMode = .byTruncatingTail

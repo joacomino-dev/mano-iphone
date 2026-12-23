@@ -26,7 +26,7 @@ export function Wordmark({ className = '' }: { className?: string; size?: number
   return <img className={`wordmark ${className}`} src="/assets/brand/cocowash-logo.svg" alt="" aria-hidden="true" draggable={false} decoding="async"/>;
 }
 
-/** Progress through the filtered pile: a turquoise track and the count on a
+/** Progress through the filtered pile: a mint track and the count on a
  * light capsule. Same accessible name as before («Revisados …»). */
 export function PileProgress({ reviewed, total, count }: { reviewed: number; total: number; count: ReactNode }) {
   const share = total ? Math.min(1, reviewed / total) : 0;

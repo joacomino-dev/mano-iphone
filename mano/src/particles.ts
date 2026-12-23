@@ -14,7 +14,7 @@ type Live = { el: HTMLElement; anim: Animation; channel: string };
 const MAX_ACTIVE = 24;
 /** The app's ease-out (`--cw-ease`). */
 const EASE_OUT = 'cubic-bezier(.2,.8,.2,1)';
-const PAPER = ['#1E7470', '#EF9A98', '#F4B63F', '#FCEFD9', '#8A4B2D', '#7CCBC2'];
+const PAPER = ['#7DC5AE', '#F1A2A4', '#F4B63F', '#FCEFD9', '#8A4B2D', '#99B8D6'];
 const live: Live[] = [];
 let layer: HTMLElement | null = null;
 

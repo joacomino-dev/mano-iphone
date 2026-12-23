@@ -130,7 +130,7 @@ test('«Duplicadas y parecidas»: only groups with two photos left, never videos
   const all = setSummary(lib, initialState(), similar, 10);
   assert.deepEqual([all.count, all.groups, all.bytes, all.unknown, all.videos], [4, 2, 300, 1, 0]);
   const two = setSummary([p('a1', 'g', { bytes: 300 }), p('a2', 'g', { bytes: 100 }), p('a3', 'g', { bytes: 200 })], initialState(), similar, 10);
-  assert.equal(two.freeable, 500, 'at most: the lightest one stays');
+  assert.equal(two.freeable, 400, 'about: an average one stays');
   // One of the pair marked for deletion: the other is no longer a duplicate.
   const dropped = decide(initialState(), ['a1'], 'discard', 10);
   assert.deepEqual([...liveGroups(lib, dropped)], ['h']);

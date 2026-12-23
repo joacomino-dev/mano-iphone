@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 
-/** CocoWash's one loader: a rinse ring. A turquoise arc that stretches and
+/** CocoWash's one loader: a rinse ring. A mint arc that stretches and
  * gathers as it turns, with a short pink swirl turning the other way inside —
  * water going round, no face. When real progress is known the arc shows it
  * (and stops turning); otherwise it is indeterminate. CSS-only motion on a tiny

@@ -7,7 +7,7 @@ import { t } from './i18n';
 /** The four decision marks. Each one differs by colour, shape, icon and word,
  * so no decision depends on colour alone, and the same icon (DecisionIcon) is
  * used on its button, its stamp and the tutorial:
- *  - keep: round turquoise seal with a check (or the seal level once kept);
+ *  - keep: round mint seal with a check (or the seal level once kept);
  *  - discard: dashed graphite ticket with a trash can, «Eliminar». It only
  *    queues the item: deletion happens in the final review with Photos' own
  *    confirmation, and everything stays recoverable until then;

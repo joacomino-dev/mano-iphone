@@ -25,7 +25,7 @@ try{
  const [bar,notes]=await Promise.all([page.locator('.tune-bar').boundingBox(),page.locator('.notes').boundingBox()]);
  assert.ok(bar.y<notes.y&&bar.height<=52,`thin bar above the cards (${bar.height})`);
  await page.waitForFunction(()=>/2 grupos/.test(document.querySelector('[data-set=similar] .note-facts')?.innerText??''));
- assert.match(await facts(page,'similar'),/2 grupos\s+hasta 3\sMB/);
+ assert.match(await facts(page,'similar'),/2 grupos\s+≈3\sMB/);
  assert.match(await facts(page,'all'),/12 fotos\s+12\sMB/);
  assert.match(await facts(page,'later'),/Vacío/);
  assert.equal(await page.getByRole('button',{name:'Ver 12 fotos'}).count(),1,'the button says what it opens');
@@ -41,7 +41,7 @@ try{
  await page.getByRole('button',{name:/^Fecha:/}).click();await page.getByRole('button',{name:'Elegir fechas'}).click();
  await page.getByLabel('Año',{exact:true}).selectOption('2019');await page.getByRole('button',{name:'Todo el año'}).click();
  assert.equal(await page.getByRole('button',{name:'Fecha: 2019'}).count(),1);
- assert.match(await facts(page,'all'),/3 fotos/);assert.match(await facts(page,'similar'),/1 grupo\s+hasta 1\sMB/);
+ assert.match(await facts(page,'all'),/3 fotos/);assert.match(await facts(page,'similar'),/1 grupo\s+≈1\sMB/);
  await page.locator('.filter-reset').click();assert.equal(await page.locator('.tune-panel').count(),0);
  results.push('a whole year in one tap; every card follows the bar');
  // Duplicates: a pile of groups only.
@@ -56,15 +56,15 @@ try{
  // Nothing on the phone: no picture, never a download; the weight is not invented.
  [context,page]=await open({nativeMedia:true,cloudOffline:true},undefined,()=>{for(const a of window.appleFixture.assets)delete a.bytes;});
  await sheet(page);await page.waitForTimeout(600);
- assert.match(await facts(page,'all'),/3 fotos\s+Peso sin medir/);
- results.push('iCloud-only library: «Peso sin medir»');
+ assert.match(await facts(page,'all'),/3 fotos\s+Sin medir/);
+ results.push('iCloud-only library: «Sin medir»');
  await context.close();
  // Four pages at a time: each check is independent.
  const cases=['es','en','fr','de','it','ar','ja'].flatMap(language=>[320,375].map(width=>({language,width})));
  const check=async({language,width})=>{
   const [context,page]=await open({measured:true,language},{width,height:667},library);await sheet(page);
   const bad=await page.evaluate(()=>{const out=[],b=document.querySelector('.filters-panel').getBoundingClientRect();
-   for(const e of document.querySelectorAll('.tune-cell,.tune-name,.tune-now,.note,.note-label strong,.note-facts,.filter-apply button,.sheet-tabs button')){const r=e.getBoundingClientRect();
+   for(const e of document.querySelectorAll('.tune-cell,.tune-name,.tune-now,.note,.note-text strong,.note-facts,.note-facts b,.filter-apply button,.sheet-tabs button')){const r=e.getBoundingClientRect();
     if(r.left<b.left-4||r.right>b.right+4||(!e.matches('.note')&&e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline'))out.push(`${e.className||e.tagName}:${e.innerText.slice(0,30)}`);}return out;});
   if(shots)await page.screenshot({path:`${shots}/filters-${language}-${width}.png`});
   await context.close();return bad.length?[`${language} ${width}: ${bad.join(', ')}`]:[];

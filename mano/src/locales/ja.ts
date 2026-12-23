@@ -519,10 +519,11 @@ const table: Record<string, string> = {
   'Aquí el corazón las quita de Favoritas; no se eliminan.': 'ここではハートでお気に入りから外れます。削除はされません。',
   'Vídeos pesados': '重い動画',
   'De más de 50 MB, primero los más grandes.': '50MB以上、大きい順。',
-  'hasta {size}': '最大{size}',
-  'Libera hasta {size} si te quedas una de cada grupo.': '各グループ1枚だけ残すと最大{size}空きます。',
   'Tienes {n} favoritas; aquí salen las que faltan por revisar.': 'お気に入りは{n}件。ここには未確認のものだけ出ます。',
   'Hay filtros aplicados': 'フィルタ適用中',
+  'Libera unos {size} si te quedas una de cada grupo.': '各グループ1枚だけ残すと約{size}空きます。',
+  'Midiendo…': '計測中…',
+  'Sin medir': '未計測',
   'Última hora': 'この1時間',
   '1 h': '1時間',
   '24 h': '24時間',
@@ -535,9 +536,6 @@ const table: Record<string, string> = {
   'Todo el año': '1年すべて',
   'Todo el mes': '1か月すべて',
   'Para luego': 'あとで',
-  'Midiendo el peso…': 'サイズを計測中…',
-  'Peso sin medir': 'サイズ未計測',
-  'Al menos {size}': '{size}以上',
   'Buscando…': '検索中…',
 };
 export default table;

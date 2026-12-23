@@ -121,7 +121,7 @@ function PolaroidCaption({ asset, settings, place, pending }: { asset: Asset; se
     {caption.when&&<span className="caption-when">{caption.when}</span>}
   </span>;
 }
-/** Kept before: the turquoise seal carries its level (times kept) as a numeral.
+/** Kept before: the mint seal carries its level (times kept) as a numeral.
  * Stamped across the card's lower-right edge, off the subject; a tap hides all
  * seals (Ajustes › Sellos brings them back). */
 function CardShare({ asset, sharing, share }: { asset: Asset; sharing: boolean; share: (asset: Asset) => Promise<void> }) {

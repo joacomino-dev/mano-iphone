@@ -14,8 +14,8 @@ private enum Reach: String, CaseIterable, Identifiable {
 
 private enum Paint {
     static let paper = Color(red: 0.953, green: 0.925, blue: 0.882)
-    static let ink = Color(red: 0.071, green: 0.176, blue: 0.180)
-    static let turquoise = Color(red: 0.118, green: 0.455, blue: 0.439)
+    static let ink = Color(red: 0.145, green: 0.231, blue: 0.204)
+    static let mint = Color(red: 0.490, green: 0.773, blue: 0.682)
 }
 
 private struct StillEntry: TimelineEntry { let date: Date }
@@ -45,11 +45,11 @@ private struct ReachButton: View {
             Text(reach.title)
                 .font(.system(.subheadline, design: .rounded).weight(.semibold))
                 .lineLimit(1).minimumScaleFactor(0.7)
-                .foregroundStyle(mode == .fullColor ? Color.white : Color.primary)
+                .foregroundStyle(mode == .fullColor ? Paint.ink : Color.primary)
                 .padding(.horizontal, 6)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(mode == .fullColor ? Paint.turquoise : Color.primary.opacity(0.16)))
+                    .fill(mode == .fullColor ? Paint.mint : Color.primary.opacity(0.16)))
         }
     }
 }

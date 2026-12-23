@@ -520,10 +520,11 @@ const table: Record<string, string> = {
   'Aquí el corazón las quita de Favoritas; no se eliminan.': 'Ici, le cœur les retire des Favoris ; rien n’est supprimé.',
   'Vídeos pesados': 'Vidéos lourdes',
   'De más de 50 MB, primero los más grandes.': 'Plus de 50 Mo, les plus lourdes d’abord.',
-  'hasta {size}': 'jusqu’à {size}',
-  'Libera hasta {size} si te quedas una de cada grupo.': 'Libère jusqu’à {size} si tu gardes une photo par groupe.',
   'Tienes {n} favoritas; aquí salen las que faltan por revisar.': 'Tu as {n} favoris ; voici ceux qu’il reste à trier.',
   'Hay filtros aplicados': 'Des filtres sont appliqués',
+  'Libera unos {size} si te quedas una de cada grupo.': 'Libère environ {size} si tu gardes une photo par groupe.',
+  'Midiendo…': 'Calcul…',
+  'Sin medir': 'Non mesuré',
   'Última hora': 'Dernière heure',
   '1 h': '1 h',
   '24 h': '24 h',
@@ -536,9 +537,6 @@ const table: Record<string, string> = {
   'Todo el año': 'Toute l’année',
   'Todo el mes': 'Tout le mois',
   'Para luego': 'Pour plus tard',
-  'Midiendo el peso…': 'Calcul du poids…',
-  'Peso sin medir': 'Poids non mesuré',
-  'Al menos {size}': 'Au moins {size}',
   'Buscando…': 'Recherche…',
 };
 export default table;

@@ -78,21 +78,21 @@ function Chips<T extends string | number>({ label, value, options, change }: { l
  return <div className="chip-grid" role="group" aria-label={label}>{options.map(([option, text]) => <button key={String(option)} type="button" className="chip" aria-pressed={value === option} onClick={() => change(option)}>{text}</button>)}</div>;
 }
 
-/** What the set weighs: exact, «al menos» when some originals are not measured, or why not yet.
- * Duplicates say what can be freed, not what they take: one of each group stays. */
+/** What the set weighs, large and with no words around it (user, 2026-12-22): exact when every
+ * original is measured; «+» when some are only in iCloud, so it weighs more; «≈» for duplicates,
+ * the estimate of what is freed when one of each group stays. */
 function weightLabel({ count, bytes, freeable, unknown }: SetSummary, measuring: boolean, duplicates = false) {
  if (!count) return '';
- if (duplicates && !unknown) return t('hasta {size}', { size: formatBytes(freeable, locale) ?? '' });
- const size = formatBytes(bytes, locale);
- if (!size) return measuring ? t('Midiendo el peso…') : t('Peso sin medir');
- return unknown ? t('Al menos {size}', { size }) : size;
+ const size = formatBytes(duplicates ? freeable : bytes, locale)?.replace(' ', '\u00a0');
+ if (!size) return measuring ? t('Midiendo…') : t('Sin medir');
+ return `${duplicates ? '≈' : ''}${size}${unknown ? '+' : ''}`;
 }
 function Note({ set, summary, chosen, pending, measuring, choose }: { set: typeof SETS[number]; summary: SetSummary; chosen: boolean; pending: boolean; measuring: boolean; choose: () => void }) {
  const amount = set.value === 'similar' ? tn('groups', summary.groups) : tn(!summary.videos ? 'photos' : summary.videos === summary.count ? 'videos' : 'files', summary.count);
  return <button type="button" className={`note${summary.count || pending ? '' : ' is-empty'}`} data-set={set.value} aria-pressed={chosen} onClick={choose}>
-  <img className="note-art" src={`/assets/filters/${set.value}.svg`} alt="" draggable={false}/>
-  <span className="note-label"><strong>{set.title()}</strong>
-   <span className="note-facts">{summary.count ? <><span>{amount}</span><span>{weightLabel(summary, measuring, set.value === 'similar').replace(/(\d) (?=\S+$)/, '$1\u00a0')}</span></> : <span>{pending ? t('Buscando…') : t('Vacío')}</span>}</span></span>
+  <img className="note-art" src={`/assets/filters/${set.value}.webp`} alt="" draggable={false}/>
+  <span className="note-text"><strong>{set.title()}</strong>
+   {summary.count ? <span className="note-facts"><span>{amount}</span><b>{weightLabel(summary, measuring, set.value === 'similar')}</b></span> : <span className="note-facts"><span>{pending ? t('Buscando…') : t('Vacío')}</span></span>}</span>
   {chosen && <span className="note-check" aria-hidden="true"><CheckIcon size={15} weight="bold"/></span>}
  </button>;
 }
@@ -113,7 +113,7 @@ export function Filters({filter,assets,state,apply,index,preview}: {filter:Filte
  // Every card answers to the bar above and counts exactly what its button opens.
  const barKey=JSON.stringify({...draft,smart:undefined,order:undefined});
  const summaries=useMemo(()=>{const now=Date.now();return Object.fromEntries(sets().map(({value})=>[value,setSummary(assets,state,{...draft,smart:value},now)])) as Record<Smart,SetSummary>;},[assets,state,barKey]);
- const {count,videos,freeable,unknown}=summaries[smart];
+ const {count,videos,freeable}=summaries[smart];
  const since=useMemo(()=>{let first=Infinity;for(const a of assets)if(a.date>0&&a.date<first)first=a.date;return new Date(Number.isFinite(first)?first:Date.now()).getFullYear();},[assets]);
  const visionPending=index.analyzing&&index.analyzed<index.photos;
  const sizePending=index.measuring&&index.sized<index.total;
@@ -146,12 +146,12 @@ export function Filters({filter,assets,state,apply,index,preview}: {filter:Filte
  };
  const pick=SETS.find(s=>s.value===smart)!;
  const pendingOf=(value:Smart)=>value==='similar'?index.grouping:value==='heavy'?sizePending:(value==='lowQuality'||value==='text')&&visionPending;
- const favorites=smart==='favorites'?favoritesTotal(assets,state,draft):0,free=smart==='similar'&&count&&!unknown?formatBytes(freeable,locale):undefined;
+ const favorites=smart==='favorites'?favoritesTotal(assets,state,draft):0,free=smart==='similar'&&count?formatBytes(freeable,locale):undefined;
  const note=invalid?(!draft.from||!draft.to?t('Elige desde y hasta para aplicar'):t('La fecha inicial debe ir antes de la final'))
   :smart==='similar'&&index.grouping?t('Buscando parecidas…')
   :smart==='heavy'&&sizePending?t('Midiendo el peso: {done} de {total}.',{done:index.sized,total:index.total})
   :pendingOf(smart)?t('Revisando tu fototeca en el iPhone: {done} de {total}. Irán apareciendo más.',{done:index.analyzed,total:index.photos})
-  :free?t('Libera hasta {size} si te quedas una de cada grupo.',{size:free})
+  :free?t('Libera unos {size} si te quedas una de cada grupo.',{size:free})
   :favorites>count?t('Tienes {n} favoritas; aquí salen las que faltan por revisar.',{n:favorites}):pick.line();
  // Says what happens next; with nothing left to review (the grid may still show some) it only applies.
  const go=invalid||!count?t('Aplicar filtros'):tn(videos===count?'seeVideos':videos?'seeFiles':'seePhotos',count);

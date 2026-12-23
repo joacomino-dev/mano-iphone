@@ -207,19 +207,19 @@ export function favoritesTotal(assets: Asset[], state: RecordState, filter: Filt
 /** What a post-it in Filtros says about its set: how many files, what they weigh
  * (`unknown` of them not measured, so the weight is «al menos»), how many groups of
  * similar photos. */
-/** `freeable`: at most what deleting frees when one photo of each group stays (duplicates only). */
+/** `freeable`: about what deleting frees when one photo of each group stays (duplicates only):
+ * which one stays is the person's choice, so it counts an average one. */
 export type SetSummary = { count: number; bytes: number; freeable: number; unknown: number; groups: number; videos: number };
 export function setSummary(assets: Asset[], state: RecordState, filter: Filter, now = Date.now()): SetSummary {
   const test = pileTest(state, filter, now, assets);
-  // Lightest photo of each group: keeping that one frees the most.
-  const groups = new Map<string, number>(); let count = 0, bytes = 0, unknown = 0, videos = 0;
+  const groups = new Map<string, { bytes: number; count: number }>(); let count = 0, bytes = 0, unknown = 0, videos = 0;
   for (const a of assets) {
     if (!test(a)) continue;
     count++; if (a.bytes) bytes += a.bytes; else unknown++;
     if (a.kind === 'video') videos++;
-    if (stackable(a)) groups.set(a.group!, Math.min(groups.get(a.group!) ?? Infinity, a.bytes ?? 0));
+    if (stackable(a)) { const g = groups.get(a.group!) ?? { bytes: 0, count: 0 }; g.bytes += a.bytes ?? 0; g.count++; groups.set(a.group!, g); }
   }
-  let kept = 0; for (const lightest of groups.values()) kept += lightest;
+  let kept = 0; for (const g of groups.values()) kept += g.bytes / g.count;
   return { count, bytes, freeable: Math.max(0, bytes - kept), unknown, groups: groups.size, videos };
 }
 /** The filters differ from the defaults (Modo Geek and «desde esta foto» are not filters).
