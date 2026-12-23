@@ -9,6 +9,10 @@ on:
         type: choice
         options: [xcode-27, macos-26, macos-26-intel]
         default: xcode-27
+      grid_only:
+        description: 'Only the grid test (a long selection that survives the app being closed)'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -31,6 +35,8 @@ jobs:
       - run: npm ci --no-audit --no-fund && npm run sync:ios
         working-directory: mano
       - run: bash scripts/apple-fixtures/widget-probe.sh
+        env:
+          GRID_ONLY: ${{ inputs.grid_only }}
       - if: always()
         uses: actions/upload-artifact@v4
         with:

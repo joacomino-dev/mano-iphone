@@ -1502,6 +1502,8 @@ final class WidgetHomeTests: XCTestCase {
     @MainActor
     func testZGridSelectionSurvivesTermination() throws {
         executionTimeAllowance = 900
+        // On its own the test brings the photos and gives the permission itself.
+        if ProcessInfo.processInfo.environment["COCO_GRID_ONLY"] == "1" { seedFavorites(); openCocoWash() }
         let app = XCUIApplication(bundleIdentifier: "work.joaquin.mano")
         app.launchArguments = ["-AppleLanguages", "(es)", "-AppleLocale", "es_ES"]
         app.terminate(); app.launch()
@@ -1513,14 +1515,15 @@ final class WidgetHomeTests: XCTestCase {
         Thread.sleep(forTimeInterval: 8)
         let tiles = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Foto, '"))
         for attempt in 1...4 where tiles.count < 6 {
-            app.webViews.firstMatch.pinch(withScale: 0.35, velocity: -1.6)
+            // On the window: the web view reports no usable centre while a photo is on screen.
+            app.windows.firstMatch.pinch(withScale: 0.35, velocity: -1.6)
             Thread.sleep(forTimeInterval: 4)
             print("COCOWASH_GRID open attempt=\(attempt) tiles=\(tiles.count)")
         }
         shot("grid-open")
         XCTAssertGreaterThanOrEqual(tiles.count, 6, "The grid did not open")
         // Older photos, with a real thumb's scroll: it must not select anything.
-        for _ in 1...3 { app.webViews.firstMatch.swipeDown(velocity: .fast); Thread.sleep(forTimeInterval: 1.5) }
+        for _ in 1...3 { app.windows.firstMatch.swipeDown(velocity: .fast); Thread.sleep(forTimeInterval: 1.5) }
         let counter = app.staticTexts.matching(NSPredicate(format: "label MATCHES '^[0-9.]+ seleccionadas?$'")).firstMatch
         XCTAssertFalse(counter.exists, "Scrolling selected photos")
         let window = app.windows.firstMatch

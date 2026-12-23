@@ -53,9 +53,11 @@ xcrun simctl install "$sim" "$out/Marker.app"
 xcrun simctl install "$sim" "$app"
 # Both permissions are given in the test, on the system's own prompt.
 status=0
+only=ManoUITests/WidgetHomeTests
+if [ "${GRID_ONLY:-false}" = true ]; then only=$only/testZGridSelectionSurvivesTermination; export TEST_RUNNER_COCO_GRID_ONLY=1; fi
 TEST_RUNNER_COCO_WIDGET_PROBE=1 xcodebuild -project mano/ios/App/App.xcodeproj -scheme ManoSmoke -configuration Release \
   -destination "platform=iOS Simulator,id=$sim" -derivedDataPath "$out/DerivedData" -resultBundlePath "$out/result.xcresult" \
-  -only-testing:ManoUITests/WidgetHomeTests test-without-building > "$out/test.log" 2>&1 || status=$?
+  "-only-testing:$only" test-without-building > "$out/test.log" 2>&1 || status=$?
 grep -E 'COCOWASH_(WIDGET|GRID)|error:|Test Case' "$out/test.log" | head -40 || true
 xcrun simctl io "$sim" screenshot "$out/final.png" >/dev/null 2>&1 || true
 mkdir -p "$out/shots"; xcrun xcresulttool export attachments --path "$out/result.xcresult" --output-path "$out/shots" || true
