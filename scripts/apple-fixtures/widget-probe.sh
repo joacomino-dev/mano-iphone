@@ -57,6 +57,11 @@ kill "$marker" 2>/dev/null || true
 
 xcrun simctl install "$sim" "$app"
 xcrun simctl privacy "$sim" grant photos work.joaquin.mano
+# As on a phone: the app is opened once before its widget is added. The picture also shows it starts.
+xcrun simctl launch "$sim" work.joaquin.mano
+sleep 25
+xcrun simctl io "$sim" screenshot "$out/app-first-launch.png" >/dev/null 2>&1 || true
+xcrun simctl terminate "$sim" work.joaquin.mano   # fails if it had already closed by itself
 status=0
 TEST_RUNNER_COCO_WIDGET_PROBE=1 xcodebuild -project mano/ios/App/App.xcodeproj -scheme ManoSmoke -configuration Release \
   -destination "platform=iOS Simulator,id=$sim" -derivedDataPath "$out/DerivedData" -resultBundlePath "$out/result.xcresult" \

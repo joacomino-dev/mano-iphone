@@ -38,5 +38,5 @@ jobs:
           retention-days: 5
           path: |
             work/widget-probe/shots
-            work/widget-probe/final.png
+            work/widget-probe/*.png
             work/widget-probe/*.log

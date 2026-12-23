@@ -1407,11 +1407,22 @@ final class WidgetHomeTests: XCTestCase {
         add.tap()
         let search = home.searchFields.firstMatch
         guard search.waitForExistence(timeout: 15) else { shot("no-search"); XCTFail("Widget gallery did not open"); return }
-        search.tap(); search.typeText("CocoWash")
-        Thread.sleep(forTimeInterval: 3); shot("gallery")
-        let row = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'CocoWash' AND elementType != %d", XCUIElement.ElementType.searchField.rawValue)).allElementsBoundByIndex
-            .first { $0.isHittable && $0.frame.minY > search.frame.maxY && $0.frame.height < 400 }
-        guard let row else { shot("no-result"); XCTFail("CocoWash is not in the widget gallery"); return }
+        // A widget reaches the gallery some seconds after its app is installed (41 s on the
+        // hosted Mac, run 51234569953): search again until it is there.
+        var row: XCUIElement?
+        for attempt in 1...12 where row == nil {
+            search.tap(); search.typeText("CocoWash")
+            Thread.sleep(forTimeInterval: 4)
+            row = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'CocoWash' AND NOT label BEGINSWITH 'No Results' AND elementType != %d", XCUIElement.ElementType.searchField.rawValue)).allElementsBoundByIndex
+                .first { $0.isHittable && $0.frame.minY > search.frame.maxY && $0.frame.height < 400 }
+            print("COCOWASH_WIDGET search attempt=\(attempt) found=\(row != nil)")
+            guard row == nil else { break }
+            let clear = home.buttons["Clear text"].firstMatch
+            if clear.exists { clear.tap() } else { search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 8)) }
+            Thread.sleep(forTimeInterval: 8)
+        }
+        shot("gallery")
+        guard let row else { XCTFail("CocoWash is not in the widget gallery"); return }
         row.tap()
         Thread.sleep(forTimeInterval: 3)
         if medium { home.swipeLeft(); Thread.sleep(forTimeInterval: 2) }
