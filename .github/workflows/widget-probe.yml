@@ -3,18 +3,24 @@ name: Widget on a simulated Home Screen
 # and keeps screenshots. Generated demo photos only.
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: 'Mac (any of the free pools; the widget is the same)'
+        type: choice
+        options: [xcode-27, macos-26, macos-26-intel]
+        default: xcode-27
 permissions:
   contents: read
 concurrency:
-  group: cocowash-widget-probe
+  group: cocowash-widget-probe-${{ inputs.runner }}
   cancel-in-progress: true
 jobs:
   widget:
     if: github.event.repository.private == false
-    runs-on: xcode-27
-    timeout-minutes: 40
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 60
     env:
-      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+      DEVELOPER_DIR: ${{ inputs.runner == 'xcode-27' && '/Applications/Xcode_27.1.app/Contents/Developer' || '/Applications/Xcode_26.6.app/Contents/Developer' }}
     steps:
       - uses: actions/checkout@v4
         with:
