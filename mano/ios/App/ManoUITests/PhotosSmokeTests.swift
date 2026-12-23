@@ -1507,6 +1507,9 @@ final class WidgetHomeTests: XCTestCase {
         app.terminate(); app.launch()
         let finish = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Terminar")).firstMatch
         XCTAssertTrue(finish.waitForExistence(timeout: 240), "The session did not open")
+        // The widget left «1 day» on, and the generated photos are older.
+        let reset = app.buttons["Resetear filtros"].firstMatch
+        if reset.waitForExistence(timeout: 10) { reset.tap() }
         Thread.sleep(forTimeInterval: 8)
         let tiles = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Foto, '"))
         for attempt in 1...4 where tiles.count < 6 {

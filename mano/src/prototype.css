@@ -1194,7 +1194,7 @@ input:not([type=checkbox]):not([type=range]),textarea{-webkit-user-select:text;u
 /* Empty pile: «Cambiar filtros» and «Resetear filtros» share one width, so the
    secondary outline never reads heavier than the primary. */
 .empty-state .primary-empty,.empty-state .secondary-empty{min-width:236px;justify-content:center}
-.empty-state .secondary-empty{margin-top:var(--cw-space-1)}
+.empty-state .secondary-empty{margin-top:var(--cw-space-3)}
 
 /* 2026-11-12 (user, second pass): the grid sits in the main screen's own frame
    (.on-device padding, .archive-header, .archive-progress), so its buttons land
@@ -1608,6 +1608,8 @@ button.inspect-set{left:0;right:0;margin-inline:auto;width:fit-content;transform
 .filters-icon>svg:not(.ring){transition:transform var(--cw-move) var(--cw-ease-move)}
 .filters-icon.is-analysing>svg:not(.ring){transform:scale(.62)}
 .filters-icon .ring{position:absolute;inset:50% auto auto 50%;margin:-13px 0 0 -13px}
+/* With a filter on as well, the dot moves off the ring's start: below, where it covers nothing. */
+.filters-icon.is-analysing i{top:auto;bottom:-6px;inset-inline-end:-6px}
 /* «Encontré 48 duplicadas» (FilterInvite.tsx): under «Filtros», over nothing it blocks. */
 .invite-layer{position:absolute;z-index:60;top:calc(var(--cw-safe-top,env(safe-area-inset-top)) + 70px);inset-inline:var(--cw-gutter);display:flex;pointer-events:none}
 .mano-app .invite{position:relative;display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:var(--cw-space-3);max-width:340px;padding:7px 14px 7px 7px;padding-inline:7px 14px;border:0;border-radius:17px;background:var(--cw-paper-light);color:var(--cw-ink);text-align:start;box-shadow:0 0 0 1px rgba(46,29,21,.1),0 12px 30px -8px rgba(46,29,21,.38);pointer-events:auto;touch-action:none;transform-origin:52px 0}
