@@ -4,8 +4,8 @@
 
 El usuario probó la 1.3 (54) y encontró fallos; **retirada de la revisión** (DEVELOPER_REJECTED). Corregido: movimiento único en menús,
 flecha de volver fija, bordes, cupones nuevos, controles más discretos, trucos retirados, cuadrícula con selección que se guarda,
-memoria acotada en iPhone, anillo de análisis e invitación a Filtros, tinta espresso y firma de Zángano. **1.3 (55) subida a TestFlight el
-2026-12-23** (ejecución 51267834534), sin enviar a revisión: el usuario la prueba antes.
+memoria acotada en iPhone, anillo de análisis e invitación a Filtros, tinta espresso y firma de Zángano. 1.3 (55) probada por el usuario;
+**1.3 (56) subida a TestFlight el 2026-12-23** (ejecución 51341054176, CW-CL-108), sin enviar a revisión: la prueba antes.
 
 ## Claude CW-CL-106 — widget con Polaroid y 1.3 (2026-12-22)
 

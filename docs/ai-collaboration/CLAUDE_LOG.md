@@ -1354,3 +1354,4 @@ El usuario aprueba el movimiento («en serio que te luciste») y pide cinco reto
 - **Cupones**: dibujo con margen y más aire; comprado, la parte larga mide lo mismo que sin comprar (250×126 a 390 pt), conserva la línea punteada y le queda un trozo de talón rasgado y chueco (`.ticket-tear`; el usuario vio raro el corte perfecto).
 - **Capturas**: un solo teléfono con un chat, dibujado en SVG (`brand/filters/screenshots.svg`, `draw.mjs`).
 - **Anillo de análisis**: duplicadas y Vision cuentan como un solo recorrido; antes se quedaba en 0 durante la primera parte.
+- 1.3 (56) desde `6e55176` a TestFlight, ejecución 51341054176. Unitarias 172, Playwright 41, 21 flujos, build nativa y `Verify CocoWash Android` PASS. Sin enviar a revisión.
