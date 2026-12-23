@@ -1509,6 +1509,14 @@ final class WidgetHomeTests: XCTestCase {
         app.terminate(); app.launch()
         let finish = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Terminar")).firstMatch
         XCTAssertTrue(finish.waitForExistence(timeout: 240), "The session did not open")
+        // The app's word before Apple's tracking question, and the question itself: declined.
+        let proceed = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Continuar")).firstMatch
+        if proceed.waitForExistence(timeout: 20) {
+            proceed.tap()
+            let decline = home.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Not to Track' OR label CONTAINS[c] 'no rastree'")).firstMatch
+            if decline.waitForExistence(timeout: 20) { decline.tap() }
+            Thread.sleep(forTimeInterval: 4)
+        }
         // The widget left «1 day» on, and the generated photos are older.
         let reset = app.buttons["Resetear filtros"].firstMatch
         if reset.waitForExistence(timeout: 10) { reset.tap() }
