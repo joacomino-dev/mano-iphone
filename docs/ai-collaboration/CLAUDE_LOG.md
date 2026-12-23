@@ -1355,3 +1355,4 @@ El usuario aprueba el movimiento («en serio que te luciste») y pide cinco reto
 - **Capturas**: un solo teléfono con un chat, dibujado en SVG (`brand/filters/screenshots.svg`, `draw.mjs`).
 - **Anillo de análisis**: duplicadas y Vision cuentan como un solo recorrido; antes se quedaba en 0 durante la primera parte.
 - 1.3 (56) desde `6e55176` a TestFlight, ejecución 51341054176. Unitarias 172, Playwright 41, 21 flujos, build nativa y `Verify CocoWash Android` PASS. Sin enviar a revisión.
+- Envío (el usuario: «Ya la probé, envíala a Apple»): 35 capturas, textos y novedades en 8 fichas (ejecución 51352180212) y 1.3 (56) a revisión (51353003768): **WAITING_FOR_REVIEW**, publicación automática al aprobarse.

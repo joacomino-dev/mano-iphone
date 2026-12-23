@@ -512,3 +512,4 @@ Ya resuelto: responsable legal/contacto, mantener monetización, dos hosts de tr
 - 2026-12-22 · Claude · CW-CL-105 · R-91: paleta pastel en web y nativo, tarjetas de filtro con dibujo grande, imágenes de filtros y tutorial hechas con Gemini. Unitarias 172, 20 flujos, Playwright 41 y build web PASS; compilación nativa pendiente.
 - 2026-12-22 · Claude · CW-CL-106 · R-88/R-91: widget con Polaroid de favoritas, letra blanca con borde, 35 capturas y textos de la 1.3 en 7 idiomas. Kotlin y Swift compilan en CI.
 - 2026-12-23 · Claude · CW-CL-107 · R-92: 1.3 (54) retirada de revisión y corregida con las diez observaciones del usuario. Unitarias 172, flujos de navegador, Playwright 41 y build nativa PASS.
+- 2026-12-23 · Claude · CW-CL-108 · R-93: retoques tras la 55; 1.3 (56) probada por el usuario y enviada a revisión de Apple.
