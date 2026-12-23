@@ -3,4 +3,5 @@
 "widget.24h" = "1 jour";
 "widget.7d" = "1 semaine";
 "widget.30d" = "1 mois";
-"widget.about" = "Ouvre CocoWash sur tes photos les plus récentes.";
+"widget.about" = "Tes favorites dans un Polaroid et des raccourcis vers tes dernières photos.";
+"widget.favorites" = "Afficher mes photos favorites";

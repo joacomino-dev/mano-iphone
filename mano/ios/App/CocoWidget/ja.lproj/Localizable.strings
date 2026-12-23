@@ -3,4 +3,5 @@
 "widget.24h" = "1日";
 "widget.7d" = "1週間";
 "widget.30d" = "1か月";
-"widget.about" = "CocoWashで最近の写真を開きます。";
+"widget.about" = "お気に入りをポラロイド風に表示し、最近の写真をすぐに見直せます。";
+"widget.favorites" = "お気に入りの写真を表示";

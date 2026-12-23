@@ -3,6 +3,7 @@
     <!-- «Sello y papel»: paper #F3ECE1, ink #253B34, mint #7DC5AE. -->
     <color name="cocowash_paper">#F3ECE1</color>
     <color name="cocowash_ink">#253B34</color>
+    <color name="cocowash_card">#FFFDF7</color>
     <color name="cocowash_mint">#7DC5AE</color>
     <color name="colorPrimary">#7DC5AE</color>
     <color name="colorPrimaryDark">#253B34</color>

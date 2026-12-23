@@ -1,0 +1,36 @@
+name: Widget on a simulated Home Screen
+# By hand only. Builds the app, adds the real widget to a disposable simulator's Home Screen
+# and keeps screenshots. Generated demo photos only.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cocowash-widget-probe
+  cancel-in-progress: true
+jobs:
+  widget:
+    if: github.event.repository.private == false
+    runs-on: macos-26
+    timeout-minutes: 40
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund && npm run sync:ios
+        working-directory: mano
+      - run: bash scripts/apple-fixtures/widget-probe.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: widget-home-screen
+          retention-days: 5
+          path: |
+            work/widget-probe/shots
+            work/widget-probe/final.png
+            work/widget-probe/*.log

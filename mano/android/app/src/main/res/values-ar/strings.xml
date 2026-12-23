@@ -5,5 +5,7 @@
     <string name="widget_24h">يوم</string>
     <string name="widget_7d">أسبوع</string>
     <string name="widget_30d">شهر</string>
-    <string name="widget_about">يفتح CocoWash على أحدث صورك.</string>
+    <string name="widget_about">صورك المفضلة في إطار بولارويد، واختصارات لأحدث صورك.</string>
+    <string name="widget_favorites">عرض صوري المفضلة</string>
+    <string name="widget_coqui">عرض Coqui</string>
 </resources>

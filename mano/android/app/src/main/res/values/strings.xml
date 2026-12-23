@@ -10,5 +10,7 @@
     <string name="widget_24h">1 day</string>
     <string name="widget_7d">1 week</string>
     <string name="widget_30d">1 month</string>
-    <string name="widget_about">Opens CocoWash with the latest from your camera roll.</string>
+    <string name="widget_about">Your favorites in a Polaroid, and shortcuts to the latest in your camera roll.</string>
+    <string name="widget_favorites">Show my favorite photos</string>
+    <string name="widget_coqui">Show Coqui</string>
 </resources>

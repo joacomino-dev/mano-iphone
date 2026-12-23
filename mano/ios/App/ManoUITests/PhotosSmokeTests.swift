@@ -1375,3 +1375,67 @@ final class PhotosSmokeTests: XCTestCase {
         add(shot)
     }
 }
+
+/// The widget on the Home Screen, added as a person would (scripts/apple-fixtures/widget-probe.sh).
+final class WidgetHomeTests: XCTestCase {
+    private let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["COCO_WIDGET_PROBE"] == "1", "Runs only in the widget probe workflow")
+    }
+
+    @MainActor
+    private func shot(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name; attachment.lifetime = .keepAlways; add(attachment)
+    }
+
+    @MainActor
+    private func button(_ text: String) -> XCUIElement {
+        home.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", text)).firstMatch
+    }
+
+    @MainActor
+    private func addWidget(medium: Bool) {
+        XCUIDevice.shared.press(.home); XCUIDevice.shared.press(.home)
+        home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72)).press(forDuration: 2.5)
+        let edit = home.buttons["Edit"].firstMatch
+        if edit.waitForExistence(timeout: 8) { edit.tap() }
+        let add = button("Add Widget")
+        guard add.waitForExistence(timeout: 8) else { shot("no-add-widget"); XCTFail("Add Widget not offered"); return }
+        add.tap()
+        let search = home.searchFields.firstMatch
+        guard search.waitForExistence(timeout: 15) else { shot("no-search"); XCTFail("Widget gallery did not open"); return }
+        search.tap(); search.typeText("CocoWash")
+        Thread.sleep(forTimeInterval: 3); shot("gallery")
+        let row = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'CocoWash' AND elementType != %d", XCUIElement.ElementType.searchField.rawValue)).allElementsBoundByIndex
+            .first { $0.isHittable && $0.frame.minY > search.frame.maxY && $0.frame.height < 400 }
+        guard let row else { shot("no-result"); XCTFail("CocoWash is not in the widget gallery"); return }
+        row.tap()
+        Thread.sleep(forTimeInterval: 3)
+        if medium { home.swipeLeft(); Thread.sleep(forTimeInterval: 2) }
+        shot(medium ? "gallery-medium" : "gallery-small")
+        button("Add Widget").tap()
+        Thread.sleep(forTimeInterval: 2)
+        if button("Done").exists { button("Done").tap() } else { XCUIDevice.shared.press(.home) }
+    }
+
+    @MainActor
+    func testWidgetShowsAFavorite() throws {
+        addWidget(medium: false)
+        addWidget(medium: true)
+        // The first timeline reads and draws six photos.
+        Thread.sleep(forTimeInterval: 25)
+        shot("home")
+        let day = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'Review photos: 1 day'")).firstMatch
+        print("COCOWASH_WIDGET button=\(day.exists)")
+        XCTAssertTrue(day.waitForExistence(timeout: 5), "The medium widget's buttons are not on the Home Screen")
+        day.tap()
+        let app = XCUIApplication(bundleIdentifier: "work.joaquin.mano")
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60), "The button did not open CocoWash")
+        Thread.sleep(forTimeInterval: 12)
+        shot("opened-from-widget")
+        print("COCOWASH_WIDGET opened=true")
+    }
+}

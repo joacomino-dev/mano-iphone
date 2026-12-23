@@ -2,6 +2,7 @@ import Foundation
 import UIKit
 import Capacitor
 import Photos
+import WidgetKit
 import PhotosUI
 import Vision
 import AVFoundation
@@ -173,12 +174,17 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
     /// The home-screen widget opens `cocowash://review?range=…` (CocoWidget.swift). Kept until
     /// the web side listens: on a cold start the link arrives before the interface is ready.
     private var widgetLink: NSObjectProtocol?
+    /// The widget reads Favorites by itself; leaving the app is when they may have changed.
+    private var widgetRefresh: NSObjectProtocol?
     override public func load() {
         widgetLink = NotificationCenter.default.addObserver(forName: .capacitorOpenURL, object: nil, queue: .main) { [weak self] note in
             guard let url = (note.object as? [String: Any?])?["url"] as? URL, url.scheme == "cocowash", url.host == "review",
                   let range = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "range" })?.value,
                   ["1h", "24h", "7d", "30d"].contains(range) else { return }
             self?.notifyListeners("openReview", data: ["range": range], retainUntilConsumed: true)
+        }
+        widgetRefresh = NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
+            WidgetCenter.shared.reloadAllTimelines()
         }
     }
     private let geocoder = CLGeocoder()

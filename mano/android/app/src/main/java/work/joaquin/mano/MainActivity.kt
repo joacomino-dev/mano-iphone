@@ -63,5 +63,7 @@ class MainActivity : BridgeActivity() {
         }
     }
 
+    override fun onStop() { super.onStop(); CocoReviewWidget.refresh(this) }
+
     override fun onDestroy() { fullscreenClient?.exitFullscreen();super.onDestroy() }
 }

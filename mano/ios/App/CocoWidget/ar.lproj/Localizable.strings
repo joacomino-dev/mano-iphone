@@ -3,4 +3,5 @@
 "widget.24h" = "يوم";
 "widget.7d" = "أسبوع";
 "widget.30d" = "شهر";
-"widget.about" = "يفتح CocoWash على أحدث صورك.";
+"widget.about" = "صورك المفضلة في إطار بولارويد، واختصارات لأحدث صورك.";
+"widget.favorites" = "عرض صوري المفضلة";

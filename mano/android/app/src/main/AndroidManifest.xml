@@ -46,6 +46,17 @@
                 android:resource="@xml/widget_review_info" />
         </receiver>
 
+        <!-- The widget's only choice: the person's favourites or Coqui. -->
+        <activity
+            android:name=".CocoWidgetOptions"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <!-- Gradle injects the channel-specific AdMob app ID; store builds reject samples. -->
         <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="${admobAppId}" />
         <!-- Ads start only after the consent form (CocoMonetizationPlugin), never at launch. -->

@@ -5,5 +5,7 @@
     <string name="widget_24h">1日</string>
     <string name="widget_7d">1週間</string>
     <string name="widget_30d">1か月</string>
-    <string name="widget_about">CocoWashで最近の写真を開きます。</string>
+    <string name="widget_about">お気に入りをポラロイド風に表示し、最近の写真をすぐに見直せます。</string>
+    <string name="widget_favorites">お気に入りの写真を表示</string>
+    <string name="widget_coqui">Coquiを表示</string>
 </resources>
