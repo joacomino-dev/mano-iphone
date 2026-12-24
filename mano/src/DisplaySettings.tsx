@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { BookmarkSimpleIcon, CameraIcon, FilmStripIcon, HandTapIcon, BooksIcon, ImageSquareIcon, CloudArrowDownIcon, GraduationCapIcon, PlayCircleIcon, CaretRightIcon, LightbulbIcon, StackIcon, SquaresFourIcon, MagnifyingGlassPlusIcon, PushPinIcon, FolderSimplePlusIcon, FlaskIcon, TranslateIcon, LifebuoyIcon, QuestionIcon, ShieldCheckIcon } from '@phosphor-icons/react';
+import { useState, type ReactNode } from 'react';
+import { BookmarkSimpleIcon, CameraIcon, FilmStripIcon, HandTapIcon, BooksIcon, ImageSquareIcon, CloudArrowDownIcon, GraduationCapIcon, PlayCircleIcon, CaretRightIcon, LightbulbIcon, StackIcon, SquaresFourIcon, ChatTextIcon, MagnifyingGlassPlusIcon, PushPinIcon, FolderSimplePlusIcon, FlaskIcon, TranslateIcon, LifebuoyIcon, QuestionIcon, ShieldCheckIcon } from '@phosphor-icons/react';
 import { helpUrl, openLink, privacyUrl } from './links';
 import type { Asset } from './domain';
 import { DATE_FORMATS, formatDate, formatTime, polaroidCaption, type DateFormat, type DisplaySettings, type OsdSize } from './meta';
@@ -8,6 +8,7 @@ import { haptic } from './haptics';
 import { PREVIEW_QUALITIES, type PreviewQuality } from './preview';
 import { LANGS, languageChoice, locale, setLanguage, t, type Lang } from './i18n';
 import { onAndroid } from './locales/android';
+import { DEVELOPER } from './channel';
 import { Morph, Pages } from './Motion';
 import { SETTINGS_PAGES, type SettingsPage } from './settingsPages';
 
@@ -163,6 +164,7 @@ export function DisplaySettingsPanel({ display, change, stampWordsAuto = true, g
         <Switch label={t('Modo de prueba')} hint={t('Postales de ejemplo: nada toca tu biblioteca. Anuncios de prueba frecuentes.')} checked={testing.on} change={testing.set}/>
         <Switch label={t('Anuncios')} hint={t('Apágalos para ver la app como quien pagó por quitarlos.')} checked={testing.ads} change={testing.setAds}/>
       </div>
+      {DEVELOPER && <PhraseTest/>}
     </Section>}
   </div>;
   return <Pages deep active={page} back={() => { haptic('selection'); setPage('home'); }} scroller={scroller}
@@ -176,12 +178,26 @@ function NavRow({ icon, tone, title, value, open }: { icon: ReactNode; tone: str
   </button>;
 }
 
+/** Development builds: the phrases kept apart, read by Apple's model on this phone (askEval.ts).
+ * The figure the roadmap asks for; it cannot be had without an iPhone. */
+function PhraseTest() {
+  const [text, setText] = useState('');
+  const run = async () => {
+    const [{ evaluate, readPhrases }, { default: phrases }, { Library }] = await Promise.all([import('./askEval'), import('../tests/fixtures/phrases-heldout.txt?raw'), import('./library')]);
+    let state = ''; const list = readPhrases(phrases);
+    const score = await evaluate(list, async (phrase, unknown, language) => { const answer = await Library.understand({ text: phrase, unknown, language }); state = answer.state; return answer.reading; }, done => setText(`${done} / ${list.length}`));
+    const share = (n: number) => `${Math.round(n / score.total * 100)} % (${n}/${score.total})`;
+    setText([`state: ${state}`, `model: ${share(score.model)}`, `rules: ${share(score.rules)}`, `both: ${share(score.both)}`, `${(score.seconds / score.total).toFixed(2)} s`, '', ...score.wrong].join('\n'));
+  };
+  return <><button type="button" className="sheet-action secondary" onClick={() => void run().catch(e => setText(String(e)))}>Apple Intelligence · test</button>{text && <pre className="phrase-test">{text}</pre>}</>;
+}
 /** Ajustes › Trucos: every advanced gesture in one place. Nothing on the pile interrupts to
  * teach them any more (user, 2026-12-23): people find them, or look here. */
 function TipsList() {
   const rows: [ReactNode, string, string][] = [
     [<StackIcon size={22} weight="bold"/>, t('Grupos de fotos'), t('Toca la foto para ver la siguiente.')],
     [<SquaresFourIcon size={22} weight="bold"/>, t('Ver juntas'), t('Abre un grupo entero, marca las que te gustan y decide todas de una vez.')],
+    [<ChatTextIcon size={22} weight="bold"/>, t('Pídelo con tus palabras'), t('En Filtros escribe, por ejemplo, «fotos de hace 5 días con mi perro». También puedes dictarlo con el micrófono del teclado.')],
     [<MagnifyingGlassPlusIcon size={22} weight="bold"/>, t('Ampliar'), t('Pellizca la foto para verla de cerca.')],
     [<PushPinIcon size={22} weight="bold"/>, t('Anclar'), t('Mantén pulsada la foto y arrástrala hasta Anclar.')],
     [<BookmarkSimpleIcon size={22} weight="bold"/>, t('Sellos'), t('El sello indica que ya la revisaste y te la quedaste. Vuelve de vez en cuando por si cambias de idea.')],

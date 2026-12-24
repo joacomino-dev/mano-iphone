@@ -7,20 +7,9 @@ import { formatNumber, locale, t, tn } from './i18n';
 import { onAndroid } from './locales/android';
 import { formatBytes } from './meta';
 import { Marker, Morph, Ring } from './Motion';
+import { AskBar } from './AskBar';
+import { rangeName, wholeMonth, wholeYear } from './filterChips';
 
-const pad = (n: number) => String(n).padStart(2, '0');
-const lastDay = (year: number, month: number) => new Date(year, month + 1, 0).getDate();
-/** A whole year or month as a custom range, and its short name back from one. */
-const wholeYear = (year: number) => ({ from: `${year}-01-01`, to: `${year}-12-31` });
-const wholeMonth = (year: number, month: number) => ({ from: `${year}-${pad(month + 1)}-01`, to: `${year}-${pad(month + 1)}-${pad(lastDay(year, month))}` });
-function rangeName(from?: string, to?: string) {
- if (!from || !to) return t('A medida');
- const [year, month] = from.split('-').map(Number);
- const same = (range: { from: string; to: string }) => range.from === from && range.to === to;
- if (same(wholeYear(year))) return String(year);
- if (same(wholeMonth(year, month - 1))) return new Date(year, month - 1, 1).toLocaleDateString(locale, { month: 'short', year: 'numeric' });
- return t('A medida');
-}
 /** Week days from Monday, in the app's language (narrow forms: L M X J V S D). */
 const weekDays = () => Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(locale, { weekday: 'narrow' }).format(new Date(2024, 0, 1 + i)));
 function DateCalendar({from,to,since,change}:{from?:string;to?:string;since:number;change:(value:Partial<Filter>)=>void}) {
@@ -39,7 +28,9 @@ function DateCalendar({from,to,since,change}:{from?:string;to?:string;since:numb
 /** Background measuring state shown next to the sets that depend on it. */
 export type IndexProgress = { sized: number; total: number; analyzed: number; photos: number; measuring: boolean; analyzing: boolean; grouping: boolean; grouped?: number;
   /** The whole analysis, duplicates and Vision together. */
-  share?: number };
+  share?: number;
+  /** Photos and videos whose content is not known yet, and whether it is being looked at now. */
+  unseen: number; seeing: boolean };
 
 /** The quick filters (user, 2026-12-22): always the same drawing for each kind, never one of
  * the person's photos: clearer, private and nothing to load. The line says what goes in it; it
@@ -109,6 +100,8 @@ const PARTS: Part[] = ['media', 'date', 'order', 'seal'];
 export function Filters({filter,assets,state,apply,index,preview,suggested}: {filter:Filter;suggested?:Smart;assets:Asset[];state:RecordState;apply:(f:Filter)=>void;index:IndexProgress;preview?:(draft:Filter)=>void}) {
  const [draft,setDraft]=useState<Filter>({...initialFilter,...filter,...(suggested?{smart:suggested}:{})});
  const [open,setOpen]=useState<Part|null>(null);
+ // Reset, the phrase goes too.
+ const [fresh,setFresh]=useState(0);
  const draftKey=JSON.stringify(draft);
  // While choosing, the first cards of the draft warm up in the background, so
  // «Aplicar» opens on ready previews.
@@ -120,7 +113,8 @@ export function Filters({filter,assets,state,apply,index,preview,suggested}: {fi
  const barKey=JSON.stringify({...draft,smart:undefined,order:undefined});
  const summaries=useMemo(()=>{const now=Date.now();return Object.fromEntries(sets().map(({value})=>[value,setSummary(assets,state,{...draft,smart:value},now)])) as Record<Smart,SetSummary>;},[assets,state,barKey]);
  const {count,videos,freeable}=summaries[smart];
- const since=useMemo(()=>{let first=Infinity;for(const a of assets)if(a.date>0&&a.date<first)first=a.date;return new Date(Number.isFinite(first)?first:Date.now()).getFullYear();},[assets]);
+ const oldest=useMemo(()=>{let first=Infinity;for(const a of assets)if(a.date>0&&a.date<first)first=a.date;return Number.isFinite(first)?new Date(first):undefined;},[assets]);
+ const since=(oldest??new Date()).getFullYear();
  const visionPending=index.analyzing&&index.analyzed<index.photos;
  const sizePending=index.measuring&&index.sized<index.total;
  const byWeight=draft.order==='largest'||draft.order==='smallest';
@@ -167,6 +161,7 @@ export function Filters({filter,assets,state,apply,index,preview,suggested}: {fi
  // Says what happens next; with nothing left to review (the grid may still show some) it only applies.
  const go=invalid||!count?t('Aplicar filtros'):tn(videos===count?'seeVideos':videos?'seeFiles':'seePhotos',count);
  return <div className="filters-panel">
+  <AskBar key={fresh} draft={draft} change={setDraft} first={oldest} unseen={index.unseen} seeing={index.seeing}/>
   <section className="tune-bar" aria-label={t('Afinar')}>
    <div className="tune-cells">{bar.map(({id,label,value,on})=><button key={id} type="button" className={`tune-cell${on?' is-on':''}`} aria-label={`${label}: ${value}`} aria-expanded={open===id} aria-controls="tune-panel" onClick={()=>{haptic('selection');setOpen(current=>current===id?null:id);}}>
     <span className="tune-name">{label}</span><CaretDownIcon size={11} weight="bold" className="tune-caret" aria-hidden="true"/><span className="tune-now">{value}</span>
@@ -180,7 +175,7 @@ export function Filters({filter,assets,state,apply,index,preview,suggested}: {fi
   {/* The reset sits next to «Aplicar» (1.2, user 2026-11-25: it has to be obvious) and only
       when there is something to reset. */}
   <div className="filter-apply"><Morph id="note"><p role="status">{note}</p></Morph>
-   <div className="filter-actions"><button type="button" className={`filter-reset${filterChanged(draft)?' is-on':''}`} inert={!filterChanged(draft)} onClick={()=>{haptic('selection');setDraft({...initialFilter});setOpen(null);}}><ArrowCounterClockwiseIcon size={17} weight="bold" aria-hidden="true"/><span>{t('Resetear filtros')}</span></button>
+   <div className="filter-actions"><button type="button" className={`filter-reset${filterChanged(draft)?' is-on':''}`} inert={!filterChanged(draft)} onClick={()=>{haptic('selection');setDraft({...initialFilter});setOpen(null);setFresh(n=>n+1);}}><ArrowCounterClockwiseIcon size={17} weight="bold" aria-hidden="true"/><span>{t('Resetear filtros')}</span></button>
    <button className="sheet-action" data-testid="apply-filters" aria-label={go===t('Aplicar filtros')?go:`${go}. ${t('Aplicar filtros')}`} disabled={invalid} onClick={()=>apply({...draft,v:2})}>{go}</button></div></div>
  </div>;
 }

@@ -2,8 +2,9 @@
  * recognised-text coverage (0–1 of the frame) and line count, faces, sharpness
  * (variance of the Laplacian at 256 px) and mean brightness (0–1); on iOS 18+
  * also Apple's aesthetics score (−1…1) and its «utility» flag (documents,
- * receipts, screenshots). */
-export type Insight = { text: number; lines: number; faces: number; sharp: number; luma: number; score?: number; utility?: boolean };
+ * receipts, screenshots). `labels` (1.4): what Vision recognises in it, in its own words
+ * (concepts.ts); absent in what was measured before, which stays valid without it. */
+export type Insight = { text: number; lines: number; faces: number; sharp: number; luma: number; score?: number; utility?: boolean; labels?: string[] };
 
 // Tunable thresholds, chosen to stay conservative: a missed blurry photo costs
 // less than a good one shown as «baja calidad».

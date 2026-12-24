@@ -1,0 +1,162 @@
+# Second set, written before the rules and never used to tune them: what the rules (and, on an
+# iPhone, Apple's model) are measured with. Same format as phrases.txt.
+es | enséñame las fotos de hace 3 días | 2026-12-21..2026-12-21
+es | fotos de mi perro en la playa | #dog #beach
+es | lo que grabé la semana pasada | m:video 2026-12-14..2026-12-20
+es | quiero ver los vídeos de ayer | m:video 2026-12-23..2026-12-23
+es | capturas de pantalla de este mes | s:screenshots 2026-12-01..2026-12-31
+es | fotos borrosas de 2022 | s:lowQuality 2022-01-01..2022-12-31
+es | las fotos del cumpleaños | #party
+es | fotos de los últimos 10 días | 2026-12-14..2026-12-24
+es | gatos | #cat
+es | mi gatita | #cat
+es | fotos del 14 de febrero | 2026-02-14..2026-02-14
+es | fotos de febrero de 2025 | 2025-02-01..2025-02-28
+es | recibos de hace dos meses | s:text 2026-10-01..2026-10-31
+es | vídeos que ocupan mucho | s:heavy
+es | los vídeos más pesados | m:video o:largest
+es | fotos de antes de 2018 | 2010-06-15..2017-12-31
+es | fotos desde el 1 de diciembre | 2026-12-01..2026-12-24
+es | fotos entre el 3 y el 9 de octubre | 2026-10-03..2026-10-09
+es | atardeceres | #sunset
+es | fotos de la montaña con nieve | #mountain #snow
+es | montaña o playa | #beach|mountain
+es | fotos sin gente | #!people
+es | paisajes sin personas | ?paisajes #!people
+es | fotos donde salga gente | #people
+es | comida de hace una semana | #food 2026-12-14..2026-12-20
+es | fotos de comida del año pasado | #food 2025-01-01..2025-12-31
+es | las fotos del finde | 2026-12-19..2026-12-20
+es | lo del domingo | 2026-12-20..2026-12-20
+es | fotos duplicadas de este año | s:similar 2026-01-01..2026-12-31
+es | fotos repetidas | s:similar
+es | mis favoritas de 2024 | s:favorites 2024-01-01..2024-12-31
+es | fotos de flores de primavera | #flower ?primavera
+es | fotos de Italia | ?italia
+es | fotos con Ana | ?ana
+es | fotos de cuando fuimos a Quito en 2023 | ?quito 2023-01-01..2023-12-31
+es | fotos más antiguas de mi perro | #dog o:oldest
+es | las fotos más recientes | o:newest
+es | fotos del bebé | #baby
+es | niños jugando fútbol | #child #sport
+es | la boda de agosto | #wedding 2026-08-01..2026-08-31
+es | fotos de coches | #car
+es | fotos del carro | #car
+es | motos | #motorcycle
+es | la bici | #bicycle
+es | fotos de aviones de hace 4 años | #plane 2022-01-01..2022-12-31
+es | documentos | s:text
+es | facturas de noviembre | s:text 2026-11-01..2026-11-30
+es | notas y apuntes del 2021 | s:text 2021-01-01..2021-12-31
+es | conciertos de este verano | #concert ?verano
+es | fotos de noche | #night
+es | fuegos artificiales | #fireworks
+es | árbol de navidad | #christmas
+es | Live Photos de ayer | m:live 2026-12-23..2026-12-23
+es | nada de vídeos, solo mi perro | m:photo #dog
+es | lo que guardé para luego | s:later
+es | fotos de hace más de tres años | 2010-06-15..2023-12-24
+es | vídeos de más de un año | m:video 2010-06-15..2025-12-24
+es | fotos de hoy | 2026-12-24..2026-12-24
+es | fotos de anteayer | 2026-12-22..2026-12-22
+es | fotos de la última hora | 1h
+es | últimas 24 horas | 24h
+es | fotos de esta semana | 2026-12-21..2026-12-27
+es | fotos del mes pasado | 2026-11-01..2026-11-30
+es | fotos de 2019 a 2021 | 2019-01-01..2021-12-31
+es | caballos | #horse
+es | pájaros en el lago | #bird #river
+es | postres y café | #dessert #coffee
+es | fotos de mi pastel | #dessert
+es | piscina | #pool
+es | cuadros del museo | #art #museum
+es | quiero limpiar capturas viejas | s:screenshots o:oldest
+es | pantallazos de hace 6 meses | s:screenshots 2026-06-01..2026-06-30
+es | muéstrame solo los perros | #dog
+es | perros y gatos | #dog #cat
+es | perros o gatos | #dog|cat
+es | fotos del viernes | 2026-12-18..2026-12-18
+es | fotos del 03/11/2025 | 2025-11-03..2025-11-03
+es | fotos hasta marzo de 2020 | 2010-06-15..2020-03-31
+es | fotos después del 10 de diciembre | 2026-12-11..2026-12-24
+es | selfies de hace 2 semanas | ?selfies 2026-12-07..2026-12-13
+es | fotos en grupo | #group
+es | lo que tomé en el tren | #train
+es | barcos | #boat
+es | fotos del mar | #sea
+es | fotos oscuras | s:lowQuality
+es | fotos sin revisar de 2020 | seal:none 2020-01-01..2020-12-31
+es | plantas | #plant
+es | animales | #animal
+es | fotos de los últimos tres meses | 2026-09-24..2026-12-24
+es | las de hace un mes | 2026-11-01..2026-11-30
+es | último año | 1y
+es | dame las fotos de las vacaciones | ?vacaciones
+es | mi perrita en la nieve hace 2 años | #dog #snow 2024-01-01..2024-12-31
+es | fotos random de comida | #food
+es | fotos de mi casa | #home
+es | libros | #book
+es | puentes | #bridge
+es | videos cortos | m:video ?cortos
+en | photos from 5 days ago with my dog | 2026-12-19..2026-12-19 #dog
+en | show me last week's videos | m:video 2026-12-14..2026-12-20
+en | blurry pictures from this year | s:lowQuality 2026-01-01..2026-12-31
+en | screenshots older than 6 months | s:screenshots 2010-06-15..2026-06-24
+en | beach photos from august | #beach 2026-08-01..2026-08-31
+en | pictures of cats in the snow | #cat #snow
+en | my puppy yesterday | #dog 2026-12-23..2026-12-23
+en | the biggest videos | m:video o:largest
+en | receipts from november 2025 | s:text 2025-11-01..2025-11-30
+en | photos between 2015 and 2017 | 2015-01-01..2017-12-31
+en | food pics from the last 3 days | #food 2026-12-21..2026-12-24
+en | photos without people | #!people
+en | sunset or beach | #sunset|beach
+en | photos from Paris | ?paris
+en | duplicates | s:similar
+en | my favorites from 2023 | s:favorites 2023-01-01..2023-12-31
+en | December 5th | 2026-12-05..2026-12-05
+en | photos before 2016 | 2010-06-15..2015-12-31
+fr | photos d'il y a 5 jours avec mon chien | 2026-12-19..2026-12-19 #dog
+fr | les vidéos de la semaine dernière | m:video 2026-12-14..2026-12-20
+fr | captures d'écran de ce mois-ci | s:screenshots 2026-12-01..2026-12-31
+fr | photos floues de 2021 | s:lowQuality 2021-01-01..2021-12-31
+fr | mon chat hier | #cat 2026-12-23..2026-12-23
+fr | plage ou montagne | #beach|mountain
+fr | photos des 10 derniers jours | 2026-12-14..2026-12-24
+fr | photos sans personne | #!people
+fr | reçus de novembre | s:text 2026-11-01..2026-11-30
+fr | photos de Lyon | ?lyon
+de | Fotos von vor 5 Tagen mit meinem Hund | 2026-12-19..2026-12-19 #dog
+de | Videos von letzter Woche | m:video 2026-12-14..2026-12-20
+de | Bildschirmfotos aus diesem Monat | s:screenshots 2026-12-01..2026-12-31
+de | unscharfe Fotos von 2021 | s:lowQuality 2021-01-01..2021-12-31
+de | meine Katze gestern | #cat 2026-12-23..2026-12-23
+de | Strand oder Berge | #beach|mountain
+de | Fotos der letzten 10 Tage | 2026-12-14..2026-12-24
+de | Fotos ohne Menschen | #!people
+de | Quittungen vom November | s:text 2026-11-01..2026-11-30
+de | Fotos aus Berlin | ?berlin
+it | foto di 5 giorni fa con il mio cane | 2026-12-19..2026-12-19 #dog
+it | i video della settimana scorsa | m:video 2026-12-14..2026-12-20
+it | screenshot di questo mese | s:screenshots 2026-12-01..2026-12-31
+it | foto sfocate del 2021 | s:lowQuality 2021-01-01..2021-12-31
+it | il mio gatto ieri | #cat 2026-12-23..2026-12-23
+it | spiaggia o montagna | #beach|mountain
+it | foto degli ultimi 10 giorni | 2026-12-14..2026-12-24
+it | foto senza persone | #!people
+it | scontrini di novembre | s:text 2026-11-01..2026-11-30
+it | foto di Roma | ?roma
+ar | صور كلبي قبل 5 أيام | 2026-12-19..2026-12-19 #dog
+ar | فيديوهات الأسبوع الماضي | m:video 2026-12-14..2026-12-20
+ar | لقطات الشاشة هذا الشهر | s:screenshots 2026-12-01..2026-12-31
+ar | صور القطة أمس | #cat 2026-12-23..2026-12-23
+ar | صور آخر 10 أيام | 2026-12-14..2026-12-24
+ar | صور البحر | #sea
+ar | إيصالات نوفمبر | s:text 2026-11-01..2026-11-30
+ja | 5日前の犬の写真 | 2026-12-19..2026-12-19 #dog
+ja | 先週の動画 | m:video 2026-12-14..2026-12-20
+ja | 今月のスクリーンショット | s:screenshots 2026-12-01..2026-12-31
+ja | 昨日の猫 | #cat 2026-12-23..2026-12-23
+ja | 過去10日間の写真 | 2026-12-14..2026-12-24
+ja | 海の写真 | #sea
+ja | 11月のレシート | s:text 2026-11-01..2026-11-30

@@ -289,19 +289,15 @@ textos con hablantes nativos, 1.0.1 para lo que salga.
 - **R-88 · Widget «Revisar fotos» con 1 hora / 1 día / 1 semana / 1 mes (usuario, 2026-12-22) — En curso · CL.**
   CW-CL-104 y CW-CL-106: Polaroid con favoritas y botones con relieve en iOS y Android; comprobado en simulador y enviado con la 1.3 (54). Hecha la firma del
   identificador nuevo `work.joaquin.mano.widget`. Pendiente: prueba en los dos teléfonos.
-- **R-89 · Filtros escritos («restaurantes, Italia, 2023») con Apple Intelligence (usuario, 2026-12-22) — Idea, no implementar.**
-  Encaje: el modelo del teléfono traduce la frase a filtros; lugar, fecha y tipo de escena los resuelve la app en el
-  dispositivo. Requiere índice local de lugares y escenas y una alternativa sin Apple Intelligence.
-  Investigado el 2026-12-23 (sin implementar):
-  - La frase solo se traduce a filtros visibles y editables; el modelo nunca ve las fotos. Foundation Models: iOS 26+, iPhone 15 Pro,
-    16 o posterior, 4096 tokens, respuesta con estructura fija; español sí, árabe no. Sin él, reglas propias (fechas, países, etiquetas).
-  - Lugar: `PHAsset.location` ya se recorre en `assets()`; país y continente sin conexión con Natural Earth (dominio público; 0,8 MB el
-    mapa básico, 3,1 MB el detallado). `CLGeocoder` limita las consultas: solo para nombres de ciudad.
-  - Escena: `VNClassifyImageRequest` (1303 etiquetas: restaurant, beach, wedding, receipt…) en la pasada de `insights()`, con su caché.
-  - Dictado: el micrófono del teclado basta; sin permiso nuevo.
-  - No es posible: el buscador de Fotos de Apple (sin API pública), personas o mascotas por nombre. MobileCLIP: licencia solo de investigación.
-  - Android: ML Kit GenAI Prompt API (beta, solo algunos modelos); las reglas sirven igual.
-  - Sin medir: acierto en español con fechas relativas, precisión de las etiquetas y batería. Orden propuesto: lugar y reglas, luego escenas y modelo.
+- **R-89 · Filtros con tus palabras («fotos de hace 5 días con mi perro») (usuario, 2026-12-22 y 2026-12-24) — En curso · CL.** CW-CL-110.
+  Hecho en código, escribiendo: reglas en 7 idiomas, 50 contenidos con Vision y el modelo de Apple solo para las palabras que las reglas no conocen.
+  Pendiente:
+  - Compilar Swift en macOS y probar en iPhone: precisión de las etiquetas (umbral 0,8), tiempo y batería del repaso de la fototeca.
+  - Acierto del modelo en un iPhone con Apple Intelligence (Modo developer › «Apple Intelligence · test»): escribir aquí el porcentaje.
+  - Botón de micrófono con `SpeechAnalyzer` (iOS 26): falta decidir el permiso. El micrófono del teclado ya sirve.
+  - Lugares («Italia»): hoy se dice que no se entienden. `PHAsset.location` y Natural Earth (dominio público) lo permitirían sin conexión.
+  - «Mi perro» frente a otros perros: solo si sale bien el bloque de Personas.
+  Con iOS 27 el modelo del teléfono también acepta imágenes: revisar fotos dudosas con él es posible, sin hacer ni medir. El buscador de Fotos de Apple sigue sin API.
 - **R-80 · Onboarding interactivo (reseñas: no se entiende deslizar hacia arriba) — En curso · CL.**
   Hecho en local (CW-CL-095, 2026-11-19): bienvenida → práctica de 6 pasos → privacidad; trucos en
   contexto y «Ajustes › Trucos». Pendiente: sensación en iPhone (gestos, háptica, 60 fps), XCTest en
@@ -516,3 +512,4 @@ Ya resuelto: responsable legal/contacto, mantener monetización, dos hosts de tr
 - 2026-12-23 · Claude · CW-CL-107 · R-92: 1.3 (54) retirada de revisión y corregida con las diez observaciones del usuario. Unitarias 172, flujos de navegador, Playwright 41 y build nativa PASS.
 - 2026-12-23 · Claude · CW-CL-108 · R-93: retoques tras la 55; 1.3 (56) probada por el usuario y publicada en la App Store.
 - 2026-12-24 · Claude · CW-CL-109 · R-94: «Ver juntas», primer bloque de la 1.4. Unitarias 189, flujos de navegador y builds PASS; sin teléfono ni compilación nativa.
+- 2026-12-24 · Claude · CW-CL-110 · R-89: filtros con tus palabras, escribiendo. Reglas: 152 de 160 frases apartadas en la primera medida. Unitarias 206 y flujos PASS; Swift sin compilar.

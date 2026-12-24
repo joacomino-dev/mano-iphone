@@ -165,6 +165,12 @@ de 8 pt, esquinas de 6. Elegida: borde de menta de 3 pt por fuera y el sello de 
 en el otro lado y, en fotos de menos de 176 pt, solo su icono. Botones: celeste «Eliminar todas», menta «Conservar todas» o el que cuenta lo que hará.
 La vista grande usa el fondo oscuro de la vista anclada. Movimiento: `MOVE` para todo; el sello conserva su golpe.
 
+## «Pídelo con tus palabras» (CW-CL-110, 2026-12-24)
+
+Campo de 46 pt con lupa sobre la barra de Filtros; al escribir, borde de menta de 2 pt. Debajo se abren (`Morph`) las fichas: píldoras de 36 pt con el fondo
+y el borde de toda opción elegida (`--cw-pick`) y una ✕. «Solo entonces / Desde entonces» es un conmutador pequeño, no una ficha. Los avisos van en
+tinta, sin color de error: no entender una palabra no es un fallo de la persona. Tarjetas de filtro a 104 pt para que sigan cabiendo las ocho.
+
 ## Tinta espresso y tonos más firmes (CW-CL-107, 2026-12-23)
 
 El usuario seguía viendo turquesa en los contornos (corazón, Conservar, Eliminar, Filtros) y pidió un sustituto que no hiciera la

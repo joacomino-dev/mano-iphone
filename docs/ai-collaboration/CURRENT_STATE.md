@@ -1,10 +1,14 @@
 # CocoWash — estado vigente
 
-## Claude CW-CL-109 — 1.4 en construcción: «Ver juntas» (2026-12-24, local)
+## Claude CW-CL-109/110 — 1.4 en construcción (2026-12-24, local)
 
 La 1.4 tiene cuatro bloques: Ver juntas, Filtros hablando, Personas y Modo ex; los dos últimos solo salen si el motor de caras cumple las medidas.
-**Bloque 1 hecho en código**: matriz de una pila entera, vista grande con zoom compartido y un solo Deshacer. Navegador y unitarias PASS;
-sin iPhone, sin compilación nativa y sin publicar. A la venta sigue la 1.3 (56).
+1. **Ver juntas — hecho en código**: matriz de una pila entera, vista grande con zoom compartido y un solo Deshacer.
+2. **Filtros con tus palabras — hecho en código, escribiendo**: reglas en 7 idiomas (152 de 160 frases en la primera medida), qué sale en cada
+   foto y el modelo de Apple para lo que las reglas no saben. Falta el botón de micrófono, que espera la decisión del permiso.
+3. **Personas — sin empezar**: espera el sí del usuario para descargar modelos y fotos de prueba.
+
+Navegador y unitarias PASS; **Swift sin compilar**, sin iPhone y sin publicar. A la venta sigue la 1.3 (56).
 
 ## Claude CW-CL-107 — la 1.3 corregida (2026-12-23)
 

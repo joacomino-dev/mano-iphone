@@ -167,6 +167,7 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
         CAPPluginMethod(name: "openLink", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "manageLimitedAccess", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "haptic", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "understand", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "place", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "diagnostic", returnType: CAPPluginReturnPromise)
     ]
@@ -241,6 +242,19 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
     private var classifyCancelled = false
     private func classifyStopped() -> Bool { classifyLock.lock(); defer { classifyLock.unlock() }; return classifyCancelled }
     @objc func cancelClassify(_ call: CAPPluginCall) { classifyLock.lock(); classifyCancelled = true; classifyLock.unlock(); call.resolve() }
+    /// «Pídelo con tus palabras»: what the rules did not know, read by the iPhone's own model (AskModel).
+    @objc func understand(_ call: CAPPluginCall) {
+        guard let phrase = call.getString("text"), !phrase.isEmpty, phrase.count <= 160 else { call.resolve(["state": "unsupported"]); return }
+        let language = call.getString("language") ?? "es", unknown = call.getArray("unknown", String.self) ?? []
+        let state = AskModel.state(language: language)
+        guard state == "ready" else { call.resolve(["state": state]); return }
+        Task {
+            let reading = await AskModel.read(phrase: phrase, unknown: Array(unknown.prefix(12)), language: language)
+            var result: [String: Any] = ["state": state]
+            if let reading { result["reading"] = reading }
+            call.resolve(result)
+        }
+    }
     private var livePreview: UIViewController?
     private var status: String {
         switch PHPhotoLibrary.authorizationStatus(for: .readWrite) {
@@ -1344,8 +1358,12 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
     /// iPhone (never downloaded or uploaded): recognised text coverage and lines,
     /// faces, sharpness (Laplacian variance) and brightness, plus Apple's aesthetics
     /// score and «utility» flag on iOS 18+. JS decides the categories from these.
+    /// 1.4: also what is in the photo (`labels`). Entries measured before have none and are
+    /// returned as they are; with `contents` only that part is added to them, and videos are
+    /// looked at too (their first frame: labels and faces, nothing else).
     @objc func classify(_ call: CAPPluginCall) {
         guard allowed(call), let ids = call.getArray("ids", String.self) else { return }
+        let contents = call.getBool("contents") == true
         classifyQueue.async {
             // Reset here, in queue order: a cancel sent for the chunk still running
             // must stop that chunk, not be cleared by the call queued behind it.
@@ -1355,9 +1373,10 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
             var results: [String: Any] = [:]; var skipped = 0
             fetched.enumerateObjects { item, _, stop in
                 if self.classifyStopped() || !self.waitForMedia(cancelled: { self.classifyStopped() }) { stop.pointee = true; return }
-                guard item.mediaType == .image else { return }
+                guard item.mediaType == .image || contents else { return }
                 let key = item.localIdentifier + "-\(item.modificationDate?.timeIntervalSince1970 ?? 0)"
-                if let cached = cache[key] { results[item.localIdentifier] = cached; return }
+                let known = cache[key] as? [String: Any]
+                if let known, !contents || known["labels"] != nil { results[item.localIdentifier] = known; return }
                 autoreleasepool {
                     var image: UIImage?
                     for mode in [PHImageRequestOptionsDeliveryMode.highQualityFormat, .fastFormat] where image == nil {
@@ -1365,7 +1384,12 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
                         options.deliveryMode = mode; options.resizeMode = .fast
                         self.imageManager.requestImage(for: item, targetSize: CGSize(width: 512, height: 512), contentMode: .aspectFit, options: options) { value, _ in image = value }
                     }
-                    guard let cgImage = image?.cgImage, let metrics = self.insights(cgImage) else { skipped += 1; return }
+                    guard let cgImage = image?.cgImage else { skipped += 1; return }
+                    // What was already measured stays; a video only gets what is in its frame.
+                    let measured: [String: Any]?
+                    if let known { measured = known } else if item.mediaType == .video { measured = ["faces": self.faces(cgImage)] } else { measured = self.insights(cgImage) }
+                    guard var metrics = measured else { skipped += 1; return }
+                    if let labels = self.labels(cgImage) { metrics["labels"] = labels }
                     cache[key] = metrics; results[item.localIdentifier] = metrics; changed = true
                 }
             }
@@ -1375,6 +1399,24 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
             }
             call.resolve(["results": results, "skipped": skipped, "cancelled": self.classifyStopped()])
         }
+    }
+    /// What Vision recognises, in its own words (1303 of them; concepts.ts gathers them). Only
+    /// the ones it is fairly sure of. Dogs and cats have a detector of their own, which finds
+    /// them when they are not the subject of the photo.
+    private func labels(_ image: CGImage) -> [String]? {
+        let scene = VNClassifyImageRequest(), animals = VNRecognizeAnimalsRequest()
+        guard (try? VNImageRequestHandler(cgImage: image, options: [:]).perform([scene])) != nil else { return nil }
+        var labels = Set((scene.results ?? []).filter { $0.hasMinimumRecall(0.01, forPrecision: 0.8) }.map { $0.identifier })
+        // Separate: hardware without it only loses this part.
+        if (try? VNImageRequestHandler(cgImage: image, options: [:]).perform([animals])) != nil {
+            for animal in animals.results ?? [] { for label in animal.labels where label.confidence >= 0.7 { labels.insert(label.identifier.lowercased()) } }
+        }
+        return labels.sorted()
+    }
+    private func faces(_ image: CGImage) -> Int {
+        let request = VNDetectFaceRectanglesRequest()
+        try? VNImageRequestHandler(cgImage: image, options: [:]).perform([request])
+        return request.results?.count ?? 0
     }
     private func insights(_ image: CGImage) -> [String: Any]? {
         let text = VNRecognizeTextRequest(); text.recognitionLevel = .fast; text.usesLanguageCorrection = false

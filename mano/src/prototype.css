@@ -1474,7 +1474,7 @@ button.inspect-set{left:0;right:0;margin-inline:auto;width:fit-content;transform
 @media (max-width:340px){.sheet-tabs{grid-auto-columns:auto}.sheet-tabs button{padding-inline:4px;overflow-wrap:normal;font-size:var(--cw-text-xs)}}
 /* The tabs already say «Filtros»: they take the title's place beside the close button and stay
    there while the rest scrolls. The title remains for VoiceOver. */
-.filters-panel{gap:var(--cw-space-4);padding-top:4px}
+.filters-panel{gap:var(--cw-space-3);padding-top:4px}
 /* The thin bar: four cells, name over value, one arrow each. */
 .tune-bar{border-radius:16px;background:var(--cw-row);box-shadow:inset 0 0 0 1px var(--cw-line)}
 .tune-cells{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -1499,12 +1499,12 @@ button.inspect-set{left:0;right:0;margin-inline:auto;width:fit-content;transform
 .calendar-quick{display:grid;grid-template-columns:1fr 1fr;gap:var(--cw-space-2);margin:var(--cw-space-2) 0 var(--cw-space-3)}
 /* The quick filters (user, 2026-12-22): the drawing fills the left of the card from edge to
    edge; on the right the name, how many and, larger, what they weigh. */
-.notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 8px}
-.note{--box:16px;position:relative;display:grid;grid-template-columns:46% minmax(0,1fr);min-width:0;height:118px;padding:0;border:0;border-radius:var(--box);background:var(--cw-row);color:var(--cw-ink);text-align:start}
-.note-art{display:block;width:100%;height:118px;object-fit:cover;border-start-start-radius:var(--box);border-end-start-radius:var(--box)}
+.notes{--note:104px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 8px}
+.note{--box:16px;position:relative;display:grid;grid-template-columns:46% minmax(0,1fr);min-width:0;height:var(--note);padding:0;border:0;border-radius:var(--box);background:var(--cw-row);color:var(--cw-ink);text-align:start}
+.note-art{display:block;width:100%;height:var(--note);object-fit:cover;border-start-start-radius:var(--box);border-end-start-radius:var(--box)}
 /* The outline goes over the drawing, so it closes the card; chosen, it is the mint one. */
 .note::after{content:"";position:absolute;inset:0;border-radius:var(--box);box-shadow:inset 0 0 0 1px var(--cw-line);pointer-events:none}
-.note-text{display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-width:0;padding:12px 6px 11px 10px;padding-inline:10px 6px}
+.note-text{display:flex;flex-direction:column;justify-content:space-between;gap:4px;min-width:0;padding:10px 6px 9px 10px;padding-inline:10px 6px}
 .note-text strong{font:600 .8125rem/1.18 var(--cw-font);hyphens:auto;overflow-wrap:break-word;text-wrap:balance}
 .note-facts{display:flex;flex-direction:column;gap:2px;font:500 var(--cw-text-xs)/1.2 var(--cw-font);font-variant-numeric:tabular-nums;color:var(--cw-ink-soft)}
 .note-facts b{font-size:1.0625rem;line-height:1.1;font-weight:600;letter-spacing:-.02em;color:var(--cw-ink);white-space:nowrap}
@@ -1602,7 +1602,7 @@ button.inspect-set{left:0;right:0;margin-inline:auto;width:fit-content;transform
 .analysis small{display:block;margin-top:1px;font:400 var(--cw-text-xs)/1.35 var(--cw-font);font-variant-numeric:tabular-nums;color:var(--cw-ink-soft)}
 /* Closed, the folded strip leaves no gap between the bar and the cards. */
 /* Between the filters and the cards, with the same gap above and below. */
-.analysis-fold:not(:has(.analysis)){margin-top:calc(-1*var(--cw-space-4))}
+.analysis-fold:not(:has(.analysis)){margin-top:calc(-1*var(--cw-space-3))}
 /* «Resetear» grows beside «Ver N fotos» instead of pushing it. */
 .filter-reset{display:inline-flex;align-items:center;justify-content:center;gap:6px;overflow:hidden;max-width:0;padding:0;border:0;margin-inline-end:calc(-1*var(--cw-space-2))!important;background:color-mix(in srgb,var(--cw-ink) 8%,transparent);color:var(--cw-ink);white-space:nowrap;opacity:0;transition:max-width var(--cw-move) var(--cw-ease-move),padding var(--cw-move) var(--cw-ease-move),margin var(--cw-move) var(--cw-ease-move),opacity .2s linear}
 .filter-reset.is-on{max-width:190px;padding:0 14px 0 12px;margin-inline-end:0!important;opacity:1}
@@ -1714,3 +1714,26 @@ button.inspect-set{left:0;right:0;margin-inline:auto;width:fit-content;transform
 .spread-keep.is-on{background:var(--cw-mint);box-shadow:inset 0 0 0 1.5px var(--cw-mint);color:var(--cw-on-mint)}
 .spread-large button:focus-visible{outline:3px solid var(--cw-paper-light);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){.spread-plate .spread-sharp{animation:none}.photo-card.front>:not(.photo-window){transition:none}}
+
+/* ---------- «Pídelo con tus palabras» (user, 2026-12-24) ----------
+   A field over the bar; what it understood comes out below as chips that come off (AskBar). */
+.ask{display:flex;flex-direction:column}
+.ask-field{position:relative;display:flex;align-items:center;gap:10px;min-height:46px;padding-inline:14px 4px;border-radius:16px;background:var(--cw-paper-light);box-shadow:inset 0 0 0 1px var(--cw-line);transition:box-shadow var(--cw-base) linear}
+.ask-field:focus-within{box-shadow:inset 0 0 0 2px var(--cw-pick-edge)}
+.ask-field>svg{flex:none;color:var(--cw-mint-deep)}
+.mano-sheet-body .ask-field input{flex:1;min-width:0;height:46px;margin:0;padding:0;border:0;outline:none;background:transparent;box-shadow:none;color:var(--cw-ink);font:500 1rem/1.2 var(--cw-font);text-overflow:ellipsis}
+.ask-field input::placeholder{color:var(--cw-ink-faint);font-weight:400;opacity:1}
+.ask-clear{flex:none;display:grid;place-items:center;width:var(--cw-touch);height:var(--cw-touch);padding:0;border:0;background:transparent;color:var(--cw-ink-soft)}
+.ask-said{display:flex;flex-wrap:wrap;align-items:center;gap:var(--cw-space-2);padding-top:10px}
+.ask-chips{display:contents;list-style:none}
+.ask-chips li{display:block;min-width:0}
+.ask-chip{position:relative;display:flex;align-items:center;gap:7px;max-width:100%;min-height:36px;padding-block:0;padding-inline:13px 11px;border:0;border-radius:var(--cw-radius-pill);background:var(--cw-pick);box-shadow:inset 0 0 0 1.5px var(--cw-pick-edge);color:var(--cw-teal-800);font:600 var(--cw-text-sm)/1.15 var(--cw-font);text-align:start}
+.ask-chip::after,.ask-reading button::after{content:"";position:absolute;inset:-4px 0}
+.ask-chip svg{flex:none;opacity:.7}
+.ask-chip:active{transform:scale(.97)}
+.ask-reading{display:flex;padding:2px;border-radius:var(--cw-radius-pill);background:color-mix(in srgb,var(--cw-ink) 7%,transparent)}
+.ask-reading button{position:relative;min-height:32px;padding:0 11px;border:0;border-radius:var(--cw-radius-pill);background:transparent;color:var(--cw-ink-soft);font:500 var(--cw-text-xs)/1.1 var(--cw-font)}
+.ask-reading button[aria-pressed=true]{background:var(--cw-paper-light);box-shadow:0 1px 3px rgba(46,29,21,.16);color:var(--cw-ink);font-weight:600}
+.ask-notes{flex-basis:100%}
+.ask-notes p{margin:2px 0 0;font:500 var(--cw-text-sm)/1.35 var(--cw-font);color:var(--cw-ink);overflow-wrap:anywhere}
+.phrase-test{max-height:320px;margin:var(--cw-space-2) 0;overflow:auto;white-space:pre-wrap;font:400 var(--cw-text-xs)/1.4 var(--cw-font-mono);color:var(--cw-ink)}

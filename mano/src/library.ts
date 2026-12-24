@@ -42,8 +42,13 @@ type LibraryPlugin = {
   /** Bytes per asset (all its resources), at most 2000 ids per call. */
   sizes(options: { ids: string[]; flush?: boolean }): Promise<{ sizes: Record<string, number> }>;
   /** Local Vision signals for photos, at most 400 ids per call (cached natively). */
-  classify(options: { ids: string[]; flush?: boolean }): Promise<{ results: Record<string, Insight>; skipped: number; cancelled: boolean }>;
+  /** `contents`: also what is in each one, for photos measured before 1.4 (keeping what they had) and
+   * for the first frame of videos, which only carry `labels` and `faces`. */
+  classify(options: { ids: string[]; flush?: boolean; contents?: boolean }): Promise<{ results: Record<string, Insight>; skipped: number; cancelled: boolean }>;
   cancelClassify(): Promise<void>;
+  /** iOS 26 with Apple Intelligence: the phone's own model reads the words the rules did not know
+   * (askModel.ts). `state` other than «ready»: there is no model now. */
+  understand(options: { text: string; unknown: string[]; language: string }): Promise<{ state: 'ready' | 'off' | 'downloading' | 'unsupported'; reading?: unknown }>;
   addListener(event: 'analysisProgress', cb: (data: { done: number; total: number }) => void): Promise<{ remove(): Promise<void> }>;
   addListener(event: 'mediaPreparationProgress', cb: (data: { requestId: string; phase?: 'download' | 'prepare'; progress: number }) => void): Promise<{ remove(): Promise<void> }>;
   /** Android only: Back closes the open sheet or anchored view (androidBack.ts). */
@@ -119,6 +124,8 @@ const demoIndex = (asset: Pick<Asset, 'id'>) => Number(/\d+/.exec(asset.id)?.[0]
 const RECEIPTS = [7, 16], SCREENSHOTS = [8, 18], LOW = [12, 17];
 const postcardOf = (i: number) => RECEIPTS.includes(i) ? 6 : SCREENSHOTS.includes(i) ? 7 : i < 4 ? 0 : i >= 10 && i < 14 ? 4 : i % 6;
 export const demoPostcard = (asset: Pick<Asset, 'id'>) => `/assets/demo/postcard-${postcardOf(demoIndex(asset)) + 1}.svg`;
+// What Vision would say of each postcard, so a phrase can be tried in the demonstration.
+const DEMO_ABOUT = [['beach', 'sea', 'sunset'], ['mountain'], ['city', 'night'], ['food', 'coffee', 'drink'], ['beach', 'sea', 'sunset'], ['flower', 'plant'], [], []];
 // Plausible weights for the demonstration: photos 1,6–5,2 MB, a Live Photo adds
 // its motion, screenshots are light, the two videos weigh 186 MB and 64 MB.
 const demoBytes = (i: number, kind: Asset['kind']) => kind === 'video' ? (i === 4 ? 186_400_000 : 64_200_000)
@@ -126,7 +133,7 @@ const demoBytes = (i: number, kind: Asset['kind']) => kind === 'video' ? (i === 
 export const demoAssets: Asset[] = Array.from({ length: 20 }, (_, i) => { const video = i === 9 || i === 4; const [width, height] = video ? [1500, 1000] : POSTCARDS[postcardOf(i)];
   const kind: Asset['kind'] = video ? 'video' : i === 14 ? 'live' : 'photo';
   return { id: `demo-${i}`, kind, date: Date.now() - (i < 6 ? (i + 1) * 3 * 3600000 : i < 13 ? (i - 4) * 86400000 : (i * 3) * 86400000), width, height, duration: video ? 2 : 0, group: i<4?'trip-a':i>=10&&i<14?'trip-b':undefined, hasLocation: i % 3 !== 1 && !SCREENSHOTS.includes(i), demo: true,
-    bytes: demoBytes(i, kind), screenshot: SCREENSHOTS.includes(i), low: LOW.includes(i), text: RECEIPTS.includes(i) || SCREENSHOTS.includes(i) ? 1 : 0, cloud: i === 4 || i === 5,
+    bytes: demoBytes(i, kind), screenshot: SCREENSHOTS.includes(i), low: LOW.includes(i), text: RECEIPTS.includes(i) || SCREENSHOTS.includes(i) ? 1 : 0, about: DEMO_ABOUT[postcardOf(i)], cloud: i === 4 || i === 5,
     // Similar groups get a clear best shot (demo-2, demo-11) to show «Mejor toma».
     quality: i === 2 || i === 11 ? .62 : LOW.includes(i) ? -.6 : .2 - (i % 4) * .05 }; });
 /** «Modo de prueba» never runs out: round n repeats the twenty postcards as new

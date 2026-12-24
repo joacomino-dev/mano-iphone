@@ -202,6 +202,20 @@ export const ANDROID_TEXT: Record<string, Text> = {
     it: 'La dimensione di ogni file viene misurata sul telefono.', ar: 'يُقاس حجم كل ملف على هاتفك.',
     ja: '各ファイルのサイズをスマホの中で測ります。',
   },
+  // Android cannot tell yet what is in each photo: the examples ask for what it can do.
+  'Pídelo: fotos de ayer con mi perro': {
+    es: 'Pídelo: capturas de la semana pasada', en: 'Ask: last week’s screenshots', fr: 'Demande : captures de la semaine dernière',
+    de: 'Frag: Screenshots von letzter Woche', it: 'Chiedi: screenshot della settimana scorsa', ar: 'اطلب: لقطات الشاشة الأسبوع الماضي', ja: '例：先週のスクリーンショット',
+  },
+  'En Filtros escribe, por ejemplo, «fotos de hace 5 días con mi perro». También puedes dictarlo con el micrófono del teclado.': {
+    es: 'En Filtros escribe, por ejemplo, «capturas de la semana pasada». También puedes dictarlo con el micrófono del teclado.',
+    en: 'In Filters, type something like “last week’s screenshots”. You can also dictate it with the keyboard’s microphone.',
+    fr: 'Dans Filtres, écris par exemple « captures de la semaine dernière ». Tu peux aussi le dicter avec le micro du clavier.',
+    de: 'Schreib in den Filtern zum Beispiel „Screenshots von letzter Woche“. Du kannst es auch mit dem Mikrofon der Tastatur diktieren.',
+    it: 'In Filtri scrivi, per esempio, «screenshot della settimana scorsa». Puoi anche dettarlo con il microfono della tastiera.',
+    ar: 'اكتب في الفلاتر مثلًا «لقطات الشاشة الأسبوع الماضي». ويمكنك أيضًا إملاؤها بميكروفون لوحة المفاتيح.',
+    ja: 'フィルターに「先週のスクリーンショット」のように入力してください。キーボードのマイクで音声入力もできます。',
+  },
 };
 
 let previewPlatform: "ios" | "android" | undefined;
