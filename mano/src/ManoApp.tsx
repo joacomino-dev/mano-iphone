@@ -3,11 +3,12 @@ import { guardPhotoTextInteraction } from './textInteraction';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type PointerEvent, type MouseEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion, useMotionValue, useTransform, animate, type MotionValue } from 'motion/react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { HandWavingIcon, ExportIcon, FolderOpenIcon, FolderSimplePlusIcon, CaretLeftIcon, CaretRightIcon, CaretDownIcon, ArrowCounterClockwiseIcon, ArrowUUpLeftIcon, StackIcon, TrashIcon, CheckIcon, XIcon, ArrowClockwiseIcon, ImageBrokenIcon, PlusIcon, PushPinIcon, InfoIcon, CloudIcon, SparkleIcon } from '@phosphor-icons/react';
+import { HandWavingIcon, ExportIcon, FolderOpenIcon, FolderSimplePlusIcon, CaretLeftIcon, CaretRightIcon, CaretDownIcon, ArrowCounterClockwiseIcon, ArrowUUpLeftIcon, StackIcon, TrashIcon, CheckIcon, XIcon, ArrowClockwiseIcon, ImageBrokenIcon, PlusIcon, PushPinIcon, InfoIcon, CloudIcon, SparkleIcon, SquaresFourIcon } from '@phosphor-icons/react';
 import { BottomSheet, KeyboardInput, useKeyboard } from './mobile';
 import { ReviewGrid } from './ReviewGrid';
-import { decide, undo, restore, eligible, eligibleFrom, orderAssets, readState, reconcileLibrary, libraryFingerprint, filterScope, LEVELS, initialFilter, initialState, effectiveFilter, filterChanged, timeOrder, withoutSwitch, widgetFilter, widgetRange, type WidgetRange, type Action, type Asset, type Decision, type Filter, type RecordState, type Smart } from './domain';
-import { NO_HAND, playable, lockedHand, dealHand, afterDecision, cycleHand, restoreHand, upcomingFrom, type HandLock } from './sequence';
+import { SpreadView } from './SpreadView';
+import { decide, decideTogether, lastDecisions, undo, restore, eligible, eligibleFrom, orderAssets, readState, reconcileLibrary, libraryFingerprint, filterScope, LEVELS, initialFilter, initialState, effectiveFilter, filterChanged, timeOrder, withoutSwitch, widgetFilter, widgetRange, type WidgetRange, type Action, type Asset, type Decision, type Filter, type Part, type RecordState, type Smart } from './domain';
+import { NO_HAND, playable, lockedHand, dealHand, afterDecision, cycleHand, restoreHand, togetherWith, upcomingFrom, type HandLock } from './sequence';
 import { Library, isNative, demoAssets, demoRound, thumbnailInfo, inCloudError, type Album, type PhotoPermission } from './library';
 import { useLibraryIndex, enrich } from './indexer';
 import { SimilarityCoverage, unchangedPhotos } from './similarity-state';
@@ -66,6 +67,8 @@ const PRELOAD_AHEAD=6;
 const VIDEO_AHEAD=10;
 function cardExit(id: string, decision: Decision | undefined, reduced: boolean | null) {
   const decided = !!decision?.ids.includes(id);
+  // «Ver juntas» already showed where each photo went: the cards under it are just gone.
+  if (decided && decision!.batch) return { opacity: 0, pointerEvents: 'none' as const, transition: { duration: 0 } };
   if (reduced || !decided) return { opacity: 0, pointerEvents: 'none' as const, transition: { duration: reduced ? 0 : .16 } };
   // Keep flies right; discard slides left and greys out toward the review tray;
   // favourite rises; «Más tarde» drops to the bottom of the pile. The stamp overlay (DecisionStamp) rides along.
@@ -83,8 +86,9 @@ function savedGroups(items: Asset[]) {
  * the window is already preparing, and never downloads by itself: downloads go
  * through `cloudPreviews`, which the iCloud indicator follows.
  * `quiet`: the owner (a video card) shows the one error state; this only
- * renders the poster or a neutral placeholder, so messages never stack. */
-function Photo({ asset, small=false, pool, quiet=false }: { asset: Asset; small?: boolean; pool?: AssetPreloader<PreparedMedia>|null; quiet?: boolean }) {
+ * renders the poster or a neutral placeholder, so messages never stack.
+ * `pixels`: the size of its own request, when it is not drawn as a card («Ver juntas»). */
+function Photo({ asset, small=false, pool, quiet=false, pixels }: { asset: Asset; small?: boolean; pool?: AssetPreloader<PreparedMedia>|null; quiet?: boolean; pixels?: number }) {
   const policy = useSyncExternalStore(subscribePreviewPolicy, previewPolicyKey);
   const [own, setOwn] = useState<{src:string;cloud:boolean;missing:boolean}|null>(null); const [error, setError] = useState(false); const [retry, setRetry] = useState(0);
   useSyncExternalStore(useCallback((listener:()=>void)=>pool?pool.subscribeItem(asset,listener):()=>{},[pool,asset.id,asset.modified]), ()=>pool?.version(asset)??'');
@@ -96,10 +100,10 @@ function Photo({ asset, small=false, pool, quiet=false }: { asset: Asset; small?
   const upgraded = useSyncExternalStore(subscribeSharp, () => sharpPreview(asset));
   const needOwn = !ready && !waiting;
   useEffect(() => { if (!needOwn) return; let alive = true; const controller=new AbortController(); setError(false);
-    thumbnailInfo(asset, small?thumbPixels():cardPixels(asset), retry>0, false, controller.signal, undefined, true)
+    thumbnailInfo(asset, pixels??(small?thumbPixels():cardPixels(asset)), retry>0, false, controller.signal, undefined, true)
       .then(t => { if (!alive) return; setOwn({src:t.src,cloud:t.cloud,missing:false}); if (t.cloud&&!small&&cloudDownloads()) void cloudPreviews.fetch(asset,'card').catch(()=>{}); })
       .catch(e => { if (!alive) return; if (inCloudError(e)) { setOwn({src:'',cloud:true,missing:true}); if (!small&&cloudDownloads()) void cloudPreviews.fetch(asset,'card').catch(()=>{}); } else setError(true); });
-    return () => { alive = false; controller.abort(); }; }, [asset.id, asset.modified, retry, small, needOwn, policy]);
+    return () => { alive = false; controller.abort(); }; }, [asset.id, asset.modified, retry, small, needOwn, policy, pixels]);
   const local = ready ?? (own ? { poster: own.src, cloud: own.cloud, missing: own.missing } : undefined);
   // «Descargar siempre»: a lite card whose download job was dropped (e.g. back
   // through undo) asks again; the full preview is already on the iPhone by then.
@@ -336,9 +340,11 @@ export function ManoApp() {
     preloadWindow.current=items;
     // iCloud downloads live only while their card is in this window (warm-up
     // included) or anchored; leaving the session ([]) cancels them all natively.
-    cloudPreviews.retain(inspected.current?[...items,inspected.current]:items);
+    retainCloud();
   };
-  const inspected=useRef<Asset|null>(null);
+  const inspected=useRef<Asset|null>(null);const laidOut=useRef<Asset[]>([]);
+  /** iCloud downloads kept alive: the window, the anchored photo and the group laid out together. */
+  const retainCloud=()=>cloudPreviews.retain([...preloadWindow.current,...(inspected.current?[inspected.current]:[]),...laidOut.current]);
   // Cards read their own preload entry (Photo); the app does not re-render on
   // every preparation step.
   useEffect(()=>{
@@ -367,7 +373,7 @@ export function ManoApp() {
   // A mutation invalidates asset snapshots, never the latest permission answer.
   const permissionRevision=useRef(0);
   const invalidateLibrary=useCallback(()=>{initialLibrary.current=null;deferredLibrary.current=null;setLoading(false);return ++libraryRevision.current;},[]);
-  const clearLibraryAccess=useCallback(()=>{analysisEpoch.current++;analysisCoverage.clear();if(analysisRunning.current)void Library.cancelAnalysis().catch(()=>{});cancelWarmup();setConnected(false);setAssets([]);setInspect(null);setPinnedInspect(false);setSelected([]);setSheet(null);},[]);
+  const clearLibraryAccess=useCallback(()=>{analysisEpoch.current++;analysisCoverage.clear();if(analysisRunning.current)void Library.cancelAnalysis().catch(()=>{});cancelWarmup();setConnected(false);setAssets([]);setTogether(null);setInspect(null);setPinnedInspect(false);setSelected([]);setSheet(null);},[]);
   const loadLibrary=useCallback(()=>{if(demo)return;let alive=true;const revision=libraryRevision.current;setLoadError('');const request=initialLibrary.current??(initialLibrary.current=Library.permissionStatus().then(({status})=>{if(revision!==libraryRevision.current)return {assets:[] as Asset[],status};setPermission(status as PhotoPermission);return ['authorized','limited'].includes(status)?Library.assets():{assets:[] as Asset[],status};}));
     request.then(result=>{if(!alive||revision!==libraryRevision.current)return;setPermission(result.status as PhotoPermission);setLimited(result.status==='limited');if(['authorized','limited'].includes(result.status)){loadedVersion.current=typeof (result as {version?:number}).version==='number'?(result as {version?:number}).version:undefined;setAssets(savedGroups(result.assets));setConnected(true);reconcileFresh(result.assets);setInspect(a=>a&&result.assets.some(fresh=>fresh.id===a.id)?a:null);}else clearLibraryAccess();}).catch(e=>{if(revision!==libraryRevision.current)return;initialLibrary.current=null;if(alive)setLoadError(e instanceof Error?t(e.message):t('Inténtalo de nuevo en un momento.'));});return()=>{alive=false;};},[clearLibraryAccess]);
   useEffect(()=>loadLibrary(),[]);
@@ -476,7 +482,7 @@ export function ManoApp() {
   const videoAhead=useMemo(()=>upcomingFrom(queue,hand,state.later,Math.max(VIDEO_AHEAD,hand.length+2)).filter(a=>a.kind==='video'||(a.kind==='live'&&!onAndroid()&&a.id===liveRequested)).map(motionAsset),[queue,windowHandKey,state.later,liveRequested]);
   const videoKey=videoAhead.map(a=>`${a.id}:${a.modified??0}`).join('|');
   useEffect(()=>{if(session&&!warming)prepareWindow(upcoming,String(sessionNumber.current),videoAhead);},[session,warming,upcomingKey,videoKey]);
-  useEffect(()=>{inspected.current=inspect;cloudPreviews.retain(inspect?[...preloadWindow.current,inspect]:preloadWindow.current);},[inspect?.id]);
+  useEffect(()=>{inspected.current=inspect;retainCloud();},[inspect?.id]);
   // What a decision records to be undone exactly: the hand as shown, front first.
   const context={handIds:hand.map(a=>a.id),rotated:[] as string[],selected:[...selected],group:bundleKey??undefined,filter,...(best?{best}:{})};
   const envelope:ActiveSession={version:1,active:sessionOpen,seed:seed.current,filter:filterSetting,context:session?context:resumeContext.current??context,updatedAt:Date.now(),record:state};
@@ -510,17 +516,28 @@ export function ManoApp() {
   useEffect(()=>{if(!isNative)return;const listener=Library.addListener('openReview',({range})=>{const known=widgetRange(range);if(known)setWidgetAsk(known);});return()=>{void listener.then(l=>l.remove()).catch(()=>{});};},[]);
   useEffect(()=>{
     if(!widgetAsk||!onboarded||busy||warming||loading||!(session||showDone))return;
-    setWidgetAsk(null);money.clear();if(gridOpenNow.current)gridUnmount();setInspect(null);setInspectSet(null);setPinnedInspect(false);setSheet(null);setAlbumIds(null);setShowDone(false);
+    setWidgetAsk(null);money.clear();if(gridOpenNow.current)gridUnmount();setTogether(null);setReopen(null);setInspect(null);setInspectSet(null);setPinnedInspect(false);setSheet(null);setAlbumIds(null);setShowDone(false);
     resumeContext.current=undefined;setFilter(f=>widgetFilter(f,widgetAsk));setSelected([]);setLock(NO_HAND);
     setNotice({'1h':t('Última hora'),'24h':t('Últimas 24 h'),'7d':t('Últimos 7 días'),'30d':t('Últimos 30 días')}[widgetAsk]);
   },[widgetAsk,onboarded,busy,warming,loading,session,showDone]);
+  // «Ver juntas»: the whole group of the hand, as it was when it opened — nothing that arrives in
+  // the background moves it. Not in «Favoritas», where nothing is deleted.
+  const [together,setTogether]=useState<{ids:string[];best?:string;marked:string[]}|null>(null);
+  const group=useMemo(()=>favView?[]:togetherWith(queue,hand,state.later),[favView,queue,windowHandKey,state.later]);
+  const groupLaid=useMemo(()=>together?.ids.map(id=>byId.get(id)).filter((a):a is Asset=>!!a)??[],[together,byId]);
+  useEffect(()=>{laidOut.current=groupLaid;retainCloud();if(together&&groupLaid.length<2)setTogether(null);},[groupLaid]);
+  const openTogether=(marked:string[]=[])=>{if(group.length<2)return;haptic('light');setTogether({ids:group.map(a=>a.id),best,marked});};
+  const closeTogether=()=>{setTogether(null);requestAnimationFrame(()=>document.getElementById('together-trigger')?.focus({preventScroll:true}));};
+  // «Deshacer» brings back the matrix it was decided in, with the same photos marked.
+  const [reopen,setReopen]=useState<string[]|null>(null);
+  useEffect(()=>{if(!reopen||!session)return;setReopen(null);if(!gridOpenNow.current&&!sheet)openTogether(reopen);},[reopen,session,windowHandKey]);
   // The quick filter an invitation opens with, and the invitation itself (invite.ts).
   const [suggested,setSuggested]=useState<Smart>(),[found,setFound]=useState<Finding|null>(null);
   const openFilters=(smart?:Smart)=>{money.clear();setError('');setSettingsPage('home');setSuggested(smart);setFound(null);const memory=readInvite();if(!memory.opened)saveInvite({...memory,opened:true});setSheet('filters');};
   const active=hand[0]; const targetIds=selected.filter(id=>hand.some(a=>a.id===id)); const targets=targetIds.length?targetIds:active?[active.id]:[];const albumTargets=albumIds??targets;
   // Ads (Monetization.tsx): only while cleaning, never over a sheet, the inspector or the splash.
-  const money=useMonetization(isNative,session&&!!active&&!sheet&&!inspect&&!splash,testMode,showDone||sheet==='review',DEVELOPER&&adsOff);
-  const deckAd=(money.placement==='deck'||money.house==='deck')&&!sheet&&!inspect&&!splash;
+  const money=useMonetization(isNative,session&&!!active&&!sheet&&!inspect&&!splash&&!together,testMode,showDone||sheet==='review',DEVELOPER&&adsOff);
+  const deckAd=(money.placement==='deck'||money.house==='deck')&&!sheet&&!inspect&&!splash&&!together;
   // 1.2: every letter (Google's or CocoWash's own) carries the way to remove them.
   const openSupport=()=>{haptic('selection');money.clear();setError('');setSheetTab('support');setSheet('filters');};
   // «Elegir las demás»: everything but the best shot, ready for «Eliminar».
@@ -582,7 +599,8 @@ export function ManoApp() {
   // The front video card: a quick tap pauses/plays it; holding it hands its frame to the held view.
   const videoControl=useRef<VideoControl|null>(null);const heldVideo=useRef<HTMLVideoElement|null>(null);
   const hideSeals=()=>{setDisplay(d=>({...d,photo:{...d.photo,seal:false}}));haptic('selection');setNotice(t('Sellos ocultos\nVuelven en Ajustes'));};
-  const record=async(action:Action,ids:string[],apply=(s:RecordState)=>decide(s,ids,action,Date.now(),context),favorite?:{ids:string[];value:boolean},clearIntent=false)=>{
+  const record=async(parts:Part[],apply=(s:RecordState)=>decide(s,parts[0].ids,parts[0].action,Date.now(),context),favorite?:{ids:string[];value:boolean},clearIntent=false)=>{
+    const ids=parts.flatMap(part=>part.ids);
     const nextLock=afterDecision(hand,ids,best);
     // Computed once, as before; also read for the stamp's earned star (level of a single keep).
     const next=apply(recordNow.current);
@@ -591,8 +609,10 @@ export function ManoApp() {
     if(!gridOpenNow.current)gridSelection.set(new Set());
     // The photo opened with «Revisar en orden desde aquí» leads only until it is decided.
     if(filterSetting.startId&&ids.includes(filterSetting.startId))setFilter(f=>({...f,startId:undefined}));
-    if(action!=='unfavorite'){setStats(previous=>({...previous,[action]:previous[action]+ids.length}));setFlash({kind:action,key:Date.now(),level:action==='keep'&&ids.length===1?next.marks[ids[0]]?.level:undefined});}setDecidedHere(previous=>new Set([...previous,...ids]));money.review(ids);
-    setSpoken(`${SPOKEN[action]()}${ids.length>1?`: ${formatNumber(ids.length)}`:''}`);
+    const inBatch=!!next.history.at(-1)?.batch;
+    for(const {action,ids} of parts)if(action!=='unfavorite'){setStats(previous=>({...previous,[action]:previous[action]+ids.length}));if(!inBatch)setFlash({kind:action,key:Date.now(),level:action==='keep'&&ids.length===1?next.marks[ids[0]]?.level:undefined});}
+    setDecidedHere(previous=>new Set([...previous,...ids]));money.review(ids);
+    setSpoken(parts.map(({action,ids})=>`${SPOKEN[action]()}${ids.length>1?`: ${formatNumber(ids.length)}`:''}`).join('. '));
   };
   /** Resolves true only after the decision and any Android queue are committed. */
   const act=async(requested:Action,ids=targets):Promise<boolean>=>{
@@ -606,15 +626,23 @@ export function ManoApp() {
       if(nativeFavorite){await beforeNative('favorite',ids);invalidateLibrary();await setFavorite(ids,favorite!.value);invalidateLibrary();}
       // The legacy preview path keeps its existing queue; native journals commit both atomically.
       if(favorite&&onAndroid()&&!journal)await setFavorite(ids,favorite.value);
-      await record(action,ids,undefined,favorite&&onAndroid()?favorite:undefined,nativeFavorite);
+      await record([{action,ids}],undefined,favorite&&onAndroid()?favorite:undefined,nativeFavorite);
       haptic(action==='favorite'||action==='unfavorite'?'medium':action==='later'?'soft':'light');return true;
     }catch(e){haptic('error');await nativeFailed(e);return false;}finally{endOperation();}
+  };
+  /** «Ver juntas»: what is marked is kept and the rest waits for the review, in one tap and one undo. */
+  const actTogether=async(keep:string[],discard:string[]):Promise<boolean>=>{
+    const parts=([{action:'keep',ids:keep},{action:'discard',ids:discard}] as Part[]).filter(part=>part.ids.length);
+    if(!parts.length||!startOperation())return false;
+    try{await record(parts,s=>decideTogether(s,parts,Date.now(),context));haptic('success');return true;}
+    catch(e){haptic('error');await nativeFailed(e);return false;}finally{endOperation();}
   };
   // A card brought back by «Deshacer» is dealt as a new card: the one still flying
   // away finishes its exit, instead of being reused off-screen without its pose.
   const revived=useRef(new Map<string,number>());
   const undoLast=async()=>{
-    const last=recordNow.current.history.at(-1);if(!last||!startOperation())return;
+    const taken=lastDecisions(recordNow.current),last=taken.at(-1);if(!last||!startOperation())return;
+    const ids=taken.flatMap(d=>d.ids);
     let missingIds:string[]=[];
     const favorite=(last.action==='favorite'||last.action==='unfavorite')&&!demo?{ids:last.ids,value:last.action==='unfavorite'}:undefined;
     const nativeFavorite=!!favorite&&!onAndroid();
@@ -623,10 +651,10 @@ export function ManoApp() {
       if(favorite&&onAndroid()&&!journal)await setFavorite(last.ids,favorite.value,true);
       const previous=last.context;
       await persistRecord(undo(recordNow.current),{context:previous??context,filter:previous?.filter??filterSetting},favorite&&onAndroid()?favorite:undefined,nativeFavorite);
-      const undone=last.action;haptic('soft');if(undone!=='unfavorite')setStats(p=>({...p,[undone]:Math.max(0,p[undone]-last.ids.length)}));
-      for(const id of last.ids)revived.current.set(id,(revived.current.get(id)??0)+1);
-      setLock(restoreHand(previous,last.ids));setSelected(previous?.selected??[]);if(previous?.filter)setFilter(previous.filter);
-      if(missingIds.length){setNotice(missingIds.length===last.ids.length?t('Ya no está\nen Fotos'):t('Algunas ya no\nestán en Fotos'));const gone=new Set(missingIds);setAssets(prev=>prev.filter(a=>!gone.has(a.id)));}
+      haptic('soft');for(const {action:undone,ids} of taken)if(undone!=='unfavorite')setStats(p=>({...p,[undone]:Math.max(0,p[undone]-ids.length)}));
+      for(const id of ids)revived.current.set(id,(revived.current.get(id)??0)+1);
+      setLock(restoreHand(previous,ids));if(last.batch&&!gridOpenNow.current)setReopen(taken.length>1?taken.find(d=>d.action==='keep')?.ids??[]:[]);setSelected(previous?.selected??[]);if(previous?.filter)setFilter(previous.filter);
+      if(missingIds.length){setNotice(missingIds.length===ids.length?t('Ya no está\nen Fotos'):t('Algunas ya no\nestán en Fotos'));const gone=new Set(missingIds);setAssets(prev=>prev.filter(a=>!gone.has(a.id)));}
       setSpoken(t('Última decisión deshecha'));
     }catch(e){await nativeFailed(e);}finally{endOperation();}
   };
@@ -769,7 +797,7 @@ export function ManoApp() {
       if(!demo)await beforeNative('album',ids);
       const outcome=await assignToAlbum(write,ids);
       if(!outcome.ok){await nativeFailed(outcome.error);haptic('error');return false;}
-      await record('keep',ids,s=>afterAlbum(s,ids,outcome,Date.now(),context),undefined,!demo);
+      await record([{action:'keep',ids}],s=>afterAlbum(s,ids,outcome,Date.now(),context),undefined,!demo);
       if(albumIds)setGridAlbumDone(n=>n+1);setAlbumIds(null);setSheet(null);haptic('success');setNotice(t('Guardada en\n«{album}»',{album:outcome.title}));return true;
     }catch(e){await nativeFailed(e);return false;}finally{endOperation();}
   };
@@ -848,7 +876,7 @@ export function ManoApp() {
   // Two passes over the library, duplicates first: one ring that never stands still at zero.
   const twoPasses=useRef(false);if(analyzing)twoPasses.current=true;else if(!looking)twoPasses.current=false;
   const seenShare=index.photos?index.analyzed/index.photos:0,lookingShare=twoPasses.current?(analyzing?grouped/2:.5+seenShare/2):index.photos?seenShare:undefined;
-  const resting=session&&!splash&&onboarded&&!sheet&&!inspect&&!gridOpen&&!deckAd&&!error&&!money.askingTracking&&!!hand[0];
+  const resting=session&&!splash&&onboarded&&!sheet&&!inspect&&!gridOpen&&!together&&!deckAd&&!error&&!money.askingTracking&&!!hand[0];
   const invitable=useRef({resting,looking,assets,state});invitable.current={resting,looking,assets,state};
   useEffect(()=>{if(!resting||!mayInvite(readInvite(),decidedHere.size))return;
     // After the card that was decided has left.
@@ -882,7 +910,7 @@ export function ManoApp() {
   else if(!allowed)screen=<AccessScreen status={permission} request={()=>void requestAccess()} openSettings={openSettings}/>;
   else if(loadError)screen=<LoadErrorScreen message={loadError} retry={()=>{initialLibrary.current=null;loadLibrary();}}/>;
   else if(!session)screen=showDone&&sheet==='review'?<div className="session-content">{doneHeader}<main className="status-screen is-quiet"><Character pose="coqui-review" height={120} motion="still"/><p className="status-line">{t('Una última mirada antes de terminar.')}</p></main></div>:showDone?<div className="session-content">{doneHeader}<SessionDone stats={stats} pending={pending} pendingBytes={reviewBytes.bytes} pendingPartial={reviewBytes.partial} again={()=>{money.clear();setShowDone(false);setNotice('');}} review={()=>{money.clear();setError('');setSheet('review');}} monetization={money.available&&(money.placement==='finish'||money.awaiting==='finish'||money.house==='finish')&&<div className="finish-monetization">{money.placement==='finish'?<AdSlot where="finish" money={money}/>:money.house==='finish'?<HouseLetter where="finish" onRemove={openSupport}/>:<AdRoom where="finish"/>}</div>}/></div>:<PreparingScreen cancel={()=>{cancelWarmup();setShowDone(true);}}/>;
-  else screen=<div className={`session-content ${gridOpen?'is-gridding':''} ${gridLeaving?'is-grid-leaving':''}`} inert={pinnedInspect}>
+  else screen=<div className={`session-content ${gridOpen?'is-gridding':''} ${gridLeaving?'is-grid-leaving':''} ${together?'is-spread':''}`} inert={pinnedInspect||!!together}>
     {/* «Terminar» ends the round: the summary keeps pending discards and offers the review. */}
     <header ref={noticeRoom} className="archive-header is-session">{filtersButton}{brand}<FinishButton pending={pending} busy={busy} announce={setSpoken} finish={()=>{if(gridOpen)gridUnmount();cancel();setError('');setSheet('review');haptic('light');}}/></header>
     {/* Second row: how far through the filtered pile (same calculation as before). */}
@@ -918,7 +946,10 @@ export function ManoApp() {
         {flash&&<DecisionStamp key={flash.key} kind={flash.kind} level={flash.level} lettering={stampWords} reduced={!!reduced} done={()=>setFlash(f=>f?.key===flash.key?null:f)}/>}
       </div>}
     </motion.section>
-    <motion.div className="bundle-controls" style={{opacity:laterFade}} inert={deckAd||gridIn}>{hand.length>1&&!deckAd?<div className="segmented"><button onClick={()=>{haptic('selection');setSelected(allPicked?[]:others);}}>{allPicked?t('Quitar selección'):best?t('Elegir las demás'):t('Elegir todas')}</button><button onClick={cycle} aria-label={t('Ver la siguiente foto del grupo')}><ArrowClockwiseIcon size={16}/>{t('Siguiente')}</button></div>:null}</motion.div>
+    <motion.div className="bundle-controls" style={{opacity:laterFade}} inert={deckAd||gridIn}>{hand.length>1&&!deckAd?<>
+      {/* The whole group at once (SpreadView), with how many there really are: the pile holds five at most. */}
+      {group.length>1&&<button type="button" id="together-trigger" className="together-trigger" disabled={busy} onClick={()=>openTogether()} aria-label={t('Ver juntas las {n} fotos parecidas',{n:group.length})}><SquaresFourIcon size={18} weight="fill"/>{t('Ver las {n}',{n:group.length})}</button>}
+      <div className="segmented"><button onClick={()=>{haptic('selection');setSelected(allPicked?[]:others);}}>{allPicked?t('Quitar selección'):best?t('Elegir las demás'):t('Elegir todas')}</button><button onClick={cycle} aria-label={t('Ver la siguiente foto del grupo')}><ArrowClockwiseIcon size={16}/><span className="next-word">{t('Siguiente')}</span></button></div></>:null}</motion.div>
     {/* Eliminar (←) · the heart, protagonist · Conservar (→): three buttons drawn
         as one set (DecisionBar). The piece on the side the card is dragged
         toward rises. In «Favoritas» the heart is on and takes items out. */}
@@ -970,6 +1001,8 @@ export function ManoApp() {
       openSet={(list,from,src)=>{gridPoster.current=src?{id:list[0]?.id,src}:null;rotating.current=false;heldVideo.current=null;inspectOrigin.current=from;resetPeek();setInspectSet(list.length>1?list:null);setInspectFromGrid(true);setPinnedInspect(true);setInspect(list[0]);haptic('rigid');}}
       open={(asset,from,src)=>{gridPoster.current=src?{id:asset.id,src}:null;rotating.current=false;heldVideo.current=null;inspectOrigin.current=from;resetPeek();setInspectFromGrid(true);setPinnedInspect(true);setInspect(asset);haptic('rigid');}}
       ad={gridAds&&money.placement==='grid'?within=><AdSlot where="grid" money={money} within={within}/>:undefined}/></Suspense>}
+    {together&&groupLaid.length>1&&<SpreadView assets={groupLaid} best={together.best} marked={together.marked} busy={busy} close={closeTogether} decide={actTogether}
+      photo={(asset,pixels)=><Photo asset={asset} pool={preloader.current} pixels={pixels}/>}/>}
     {/* Anchored set: tapping the photo moves on (user, 2026-11-13: the arrows were not needed);
         the counter stays, and is itself a button for keyboard and screen readers. */}
     {inspect&&inspectSet&&inspectSet.length>1&&<button type="button" className="inspect-set" onClick={()=>rotateSet(1)} aria-label={t('Siguiente')}><span aria-live="polite">{t('{n} de {total}',{n:formatNumber(inspectSet.findIndex(a=>a.id===inspect.id)+1),total:formatNumber(inspectSet.length)})}</span></button>}

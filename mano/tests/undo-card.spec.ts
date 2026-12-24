@@ -9,8 +9,9 @@ async function openDemo(page: Page) {
   await page.waitForTimeout(800);
 }
 
+// Found and measured in one step: a card that finished leaving between the two has no stage.
 async function frontCard(page: Page) {
-  return page.locator(".photo-card.front").evaluateAll(cards => cards.map(card => {
+  return page.evaluate(() => [...document.querySelectorAll(".photo-card.front")].map(card => {
     const box = card.getBoundingClientRect(), stage = card.parentElement!.getBoundingClientRect();
     const style = getComputedStyle(card);
     return { id: card.getAttribute("data-testid"), offset: Math.round(box.x + box.width / 2 - (stage.x + stage.width / 2)),

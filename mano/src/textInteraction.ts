@@ -17,7 +17,7 @@ export function guardPhotoTextInteraction(root: Document | HTMLElement): () => v
   let previous: LastTouch | undefined;
   let multiple = false;
   const editable = 'button,a,input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="slider"]';
-  const surface = '.photo-card,.inspection-photo,.inspection-shade';
+  const surface = '.photo-card,.inspection-photo,.inspection-shade,.spread-stage';
   const start = (event: Event) => {
     if (!(event instanceof TouchEvent)) return;
     if (event.touches.length !== 1) { multiple = true; previous = undefined; return; }

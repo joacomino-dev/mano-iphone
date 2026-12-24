@@ -70,4 +70,6 @@ export function zoomPixels(asset: Pick<Asset, 'width' | 'height' | 'kind'>) {
   const box = cardBox(sizing.stage, asset);
   return previewSize(sizing.quality, 'zoom', Math.max(box.imageWidth, box.imageHeight), sizing.scale);
 }
+/** A photo of «Ver juntas»: sharp at the size it is laid out, and no larger (many are on screen). */
+export const tilePixels = (cssLongEdge: number) => previewSize(sizing.quality, 'card', cssLongEdge, sizing.scale);
 export const thumbPixels = (cssLongEdge = 140) => previewSize(sizing.quality, 'thumb', cssLongEdge, sizing.scale);

@@ -537,5 +537,20 @@ const table: Record<string, string> = {
   'Puedes seguir mientras.': 'Mach ruhig weiter.',
   'Tu foto seleccionada\nsigue aquí': 'Dein ausgewähltes Foto\nist noch da',
   'Tus {n} seleccionadas\nsiguen aquí': 'Deine {n} ausgewählten\nsind noch da',
+  // «Ver juntas»: a whole group on one screen
+  'Ver las {n}': 'Alle {n}',
+  'Ver juntas las {n} fotos parecidas': 'Die {n} ähnlichen Fotos zusammen zeigen',
+  'Toca las que te gustan': 'Tippe auf die, die dir gefallen',
+  'Conservar {keep} y eliminar {discard}': '{keep} behalten, {discard} löschen',
+  'Conservar todas': 'Alle behalten',
+  'Eliminar todas': 'Alle löschen',
+  'Nada se borra hasta que lo confirmes': 'Gelöscht wird erst, wenn du es bestätigst',
+  'Foto {n} de {total}': 'Foto {n} von {total}',
+  'Ver en grande la foto {n}': 'Foto {n} groß zeigen',
+  'Foto en grande': 'Foto groß',
+  'Foto anterior': 'Vorheriges Foto',
+  'Foto siguiente': 'Nächstes Foto',
+  'Ver juntas': 'Zusammen zeigen',
+  'Abre un grupo entero, marca las que te gustan y decide todas de una vez.': 'Öffne eine ganze Gruppe, markiere die, die dir gefallen, und entscheide über alle auf einmal.',
 };
 export default table;

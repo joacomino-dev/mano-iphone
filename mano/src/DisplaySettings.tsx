@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { BookmarkSimpleIcon, CameraIcon, FilmStripIcon, HandTapIcon, BooksIcon, ImageSquareIcon, CloudArrowDownIcon, GraduationCapIcon, PlayCircleIcon, CaretRightIcon, LightbulbIcon, StackIcon, MagnifyingGlassPlusIcon, PushPinIcon, FolderSimplePlusIcon, FlaskIcon, TranslateIcon, LifebuoyIcon, QuestionIcon, ShieldCheckIcon } from '@phosphor-icons/react';
+import { BookmarkSimpleIcon, CameraIcon, FilmStripIcon, HandTapIcon, BooksIcon, ImageSquareIcon, CloudArrowDownIcon, GraduationCapIcon, PlayCircleIcon, CaretRightIcon, LightbulbIcon, StackIcon, SquaresFourIcon, MagnifyingGlassPlusIcon, PushPinIcon, FolderSimplePlusIcon, FlaskIcon, TranslateIcon, LifebuoyIcon, QuestionIcon, ShieldCheckIcon } from '@phosphor-icons/react';
 import { helpUrl, openLink, privacyUrl } from './links';
 import type { Asset } from './domain';
 import { DATE_FORMATS, formatDate, formatTime, polaroidCaption, type DateFormat, type DisplaySettings, type OsdSize } from './meta';
@@ -181,6 +181,7 @@ function NavRow({ icon, tone, title, value, open }: { icon: ReactNode; tone: str
 function TipsList() {
   const rows: [ReactNode, string, string][] = [
     [<StackIcon size={22} weight="bold"/>, t('Grupos de fotos'), t('Toca la foto para ver la siguiente.')],
+    [<SquaresFourIcon size={22} weight="bold"/>, t('Ver juntas'), t('Abre un grupo entero, marca las que te gustan y decide todas de una vez.')],
     [<MagnifyingGlassPlusIcon size={22} weight="bold"/>, t('Ampliar'), t('Pellizca la foto para verla de cerca.')],
     [<PushPinIcon size={22} weight="bold"/>, t('Anclar'), t('Mantén pulsada la foto y arrástrala hasta Anclar.')],
     [<BookmarkSimpleIcon size={22} weight="bold"/>, t('Sellos'), t('El sello indica que ya la revisaste y te la quedaste. Vuelve de vez en cuando por si cambias de idea.')],

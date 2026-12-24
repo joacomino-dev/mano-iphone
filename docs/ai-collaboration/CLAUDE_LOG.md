@@ -1357,3 +1357,18 @@ El usuario aprueba el movimiento («en serio que te luciste») y pide cinco reto
 - 1.3 (56) desde `6e55176` a TestFlight, ejecución 51341054176. Unitarias 172, Playwright 41, 21 flujos, build nativa y `Verify CocoWash Android` PASS. Sin enviar a revisión.
 - Envío (el usuario: «Ya la probé, envíala a Apple»): 35 capturas, textos y novedades en 8 fichas (ejecución 51352180212) y 1.3 (56) a revisión (51353003768): **WAITING_FOR_REVIEW**, publicación automática al aprobarse.
 - **Publicada el 2026-12-23** (22:27 UTC): `READY_FOR_SALE` (ejecución 51454292135) y la búsqueda pública de Ecuador y EE. UU. devuelve 1.3.
+
+## CW-CL-109 — «Ver juntas»: la matriz de una pila (2026-12-24)
+Pedido del usuario: abrir una pila de parecidas «explosionada», verlas todas a la vez, grandes, y decidir cuáles gustan. Primer bloque de la 1.4.
+- **Entrada**: «Ver las 8» en los controles de la pila, con el número real del grupo (la pila sigue repartiendo 5). «Siguiente» queda en su icono al lado, con el mismo nombre accesible. No sale en Favoritas.
+- **Matriz** (`SpreadView.tsx`, cuentas en `spread.ts`): fotos enteras y en su proporción. Hasta 6 sin desplazar, en filas de 1 a 3; más de 6, dos columnas con desplazamiento (una panorámica ocupa las dos). Solo se cargan las cercanas a la pantalla y se sueltan al alejarse o cerrar.
+- **Criterio del reparto**: no es la suma de superficies, como decía el encargo, sino su producto. La suma sola elige una foto gigante y sellos al lado (4 verticales: 332×443 y tres de 119×159); con el producto salen 2×2.
+- **Decidir**: tocar marca con el sello de Conservar; un botón dice lo que hará («Conservar 2 y eliminar 6»); sin marcas, «Eliminar todas» o «Conservar todas». La «Mejor toma» se rotula, no se marca.
+- **Un Deshacer**: las dos entradas comparten `batch` (`decideTogether`, `lastDecisions`). El corte a 30 nunca deja medio lote y `validateRecordState` conserva el campo. Deshacer vuelve a abrir la matriz con las mismas marcas.
+- **Ver en grande** (`SpreadLarge.tsx`): lupa o mantener pulsada. Al pasar de foto se conservan zoom y punto mirado; con zoom, la siguiente ocupa el sitio sin moverse. Tres fotos cargadas como máximo; las vecinas no se descargan de iCloud.
+- **«Mejor toma» se elige entre todo el grupo** (`tableOf` en `sequence.ts`): antes se comparaban solo las 5 repartidas y la pila y la matriz podían señalar fotos distintas.
+- Sin carta de anuncio ni invitación mientras está abierta; Atrás de Android y Escape cierran una cosa cada vez.
+- Truco nuevo en Ajustes › Ayuda y trucos. Textos en 7 idiomas.
+- Evidencia: 189 unitarias, runtime 28, `tsc`, build web y nativa, y flujos de navegador con el nuevo `tests/spread-flow.mjs` (2, 3, 5, 7 y 20 fotos a 320, 390 y 430; árabe; 7 idiomas a 320; teclado; Reducir movimiento). Todo en Chromium con puente simulado: **sin iPhone, sin VoiceOver real y sin compilación nativa**.
+- Playwright 41/41 tras arreglar `tests/undo-card.spec.ts`: buscaba la carta y la medía en dos pasos y fallaba a ratos (3 de 14 también con el código anterior). Comprueba lo mismo.
+- Impacto para Codex: `record()` recibe partes (`Part[]`); `Decision` tiene `batch` opcional; `cloudPreviews.retain` se llama desde `retainCloud`.

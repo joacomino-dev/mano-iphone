@@ -283,6 +283,8 @@ textos con hablantes nativos, 1.0.1 para lo que salga.
   análisis e invitación a Filtros, tinta espresso, firma de Zángano. Pendiente: prueba del usuario con su fototeca (el cierre al
   seleccionar muchas fotos no se ha podido reproducir) y Android en un teléfono.
 - **R-93 · Retoques tras probar la 55: parpadeo, deslizar entre menús, cupones y Capturas (usuario, 2026-12-23) — Hecho en código · CL.** CW-CL-108.
+- **R-94 · «Ver juntas»: la pila entera en una matriz (usuario, 2026-12-24) — Hecho en código · CL.** CW-CL-109.
+  Pendiente: iPhone (viaje de las cartas, zoom, memoria con grupos grandes), VoiceOver y compilación nativa.
 - **R-90 · Seguir el tamaño de letra del sistema en la interfaz web (auditoría, 2026-12-22) — Pendiente · CL.**
 - **R-88 · Widget «Revisar fotos» con 1 hora / 1 día / 1 semana / 1 mes (usuario, 2026-12-22) — En curso · CL.**
   CW-CL-104 y CW-CL-106: Polaroid con favoritas y botones con relieve en iOS y Android; comprobado en simulador y enviado con la 1.3 (54). Hecha la firma del
@@ -513,3 +515,4 @@ Ya resuelto: responsable legal/contacto, mantener monetización, dos hosts de tr
 - 2026-12-22 · Claude · CW-CL-106 · R-88/R-91: widget con Polaroid de favoritas, letra blanca con borde, 35 capturas y textos de la 1.3 en 7 idiomas. Kotlin y Swift compilan en CI.
 - 2026-12-23 · Claude · CW-CL-107 · R-92: 1.3 (54) retirada de revisión y corregida con las diez observaciones del usuario. Unitarias 172, flujos de navegador, Playwright 41 y build nativa PASS.
 - 2026-12-23 · Claude · CW-CL-108 · R-93: retoques tras la 55; 1.3 (56) probada por el usuario y publicada en la App Store.
+- 2026-12-24 · Claude · CW-CL-109 · R-94: «Ver juntas», primer bloque de la 1.4. Unitarias 189, flujos de navegador y builds PASS; sin teléfono ni compilación nativa.

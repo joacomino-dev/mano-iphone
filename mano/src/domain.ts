@@ -24,7 +24,17 @@ export const UNDO_LIMIT = 30;
 export const ACTIONS: Action[] = ['keep', 'discard', 'favorite', 'later', 'unfavorite'];
 /** `laterAt`: where each postponed item stood in `later` before this decision,
  * so undo puts it back in exactly that place (not at the end). */
-export type Decision = { ids: string[]; action: Action; previous: Record<string, Mark | null>; at: number; context?: DecisionContext; wasLater?: string[]; laterAt?: Record<string, number> };
+/** `batch`: «Ver juntas» decides a whole group at once, some kept and the rest set aside. A
+ * decision holds one action, so that is two of them with the same `batch`, and undo takes both. */
+export type Decision = { ids: string[]; action: Action; previous: Record<string, Mark | null>; at: number; context?: DecisionContext; wasLater?: string[]; laterAt?: Record<string, number>; batch?: string };
+/** The last UNDO_LIMIT decisions, never half of a batch: undoing the half left would recover
+ * what was set aside and leave the rest kept. */
+const recent = (history: Decision[]): Decision[] => {
+  const cut = history.length - UNDO_LIMIT; if (cut <= 0) return history;
+  const torn = history[cut - 1].batch; let from = cut;
+  if (torn) while (from < history.length && history[from].batch === torn) from++;
+  return history.slice(from);
+};
 export type RecordState = { marks: Record<string, Mark>; pending: string[]; favorites: string[]; removed: string[]; history: Decision[]; later: string[] };
 export type Order = 'oldest' | 'newest' | 'largest' | 'smallest' | 'random';
 /** Quick sets, combinable with every other filter. «favorites» is the only
@@ -108,7 +118,7 @@ function decidable(state: RecordState, action: Action) {
   return (id: string) => !out.has(id)
     && (action === 'unfavorite' ? favorites.has(id) : action === 'keep' || action === 'later' || !favorites.has(id));
 }
-export function decide(state: RecordState, ids: string[], action: Action, now = Date.now(), context?: DecisionContext): RecordState {
+export function decide(state: RecordState, ids: string[], action: Action, now = Date.now(), context?: DecisionContext, batch?: string): RecordState {
   const unique = [...new Set(ids)].filter(decidable(state, action));
   if (!unique.length) return state;
   const marks = { ...state.marks }; const previous: Decision['previous'] = {};
@@ -125,9 +135,24 @@ export function decide(state: RecordState, ids: string[], action: Action, now = 
     favorites: action === 'favorite' ? [...state.favorites, ...unique] : action === 'unfavorite' ? state.favorites.filter(id => !decided.has(id)) : state.favorites,
     // Postponing again moves it to the very end; any other decision settles it.
     later: action === 'later' ? [...rest, ...unique] : rest,
-    history: [...state.history, { ids: unique, action, previous, at: now, ...(wasLater.length ? { wasLater, laterAt } : {}), ...(context ? { context: normalizeDecisionContext(context) } : {}) }].slice(-UNDO_LIMIT) };
+    history: recent([...state.history, { ids: unique, action, previous, at: now, ...(wasLater.length ? { wasLater, laterAt } : {}), ...(context ? { context: normalizeDecisionContext(context) } : {}), ...(batch ? { batch } : {}) }]) };
+}
+export type Part = { action: Action; ids: string[] };
+/** Several actions decided with one tap, undone with one tap. */
+export function decideTogether(state: RecordState, parts: readonly Part[], now = Date.now(), context?: DecisionContext, batch = `${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`): RecordState {
+  return parts.reduce((s, part) => decide(s, part.ids, part.action, now, context, batch), state);
+}
+/** What one «Deshacer» takes back, oldest first: the last decision, or all of its batch. */
+export function lastDecisions(state: Pick<RecordState, 'history'>): Decision[] {
+  const last = state.history.at(-1); if (!last) return [];
+  if (!last.batch) return [last];
+  let from = state.history.length - 1; while (from > 0 && state.history[from - 1].batch === last.batch) from--;
+  return state.history.slice(from);
 }
 export function undo(state: RecordState): RecordState {
+  return lastDecisions(state).reduce(s => undoOne(s), state);
+}
+function undoOne(state: RecordState): RecordState {
   const last = state.history.at(-1); if (!last) return state; const marks = { ...state.marks };
   for (const id of last.ids) { const previous = last.previous[id]; if (previous) marks[id] = previous; else delete marks[id]; }
   const undone = new Set(last.ids);
@@ -320,9 +345,15 @@ export function nextHand(queue: Asset[], similar: boolean) {
  * group of photos. */
 export const stackable = (a: Asset) => !!a.group && a.kind !== 'video';
 export function handOf(queue: Asset[], first: Asset, later: readonly string[] = []) {
+  return groupOf(queue, first, later).slice(0, HAND);
+}
+/** At most this many cards on the table. */
+export const HAND = 5;
+/** The whole group behind that hand, however many there are («Ver juntas»). */
+export function groupOf(queue: Asset[], first: Asset, later: readonly string[] = []) {
   if (!stackable(first)) return [first];
   const waiting = new Set(later.includes(first.id) ? [] : later);
-  return queue.filter(a => a.group === first.group && stackable(a) && !waiting.has(a.id)).slice(0, 5);
+  return queue.filter(a => a.group === first.group && stackable(a) && !waiting.has(a.id));
 }
 export function nextSessionHand(assets: Asset[], state: RecordState, filter: Filter = initialFilter, now = Date.now(), seed = 1): Asset[] {
   const queue = eligible(assets, state, filter, now, seed);
@@ -365,7 +396,8 @@ export function validateRecordState(value: unknown): RecordState | null {
     const laterAt = object(raw.laterAt) ? Object.fromEntries(Object.entries(raw.laterAt).filter(([, v]) => Number.isInteger(v) && Number(v) >= 0)) as Record<string, number> : undefined;
     history.push({ ids: [...new Set(raw.ids)], action: raw.action as Action, at: raw.at, previous,
       ...(strings(raw.wasLater) && raw.wasLater.length ? { wasLater: [...new Set(raw.wasLater)], ...(laterAt && Object.keys(laterAt).length ? { laterAt } : {}) } : {}),
-      ...(raw.context ? { context: normalizeDecisionContext(raw.context) } : {}) });
+      ...(raw.context ? { context: normalizeDecisionContext(raw.context) } : {}),
+      ...(typeof raw.batch === 'string' && raw.batch ? { batch: raw.batch } : {}) });
   }
   return { marks: Object.fromEntries(Object.entries(input.marks).map(([id, value]) => [id, migrateMark(value as Mark)])), pending: [...new Set(input.pending)], favorites: [...new Set(input.favorites as string[] ?? [])], removed: [...new Set(input.removed as string[] ?? [])], history,
     later: [...new Set(input.later as string[] ?? [])] };

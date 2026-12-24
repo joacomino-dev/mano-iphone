@@ -541,5 +541,20 @@ const table: Record<string, string> = {
   'Puedes seguir mientras.': 'يمكنك المتابعة.',
   'Tu foto seleccionada\nsigue aquí': 'صورتك المحددة\nما زالت هنا',
   'Tus {n} seleccionadas\nsiguen aquí': 'عناصرك المحددة ({n})\nما زالت هنا',
+  // «Ver juntas»: a whole group on one screen
+  'Ver las {n}': 'عرض الـ {n}',
+  'Ver juntas las {n} fotos parecidas': 'عرض الصور المتشابهة معًا، عددها {n}',
+  'Toca las que te gustan': 'المس الصور التي تعجبك',
+  'Conservar {keep} y eliminar {discard}': 'الاحتفاظ بـ {keep} وحذف {discard}',
+  'Conservar todas': 'الاحتفاظ بالكل',
+  'Eliminar todas': 'حذف الكل',
+  'Nada se borra hasta que lo confirmes': 'لا يُحذف شيء حتى تؤكّد',
+  'Foto {n} de {total}': 'الصورة {n} من {total}',
+  'Ver en grande la foto {n}': 'عرض الصورة {n} مكبّرة',
+  'Foto en grande': 'صورة مكبّرة',
+  'Foto anterior': 'الصورة السابقة',
+  'Foto siguiente': 'الصورة التالية',
+  'Ver juntas': 'عرضها معًا',
+  'Abre un grupo entero, marca las que te gustan y decide todas de una vez.': 'افتح مجموعة كاملة، وعلّم ما يعجبك، واحسم أمرها كلها دفعة واحدة.',
 };
 export default table;

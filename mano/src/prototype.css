@@ -1630,3 +1630,87 @@ button.inspect-set{left:0;right:0;margin-inline:auto;width:fit-content;transform
 :is(.filter-chips,.range-endpoints) button,.chip{transition:background-color var(--cw-base) linear,box-shadow var(--cw-base) linear,transform var(--cw-fast) var(--cw-ease)}
 /* With and without the Polaroid frame the sample takes the same room: the switches stay put. */
 .setting-preview:has(.mini-polaroid){display:grid;place-items:center;min-height:200px}
+
+/* ---------- «Ver juntas» (user, 2026-12-24) ----------
+   A whole group on one screen (SpreadView): photos as large as they fit, whole, with nothing
+   between them but paper. Chosen: a mint edge and the seal. */
+.bundle-controls{gap:var(--cw-space-2)}
+.bundle-controls>*{flex-shrink:0}
+.mano-app .together-trigger{display:flex;align-items:center;justify-content:center;gap:6px;min-height:var(--cw-touch);padding:0 var(--cw-space-4) 0 var(--cw-space-3);padding-inline:var(--cw-space-3) var(--cw-space-4);border:0;border-radius:var(--cw-radius-pill);background:var(--cw-mint);box-shadow:inset 0 0 0 1px var(--cw-mint-line);color:var(--cw-on-mint);font:600 .875rem/1 var(--cw-font);white-space:nowrap;transition:transform var(--cw-fast) var(--cw-ease)}
+.mano-app .together-trigger:active{transform:scale(.97)}
+.together-trigger+.segmented button{padding-inline:var(--cw-space-3)}
+@media (max-width:350px){.mano-app :is(.together-trigger,.together-trigger+.segmented button:first-child){padding-inline:10px;font-size:var(--cw-text-sm)}}
+/* «Siguiente» is also a tap on the photo: beside «Ver las 8» its arrow says it. */
+.together-trigger+.segmented .next-word{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.together-trigger+.segmented button:last-child{position:relative;justify-content:center;width:var(--cw-touch);padding:0}
+
+/* While it is open the pile waits underneath, unseen; what is written on its card fades back in. */
+.session-content.is-spread .polaroid-stack{visibility:hidden}
+.photo-card.front>:not(.photo-window){transition:opacity .16s linear}
+.session-content.is-spread .photo-card.front>:not(.photo-window){opacity:0}
+
+.spread{--spread-side:var(--cw-space-2);position:fixed;inset:0;z-index:75;overflow:hidden;color:var(--cw-ink)}
+.spread-paper{position:absolute;inset:0;background:var(--cw-paper-base,var(--cw-bg))}
+.spread-paper::before{content:"";position:absolute;inset:0;background:var(--cw-paper-texture);opacity:var(--cw-paper-intensity)}
+.spread-scroll{position:absolute;inset:0;overflow:hidden}
+.spread.is-long .spread-scroll{overflow:hidden auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.spread-room{position:relative;margin:0 var(--spread-side)}
+.spread-tile{position:absolute;will-change:transform}
+.spread.is-long .spread-tile{will-change:auto}
+.spread-photo{position:absolute;inset:0;overflow:hidden;border-radius:6px;background:var(--cw-track)}
+.spread-photo img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.spread-frame{position:absolute;border-radius:var(--cw-radius-xs);box-shadow:var(--cw-shadow-card)}
+.spread-tile::after{content:"";position:absolute;inset:0;border-radius:6px;box-shadow:0 0 0 0 var(--cw-mint-line);pointer-events:none;transition:box-shadow var(--cw-base) var(--cw-ease)}
+.spread-tile.is-kept::after{box-shadow:0 0 0 3px var(--cw-mint-line)}
+.spread-pick{position:absolute;inset:0;padding:0;border:0;border-radius:6px;background:transparent;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.spread.is-long .spread-pick{touch-action:pan-y}
+.spread-pick:focus-visible{outline:3px solid var(--cw-focus);outline-offset:2px}
+/* What sits on a photo asks for no taps, except its magnifier (and a retry when it failed). */
+.spread-photo :is(.photo-loading button,.cloud-chip button){position:relative;z-index:1}
+.spread-photo:has(.photo-loading button,.cloud-chip button){z-index:1;pointer-events:none}
+.spread-photo :is(.photo-loading button,.cloud-chip button){pointer-events:auto}
+.spread-photo .photo-loading{font-size:var(--cw-text-xs);text-align:center}
+.spread-photo .cloud-chip.is-lite{display:none}
+.spread-marks{position:absolute;inset:0;pointer-events:none;container-type:inline-size}
+.spread-look{position:absolute;top:6px;inset-inline-end:6px;display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:var(--cw-ctl-bg);box-shadow:inset 0 0 0 1px var(--cw-ctl-ring);color:var(--cw-ctl-ink);pointer-events:auto;-webkit-tap-highlight-color:transparent}
+.spread-look::after{content:"";position:absolute;inset:-6px}
+.spread-look:active{transform:scale(.94)}
+.best-chip.spread-best{top:9px;left:auto;inset-inline-start:8px;transform:none;pointer-events:none}
+.spread-stamp{position:absolute;inset-inline-end:6px;bottom:6px;width:clamp(40px,32cqw,64px)}
+@container (max-width:176px){.best-chip.spread-best{gap:0;width:var(--cw-chip);padding:0;justify-content:center}.best-chip.spread-best>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+
+.spread-head{position:absolute;inset-inline:0;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:var(--cw-space-3);padding:calc(var(--cw-safe-top,env(safe-area-inset-top)) + 8px) var(--cw-gutter) 10px}
+.spread-foot{position:absolute;inset-inline:0;bottom:0;z-index:30;padding:10px var(--cw-gutter) calc(env(safe-area-inset-bottom) + 10px)}
+/* Long groups pass under both bars: paper with a soft edge. */
+.spread.is-long :is(.spread-head,.spread-foot)::before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(var(--cw-bg) calc(100% - 10px),transparent);pointer-events:none}
+.spread.is-long .spread-foot::before{background:linear-gradient(transparent,var(--cw-bg) 10px)}
+.spread-head h2{margin:0;font:600 1.1875rem/1.2 var(--cw-font);letter-spacing:-.01em;outline:none}
+.spread-head p{margin:1px 0 0;font:500 var(--cw-text-sm)/1.3 var(--cw-font);color:var(--cw-ink-soft)}
+.spread-close{position:relative;flex:none;display:grid;place-items:center;width:var(--cw-touch);height:var(--cw-touch);padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--cw-ink) 7%,var(--cw-surface));color:var(--cw-ink)}
+.spread-ways{display:grid}
+.spread-way{grid-area:1/1;display:flex;gap:var(--cw-space-2)}
+.spread-way .sheet-action{flex:1 1 0;min-width:0;margin:0;padding:0 var(--cw-space-3);line-height:1.15}
+.spread-way .sheet-action.is-discard{background:var(--cw-bar-discard)}
+.spread-foot p{margin:7px 0 0;font:500 var(--cw-text-xs)/1.3 var(--cw-font);text-align:center;color:var(--cw-ink-soft)}
+
+/* One of them, large: the dark of the anchored view, so only the photo has light. */
+.spread-large{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;color:var(--cw-paper-light)}
+.spread-shade{position:absolute;inset:0;background:var(--cw-shade)}
+.spread-large-head{position:relative;z-index:2;display:flex;align-items:center;gap:var(--cw-space-3);padding:calc(var(--cw-safe-top,env(safe-area-inset-top)) + 8px) var(--cw-gutter) 8px}
+.spread-large-head p{margin:0;font:600 var(--cw-text-lg)/1.2 var(--cw-font);font-variant-numeric:tabular-nums;outline:none}
+.spread-large-head .spread-close{margin-inline-start:auto;background:rgba(250,246,238,.14);color:inherit}
+.best-chip.spread-best.is-inline{position:static;width:auto;gap:4px;padding:0 10px}
+.spread-stage{position:relative;flex:1;min-height:0;overflow:visible;touch-action:none}
+.spread-plate{position:absolute;transform-origin:50% 50%;will-change:transform}
+.spread-plate img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.spread-plate .spread-sharp{animation:cw-sharp .14s linear}
+@keyframes cw-sharp{from{opacity:0}}
+.spread-large-foot{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:var(--cw-space-3);padding:12px var(--cw-gutter) calc(env(safe-area-inset-bottom) + 14px)}
+.spread-large.is-zoomed .spread-large-foot,.spread-large.is-zoomed .spread-large-head{background:linear-gradient(transparent,rgba(30,18,12,.82) 60%)}
+.spread-large.is-zoomed .spread-large-head{background:linear-gradient(rgba(30,18,12,.82) 60%,transparent)}
+.spread-step{display:grid;place-items:center;width:var(--cw-control);height:var(--cw-control);padding:0;border:0;border-radius:50%;background:rgba(250,246,238,.14);color:inherit}
+.spread-step[aria-disabled=true]{opacity:.3}
+.spread-keep{display:flex;align-items:center;justify-content:center;gap:8px;min-width:168px;min-height:var(--cw-control);padding:0 var(--cw-space-5);border:0;border-radius:var(--cw-radius-pill);background:rgba(250,246,238,.14);box-shadow:inset 0 0 0 1.5px rgba(250,246,238,.5);color:inherit;font:600 var(--cw-text-md)/1 var(--cw-font);transition:background-color var(--cw-base) linear,color var(--cw-base) linear}
+.spread-keep.is-on{background:var(--cw-mint);box-shadow:inset 0 0 0 1.5px var(--cw-mint);color:var(--cw-on-mint)}
+.spread-large button:focus-visible{outline:3px solid var(--cw-paper-light);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.spread-plate .spread-sharp{animation:none}.photo-card.front>:not(.photo-window){transition:none}}

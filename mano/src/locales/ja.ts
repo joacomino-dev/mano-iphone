@@ -541,5 +541,20 @@ const table: Record<string, string> = {
   'Puedes seguir mientras.': 'そのまま続けられます。',
   'Tu foto seleccionada\nsigue aquí': '選択した写真は\nそのまま残っています',
   'Tus {n} seleccionadas\nsiguen aquí': '選択した{n}件は\nそのまま残っています',
+  // «Ver juntas»: a whole group on one screen
+  'Ver las {n}': '{n}枚を見る',
+  'Ver juntas las {n} fotos parecidas': '似ている写真{n}枚をまとめて見る',
+  'Toca las que te gustan': '気に入った写真をタップ',
+  'Conservar {keep} y eliminar {discard}': '{keep}件を残し{discard}件を削除',
+  'Conservar todas': 'すべて残す',
+  'Eliminar todas': 'すべて削除',
+  'Nada se borra hasta que lo confirmes': '確認するまで何も削除されません',
+  'Foto {n} de {total}': '写真 {n}／{total}',
+  'Ver en grande la foto {n}': '写真{n}を大きく見る',
+  'Foto en grande': '大きな写真',
+  'Foto anterior': '前の写真',
+  'Foto siguiente': '次の写真',
+  'Ver juntas': 'まとめて見る',
+  'Abre un grupo entero, marca las que te gustan y decide todas de una vez.': 'グループをまるごと開き、気に入った写真に印をつけて、一度に決められます。',
 };
 export default table;

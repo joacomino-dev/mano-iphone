@@ -158,6 +158,13 @@ texto 130 %, movimiento normal y reducido).
   (primer deslizamiento con rebote, segundo la lanza), entrada 300 ms igual
   que la web, compras con filas de Ajustes.
 
+## «Ver juntas» (CW-CL-109, 2026-12-24)
+
+Matriz a pantalla completa sobre el papel de la app: solo fotos, sin marco Polaroid (el papel de la carta viaja con ella y se desvanece). Separación
+de 8 pt, esquinas de 6. Elegida: borde de menta de 3 pt por fuera y el sello de Conservar abajo. Lupa de 34 pt (toque de 46) arriba; «Mejor toma»
+en el otro lado y, en fotos de menos de 176 pt, solo su icono. Botones: celeste «Eliminar todas», menta «Conservar todas» o el que cuenta lo que hará.
+La vista grande usa el fondo oscuro de la vista anclada. Movimiento: `MOVE` para todo; el sello conserva su golpe.
+
 ## Tinta espresso y tonos más firmes (CW-CL-107, 2026-12-23)
 
 El usuario seguía viendo turquesa en los contornos (corazón, Conservar, Eliminar, Filtros) y pidió un sustituto que no hiciera la

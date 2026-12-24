@@ -246,6 +246,16 @@ export async function loadZoomPreview(asset: Asset, signal: AbortSignal): Promis
   finally { signal.removeEventListener('abort', cancel); }
 }
 
+/** The same larger preview, only if it is already on the phone: what «Ver juntas» prepares for the
+ * photos beside the one being looked at. Undefined when it would have to be downloaded. */
+export async function localZoomPreview(asset: Asset, signal: AbortSignal): Promise<string | undefined> {
+  const known = sharpPreview(asset); if (known) return known;
+  const local = await thumbnailInfo(asset, zoomPixels(asset), false, false, signal);
+  if (signal.aborted || local.cloud) return undefined;
+  await decodePoster(local.src, signal);
+  return local.src;
+}
+
 /* ---------- Video preparation ---------- */
 
 /** Internal cause; the UI turns it into one plain message and one recovery. */

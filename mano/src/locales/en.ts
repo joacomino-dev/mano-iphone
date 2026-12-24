@@ -554,5 +554,20 @@ const table: Record<string, string> = {
   'Puedes seguir mientras.': 'You can carry on meanwhile.',
   'Tu foto seleccionada\nsigue aquí': 'Your selected photo\nis still here',
   'Tus {n} seleccionadas\nsiguen aquí': 'Your {n} selected items\nare still here',
+  // «Ver juntas»: a whole group on one screen
+  'Ver las {n}': 'See all {n}',
+  'Ver juntas las {n} fotos parecidas': 'See the {n} similar photos together',
+  'Toca las que te gustan': 'Tap the ones you like',
+  'Conservar {keep} y eliminar {discard}': 'Keep {keep} and delete {discard}',
+  'Conservar todas': 'Keep all',
+  'Eliminar todas': 'Delete all',
+  'Nada se borra hasta que lo confirmes': 'Nothing is deleted until you confirm',
+  'Foto {n} de {total}': 'Photo {n} of {total}',
+  'Ver en grande la foto {n}': 'See photo {n} large',
+  'Foto en grande': 'Large photo',
+  'Foto anterior': 'Previous photo',
+  'Foto siguiente': 'Next photo',
+  'Ver juntas': 'See them together',
+  'Abre un grupo entero, marca las que te gustan y decide todas de una vez.': 'Open a whole group, mark the ones you like and decide them all at once.',
 };
 export default table;

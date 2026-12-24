@@ -1,4 +1,4 @@
-import { handOf, stackable, type Asset, type DecisionContext, type RecordState } from './domain.ts';
+import { HAND, groupOf, stackable, type Asset, type DecisionContext, type RecordState } from './domain.ts';
 import { bestShot } from './insights.ts';
 
 /** The hand on the table, locked.
@@ -27,15 +27,28 @@ export function lockedHand(lock: HandLock, byId: ReadonlyMap<string, Asset>, isP
   return lock.ids.map(id => byId.get(id)).filter(isPlayable);
 }
 
+/** The cards a group puts on the table: up to five, with the clearly best shot of the whole
+ * group in front, even if it was the seventh. The pile and «Ver juntas» name the same one. */
+function tableOf(group: Asset[]): { cards: Asset[]; best?: string } {
+  const best = group.length > 1 ? bestShot(group) : undefined;
+  if (!best) return { cards: group.slice(0, HAND) };
+  return { cards: [group.find(a => a.id === best)!, ...group.filter(a => a.id !== best)].slice(0, HAND), best };
+}
 /** The next hand from the front of the pile (a similar group of up to five, or
  * one item), with the clearly best shot moved to the front. */
 export function dealHand(queue: Asset[], later: readonly string[] = []): HandLock {
   const first = queue[0];
   if (!first) return NO_HAND;
-  const hand = handOf(queue, first, later);
-  const best = hand.length > 1 ? bestShot(hand) : undefined;
-  const ids = hand.map(a => a.id);
-  return { ids: best ? [best, ...ids.filter(id => id !== best)] : ids, ...(best ? { best } : {}) };
+  const { cards, best } = tableOf(groupOf(queue, first, later));
+  return { ids: cards.map(a => a.id), ...(best ? { best } : {}) };
+}
+/** Everything «Ver juntas» lays out for the hand on the table: its whole group as the pile holds
+ * it now, plus any card already there, by capture date — a burst reads as it was taken. */
+export function togetherWith(queue: Asset[], hand: Asset[], later: readonly string[] = []): Asset[] {
+  if (hand.length < 2) return hand;
+  const all = new Map(hand.map(a => [a.id, a] as const));
+  for (const a of groupOf(queue, hand[0], later)) all.set(a.id, a);
+  return [...all.values()].sort((a, b) => a.date - b.date || (a.id < b.id ? -1 : 1));
 }
 
 /** What stays on the table after deciding `decided`: the rest of the hand, in
@@ -76,14 +89,9 @@ export function upcomingFrom(queue: Asset[], hand: Asset[], later: readonly stri
     if (result.length >= limit) break;
     if (seen.has(first.id)) continue;
     if (!stackable(first)) { add(first); continue; }
-    // Same members handOf() would deal from here (postponed ones stay apart).
+    // The same cards dealHand() would put on the table from here (postponed ones stay apart).
     const skipWaiting = !waiting.has(first.id);
-    let taken = 0;
-    for (const member of groups.get(first.group!)!) {
-      if (taken >= 5) break;
-      if (seen.has(member.id) || (skipWaiting && waiting.has(member.id))) continue;
-      add(member); taken++;
-    }
+    tableOf(groups.get(first.group!)!.filter(a => !seen.has(a.id) && !(skipWaiting && waiting.has(a.id)))).cards.forEach(add);
   }
   return result;
 }
