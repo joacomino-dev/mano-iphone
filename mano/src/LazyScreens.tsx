@@ -19,6 +19,7 @@ function preloadable<P extends object>(load: () => Promise<{ default: ComponentT
 }
 
 export const DisplaySettingsPanel = preloadable<ComponentProps<typeof import('./DisplaySettings').DisplaySettingsPanel>>(() => import('./DisplaySettings').then(module => ({ default: module.DisplaySettingsPanel })));
+export const PeoplePanel = preloadable<ComponentProps<typeof import('./PeoplePanel').PeoplePanel>>(() => import('./PeoplePanel').then(module => ({ default: module.PeoplePanel })));
 export const Onboarding = preloadable<ComponentProps<typeof import('./Onboarding').Onboarding>>(() => import('./Onboarding').then(module => ({ default: module.Onboarding })));
 export const LibraryGrid = preloadable<ComponentProps<typeof import('./LibraryGrid').default>>(() => import('./LibraryGrid'));
 export const Inspector = preloadable<ComponentProps<typeof import('./Inspector').Inspector>>(() => import('./Inspector').then(module => ({ default: module.Inspector })));

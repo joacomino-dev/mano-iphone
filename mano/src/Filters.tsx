@@ -8,6 +8,8 @@ import { onAndroid } from './locales/android';
 import { formatBytes } from './meta';
 import { Marker, Morph, Ring } from './Motion';
 import { AskBar } from './AskBar';
+import { PeopleStrip } from './PeopleBits';
+import type { Person } from './faces';
 import { rangeName, wholeMonth, wholeYear } from './filterChips';
 
 /** Week days from Monday, in the app's language (narrow forms: L M X J V S D). */
@@ -92,12 +94,14 @@ function Note({ set, summary, chosen, pending, progress, measuring, choose }: { 
   <span className="note-check" aria-hidden="true"><CheckIcon size={15} weight="bold"/></span>
  </button>;
 }
+const NOBODY:Person[]=[];
 type Part = 'media' | 'date' | 'order' | 'seal';
 const PARTS: Part[] = ['media', 'date', 'order', 'seal'];
 /** What enters the pile (user, 2026-12-22). First a thin bar with type, date, order and
  * seals, each with its current value; a tap opens its choices right below. Then the
  * cards. Changes are a draft until «Aplicar filtros». */
-export function Filters({filter,assets,state,apply,index,preview,suggested}: {filter:Filter;suggested?:Smart;assets:Asset[];state:RecordState;apply:(f:Filter)=>void;index:IndexProgress;preview?:(draft:Filter)=>void}) {
+/** `people`: those of «Personas», once there are any; `left`, photos not looked at for them yet. */
+export function Filters({filter,assets,state,apply,index,preview,suggested,people=NOBODY,left=0}: {people?:Person[];left?:number;filter:Filter;suggested?:Smart;assets:Asset[];state:RecordState;apply:(f:Filter)=>void;index:IndexProgress;preview?:(draft:Filter)=>void}) {
  const [draft,setDraft]=useState<Filter>({...initialFilter,...filter,...(suggested?{smart:suggested}:{})});
  const [open,setOpen]=useState<Part|null>(null);
  // Reset, the phrase goes too.
@@ -152,16 +156,20 @@ export function Filters({filter,assets,state,apply,index,preview,suggested}: {fi
  const analysed=Math.min(index.photos?index.analyzed:index.sized,index.photos||index.total),analysable=index.photos||index.total;
  const pendingOf=(value:Smart)=>value==='similar'?index.grouping:value==='heavy'?sizePending:(value==='lowQuality'||value==='text')&&visionPending;
  const favorites=smart==='favorites'?favoritesTotal(assets,state,draft):0,free=smart==='similar'&&count?formatBytes(freeable,locale):undefined;
+ const chosenDoubts=draft.who?.length===1?people.find(one=>one.id===draft.who![0])?.questions??0:0;
  const note=invalid?(!draft.from||!draft.to?t('Elige desde y hasta para aplicar'):t('La fecha inicial debe ir antes de la final'))
   :smart==='similar'&&index.grouping?t('Buscando parecidas…')
   :smart==='heavy'&&sizePending?t('Midiendo el peso: {done} de {total}.',{done:index.sized,total:index.total})
   :pendingOf(smart)?t('Revisando tu fototeca en el iPhone: {done} de {total}. Irán apareciendo más.',{done:index.analyzed,total:index.photos})
   :free?t('Libera unos {size} si te quedas una de cada grupo.',{size:free})
+  :chosenDoubts?t('En {photos} tengo dudas. Respóndelas en Personas.',{photos:tn('photos',chosenDoubts)})
+  :draft.who?.length&&left>0?t('Quedan {n} por mirar: pueden salir más.',{n:formatNumber(left)})
   :favorites>count?t('Tienes {n} favoritas; aquí salen las que faltan por revisar.',{n:favorites}):pick.line();
  // Says what happens next; with nothing left to review (the grid may still show some) it only applies.
  const go=invalid||!count?t('Aplicar filtros'):tn(videos===count?'seeVideos':videos?'seeFiles':'seePhotos',count);
  return <div className="filters-panel">
-  <AskBar key={fresh} draft={draft} change={setDraft} first={oldest} unseen={index.unseen} seeing={index.seeing}/>
+  <AskBar key={fresh} people={people} draft={draft} change={setDraft} first={oldest} unseen={index.unseen} seeing={index.seeing}/>
+  {people.length>0&&<PeopleStrip people={people} chosen={draft.who??[]} change={who=>update({who})}/>}
   <section className="tune-bar" aria-label={t('Afinar')}>
    <div className="tune-cells">{bar.map(({id,label,value,on})=><button key={id} type="button" className={`tune-cell${on?' is-on':''}`} aria-label={`${label}: ${value}`} aria-expanded={open===id} aria-controls="tune-panel" onClick={()=>{haptic('selection');setOpen(current=>current===id?null:id);}}>
     <span className="tune-name">{label}</span><CaretDownIcon size={11} weight="bold" className="tune-caret" aria-hidden="true"/><span className="tune-now">{value}</span>

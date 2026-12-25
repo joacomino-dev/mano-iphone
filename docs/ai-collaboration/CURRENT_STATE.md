@@ -1,15 +1,16 @@
 # CocoWash — estado vigente
 
-## Claude CW-CL-109/110/111 — 1.4 en construcción (2026-12-25, rama `claude/admiring-feynman-0zb2li`)
+## Claude CW-CL-109 a 113 — 1.4 en construcción (2026-12-25, rama `claude/admiring-feynman-0zb2li`)
 
 La 1.4 tiene cuatro bloques: Ver juntas, Filtros hablando, Personas y Modo ex; los dos últimos solo salen si el motor de caras cumple las medidas.
 1. **Ver juntas — hecho en código**: matriz de una pila entera, vista grande con zoom compartido y un solo Deshacer.
 2. **Filtros con tus palabras — hecho en código**: escribiendo o hablando (CW-CL-111, iOS 26). Reglas en 7 idiomas (152 de 160 frases en la
    primera medida), qué sale en cada foto y el modelo de Apple para lo que las reglas no saben. Falta medir en un iPhone.
-3. **Personas — medido, sin construir** (CW-CL-112, `docs/ai-handoff/PERSONAS_MEDIDAS.md`): AuraFace a 6 bits cumple en conjunto, no de perfil (5–6 % se escapa).
-   Espera el sí del usuario para meter el modelo y construir. El usuario no quiere probar la 1.4 hasta que tenga Personas.
+3. **Personas — hecho en código, sin iPhone** (CW-CL-113; medidas en `docs/ai-handoff/PERSONAS_MEDIDAS.md`): pestaña propia, grupos, nombre o contacto,
+   preguntas y filtro por persona. De perfil se escapa el 7 %. El usuario lo mide en su iPhone antes de construir las censuras.
+4. **Modo ex — sin empezar.**
 
-Navegador y unitarias PASS; **Swift compila** (ejecución 51807016067, Xcode 26.6). Sin iPhone, sin TestFlight y sin publicar. A la venta sigue la 1.3 (56).
+Navegador y unitarias PASS; Swift de los bloques 1 y 2 compila (ejecución 51807016067) y el del motor de caras también (51863729619). Sin iPhone, sin TestFlight y sin publicar. A la venta sigue la 1.3 (56).
 
 ## Claude CW-CL-107 — la 1.3 corregida (2026-12-23)
 

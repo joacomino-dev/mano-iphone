@@ -16,7 +16,7 @@ export type Base = { k: 'ago'; unit: Unit; n: number } | { k: 'date'; y?: number
  * long ago. `from`, `after`, `before`, `until`: seen from that stretch. */
 export type Mode = 'that' | 'rolling' | 'older' | 'from' | 'after' | 'before' | 'until';
 export type When = { base: Base; mode: Mode; to?: Base } | { hours: 1 | 24 };
-export type Ask = { when?: When; media?: Exclude<Filter['media'], 'all'>; smart?: Exclude<Smart, 'all'>; order?: Order; seal?: 'none'; about: string[]; unknown: string[]; cannot: string[] };
+export type Ask = { when?: When; media?: Exclude<Filter['media'], 'all'>; smart?: Exclude<Smart, 'all'>; order?: Order; seal?: 'none'; about: string[]; who?: string[]; unknown: string[]; cannot: string[] };
 
 /* ---------- Dates ---------- */
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -291,9 +291,27 @@ export function ask(text: string, lang: Lang): Ask {
 }
 
 const size = (a: Ask) => a.unknown.join(' ').length;
-const got = (a: Ask) => !!(a.when || a.media || a.smart || a.order || a.seal || a.about.length);
+const got = (a: Ask) => !!(a.when || a.media || a.smart || a.order || a.seal || a.about.length || a.who?.length);
+/** People of «Personas» named in a phrase, and the phrase without them. The first name is enough when it is
+ * only one person's. A name that is also a date («Abril») stays a date, and «sin Ana» is not a filter there is. */
+export type Named = { id: string; name: string };
+export function namesIn(text: string, people: readonly Named[], lang: Lang): { rest: string; who: string[] } {
+  const who: string[] = []; let rest = text;
+  const firsts = people.map(one => plain(one.name.trim().split(/\s+/)[0]).s.trim());
+  const calls = people.flatMap((one, i) => { const whole = plain(one.name).s.trim(); return [[one.id, whole] as const, ...(firsts[i] !== whole && firsts.filter(other => other === firsts[i]).length === 1 ? [[one.id, firsts[i]] as const] : [])]; })
+    .filter(([, name]) => name.length > 1 && !ask(name, lang).when).sort((a, b) => b[1].length - a[1].length);
+  for (const [id, name] of calls) {
+    const { s, from } = plain(rest), spaced = !/[\u3040-\u30ff\u4e00-\u9fff]/.test(name), safe = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const m = new RegExp(spaced ? `(?<![\\p{L}\\p{N}])${safe}(?: s(?![\\p{L}\\p{N}]))?(?![\\p{L}\\p{N}])` : `${safe}(?:さん|ちゃん|くん|君)?`, 'u').exec(s); if (!m) continue;
+    if (spaced && new RegExp(`(?<![\\p{L}\\p{N}])(?:${PACKS[lang].not}) *$`, 'u').test(s.slice(0, m.index))) continue;
+    if (!who.includes(id)) who.push(id);
+    const a = from[m.index], b = from[m.index + m[0].length] ?? rest.length; rest = `${rest.slice(0, a)} ${rest.slice(b)}`;
+  }
+  return { rest: who.length ? rest.replace(/ {2,}/g, ' ').trim() : text, who };
+}
 /** In the app's language, or in another one if that one understands it better. */
-export function understand(text: string, lang: Lang): Ask {
+export function understand(text: string, lang: Lang, people: readonly Named[] = []): Ask {
+  if (people.length) { const { rest, who } = namesIn(text, people, lang); if (who.length) return { ...understand(rest, lang), who }; }
   const first = ask(text, lang); if (!first.unknown.length) return first;
   let best = first;
   for (const other of Object.keys(PACKS) as Lang[]) if (other !== lang) { const try_ = ask(text, other); if (got(try_) && size(try_) < size(best) * .6) best = try_; }
@@ -311,5 +329,5 @@ export function warmAsk(lang: Lang, wait: (run: () => void) => void) {
 /** The phrase as the whole filter: nothing from before stays unsaid. Only Modo Geek is kept. */
 export function askFilter(asked: Ask, now: Date, first?: Date, geek?: boolean): Filter {
   return { ...initialFilter, ...(geek ? { geek } : {}), ...(asked.when ? rangeOf(asked.when, now, first) : {}), ...(asked.media ? { media: asked.media } : {}), ...(asked.smart ? { smart: asked.smart } : {}),
-    ...(asked.order ? { order: asked.order } : {}), ...(asked.seal ? { seal: asked.seal } : {}), ...(asked.about.length ? { about: asked.about } : {}) };
+    ...(asked.order ? { order: asked.order } : {}), ...(asked.seal ? { seal: asked.seal } : {}), ...(asked.about.length ? { about: asked.about } : {}), ...(asked.who?.length ? { who: asked.who } : {}) };
 }

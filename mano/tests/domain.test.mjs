@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initialState, initialFilter, decide, undo, restore, eligible, nextHand, nextSessionHand, reviewedCount, reconcileLibrary, libraryFingerprint, matchesDate, validateRecordState, normalizeFilter, filterScope, pileCount } from '../src/domain.ts';
+import { initialState, initialFilter, decide, undo, restore, eligible, nextHand, nextSessionHand, reviewedCount, reconcileLibrary, libraryFingerprint, matchesDate, validateRecordState, normalizeFilter, filterScope, pileCount, filterChanged } from '../src/domain.ts';
 const photo=(id,date=0)=>({id,kind:'photo',date,width:100,height:150,duration:0});
 test('discard is only a reversible queue, not removal',()=>{const s=decide(initialState(),['a','b','a'],'discard',0);assert.deepEqual(s.pending,['a','b']);assert.deepEqual(s.removed,[]);assert.deepEqual(undo(s),initialState());});
 test('keep waits a week, then returns; second keep advances seal and undo restores it',()=>{const s=decide(initialState(),['a'],'keep',100);assert.equal(eligible([photo('a')],s,initialFilter,101).length,0);assert.equal(eligible([photo('a')],s,initialFilter,100+7*86400000).length,1);const twice=decide(s,['a'],'keep',200);assert.equal(twice.marks.a.level,2);assert.deepEqual(undo(twice),s);});
@@ -175,4 +175,14 @@ test('«Revisar en orden desde aquí» leads with that photo even sealed, waitin
   }
   const gone = { ...state, removed: ['a1'] };
   assert.notEqual(eligible(assets, gone, effectiveFilter({ ...base, off: true, startId: 'a1' }), 20)[0]?.id, 'a1', 'a deleted photo never comes back');
+});
+
+test('«Personas» as a filter: everybody chosen has to be in the photo, and it survives a restart', () => {
+  const photo = (id, who) => ({ id, kind: 'photo', date: 1, width: 10, height: 10, duration: 0, ...(who ? { who } : {}) });
+  const assets = [photo('1', ['ana']), photo('2', ['ana', 'luis']), photo('3', ['luis']), photo('4')], filter = { ...initialFilter, order: 'oldest' };
+  const ids = who => eligible(assets, initialState(), { ...filter, who }, 5).map(a => a.id).sort();
+  assert.deepEqual(ids(['ana']), ['1', '2']); assert.deepEqual(ids(['ana', 'luis']), ['2']); assert.deepEqual(ids([]), ['1', '2', '3', '4']); assert.deepEqual(ids(undefined), ['1', '2', '3', '4']);
+  assert.deepEqual(normalizeFilter({ ...filter, who: ['ana', 'ana', 3, ''] }).who, ['ana']); assert.equal('who' in normalizeFilter({ ...filter, who: 'ana' }), false);
+  assert.equal(filterChanged({ ...initialFilter, who: ['ana'] }), true); assert.equal(filterChanged({ ...initialFilter, who: [] }), false);
+  assert.equal(filterScope(assets, initialState(), { ...filter, who: ['luis'] }, 5).total, 2);
 });

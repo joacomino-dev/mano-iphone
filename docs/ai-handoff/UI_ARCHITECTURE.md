@@ -33,6 +33,7 @@ contenido, la regla más restrictiva aplica al comportamiento, no basta la ruta.
 | `mano/src/ManoApp.tsx`: estado/efectos, connect/beginSession/act/undoLast/commitDelete/analyze y start/move/end/cancel | PROTECTED | Fotos, persistencia, cancelación, selección y gestos; no alterar lógica para acomodar una animación |
 | `mano/src/Filters.tsx` | WRITE delicado | Estilos/markup; READ draft, validación de fechas, eligible y callbacks de aplicar/analizar/refrescar |
 | `mano/src/Inspector.tsx` | WRITE delicado | Presentación; PROTECTED llamadas metadata, efectos de foco, medición y handlers de pinch/pan |
+| `mano/src/PeoplePanel.tsx`, `PeopleBits.tsx`, `people.css` | WRITE | Páginas de Personas; READ `useFaces.ts` y `faces.ts` (contrato con `CocoFaces`); PROTECTED nada mira caras antes de `enable` |
 | `mano/src/InlineVideo.tsx` | WRITE delicado | Controles visibles; PROTECTED reproducción, limpieza src, playsInline/poster y fallback |
 | `mano/src/Prototype.tsx` | READ | Wrapper de preview y restauración de scroll/foco; no es la pantalla principal ni objetivo ordinario del rediseño |
 | `mano/src/native.css` | READ | Base de entrada instalada, reset y selectores Carousel; cambios requieren revisar límites nativos explícitamente |

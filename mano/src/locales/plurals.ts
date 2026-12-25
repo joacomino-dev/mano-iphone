@@ -4,10 +4,14 @@
  * Japanese other only.
  * `{n}` is the number; `{amount}` is filled by the screen (i18n.ts parts). */
 type Forms = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
-export type PluralKey = 'similarPhotos' | 'photos' | 'videos' | 'files' | 'laterWaiting' | 'pendingFree' | 'pendingFreeAtLeast' | 'similarGroups' | 'sentToDeleted' | 'selected' | 'createAndAdd' | 'freedFiles' | 'groups' | 'seePhotos' | 'seeVideos' | 'seeFiles';
+export type PluralKey = 'cloudFaces' | 'foundIn' | 'doubtsLeft' | 'doubts' | 'similarPhotos' | 'photos' | 'videos' | 'files' | 'laterWaiting' | 'pendingFree' | 'pendingFreeAtLeast' | 'similarGroups' | 'sentToDeleted' | 'selected' | 'createAndAdd' | 'freedFiles' | 'groups' | 'seePhotos' | 'seeVideos' | 'seeFiles';
 type Table = Record<PluralKey, Forms>;
 
 const es: Table = {
+  cloudFaces: { one: '{n} foto está solo en iCloud: puede faltar alguna cara.', other: '{n} fotos están solo en iCloud: puede faltar alguna cara.' },
+  foundIn: { one: '{name} sale en {n} foto.', other: '{name} sale en {n} fotos.' },
+  doubtsLeft: { one: 'Queda {n}', other: 'Quedan {n}' },
+  doubts: { one: 'Tengo {n} duda', other: 'Tengo {n} dudas' },
   similarPhotos: { one: '{n} foto parecida', other: '{n} fotos parecidas' },
   groups: { one: '{n} grupo', other: '{n} grupos' },
   seePhotos: { one: 'Ver {n} foto', other: 'Ver {n} fotos' },
@@ -26,6 +30,10 @@ const es: Table = {
   freedFiles: { one: 'eliminado', other: 'eliminados' },
 };
 const en: Table = {
+  cloudFaces: { one: '{n} photo is only in iCloud: a face may be missing.', other: '{n} photos are only in iCloud: some faces may be missing.' },
+  foundIn: { one: '{name} is in {n} photo.', other: '{name} is in {n} photos.' },
+  doubtsLeft: { one: '{n} left', other: '{n} left' },
+  doubts: { one: 'I have {n} doubt', other: 'I have {n} doubts' },
   similarPhotos: { one: '{n} similar photo', other: '{n} similar photos' },
   groups: { one: '{n} group', other: '{n} groups' },
   seePhotos: { one: 'See {n} photo', other: 'See {n} photos' },
@@ -44,6 +52,10 @@ const en: Table = {
   freedFiles: { one: 'deleted', other: 'deleted' },
 };
 const fr: Table = {
+  cloudFaces: { one: '{n} photo est seulement dans iCloud : un visage peut manquer.', other: '{n} photos sont seulement dans iCloud : des visages peuvent manquer.' },
+  foundIn: { one: '{name} est sur {n} photo.', other: '{name} est sur {n} photos.' },
+  doubtsLeft: { one: 'Encore {n}', other: 'Encore {n}' },
+  doubts: { one: 'J’ai {n} doute', other: 'J’ai {n} doutes' },
   similarPhotos: { one: '{n} photo similaire', other: '{n} photos similaires' },
   groups: { one: '{n} groupe', other: '{n} groupes' },
   seePhotos: { one: 'Voir {n} photo', other: 'Voir {n} photos' },
@@ -62,6 +74,10 @@ const fr: Table = {
   freedFiles: { one: 'supprimé', other: 'supprimés' },
 };
 const ar: Table = {
+  cloudFaces: { zero: 'لا صور في iCloud فقط.', one: 'صورة واحدة في iCloud فقط: قد ينقص وجه.', two: 'صورتان في iCloud فقط: قد تنقص وجوه.', few: '{n} صور في iCloud فقط: قد تنقص وجوه.', many: '{n} صورة في iCloud فقط: قد تنقص وجوه.', other: '{n} صورة في iCloud فقط: قد تنقص وجوه.' },
+  foundIn: { zero: 'لا يظهر {name} في أي صورة.', one: 'يظهر {name} في صورة واحدة.', two: 'يظهر {name} في صورتين.', few: 'يظهر {name} في {n} صور.', many: 'يظهر {name} في {n} صورة.', other: 'يظهر {name} في {n} صورة.' },
+  doubtsLeft: { zero: 'لم يبقَ شيء', one: 'بقيت واحدة', two: 'بقيت اثنتان', few: 'بقيت {n}', many: 'بقيت {n}', other: 'بقيت {n}' },
+  doubts: { zero: 'لا شكوك', one: 'لدي شك واحد', two: 'لدي شكّان', few: 'لدي {n} شكوك', many: 'لدي {n} شكًا', other: 'لدي {n} شك' },
   similarPhotos: { zero: 'لا صور متشابهة', one: 'صورة واحدة', two: 'صورتان متشابهتان', few: '{n} صور متشابهة', many: '{n} صورة متشابهة', other: '{n} صورة متشابهة' },
   groups: { zero: 'لا مجموعات', one: 'مجموعة واحدة', two: 'مجموعتان', few: '{n} مجموعات', many: '{n} مجموعة', other: '{n} مجموعة' },
   seePhotos: { other: 'عرض الصور ({n})' },
@@ -80,6 +96,10 @@ const ar: Table = {
   freedFiles: { other: 'تم حذفها' },
 };
 const ja: Table = {
+  cloudFaces: { other: '{n}枚はiCloudにしかないため、見つからない顔があるかもしれません。' },
+  foundIn: { other: '{name}は{n}枚の写真に写っています。' },
+  doubtsLeft: { other: '残り{n}枚' },
+  doubts: { other: '{n}枚で迷っています' },
   similarPhotos: { other: '似ている写真 {n}枚' },
   groups: { other: '{n}グループ' },
   seePhotos: { other: '{n}枚の写真を見る' },
@@ -98,6 +118,10 @@ const ja: Table = {
   freedFiles: { other: '削除しました' },
 };
 const de: Table = {
+  cloudFaces: { one: '{n} Foto ist nur in iCloud: Ein Gesicht kann fehlen.', other: '{n} Fotos sind nur in iCloud: Es können Gesichter fehlen.' },
+  foundIn: { one: '{name} ist auf {n} Foto.', other: '{name} ist auf {n} Fotos.' },
+  doubtsLeft: { one: 'Noch {n}', other: 'Noch {n}' },
+  doubts: { one: 'Ich bin bei {n} Foto unsicher', other: 'Ich bin bei {n} Fotos unsicher' },
   similarPhotos: { one: '{n} ähnliches Foto', other: '{n} ähnliche Fotos' },
   groups: { one: '{n} Gruppe', other: '{n} Gruppen' },
   seePhotos: { one: '{n} Foto ansehen', other: '{n} Fotos ansehen' },
@@ -116,6 +140,10 @@ const de: Table = {
   freedFiles: { one: 'gelöscht', other: 'gelöscht' },
 };
 const it: Table = {
+  cloudFaces: { one: '{n} foto è solo su iCloud: può mancare qualche volto.', other: '{n} foto sono solo su iCloud: può mancare qualche volto.' },
+  foundIn: { one: '{name} è in {n} foto.', other: '{name} è in {n} foto.' },
+  doubtsLeft: { one: 'Ne resta {n}', other: 'Ne restano {n}' },
+  doubts: { one: 'Ho {n} dubbio', other: 'Ho {n} dubbi' },
   similarPhotos: { one: '{n} foto simile', other: '{n} foto simili' },
   groups: { one: '{n} gruppo', other: '{n} gruppi' },
   seePhotos: { other: 'Vedi {n} foto' },

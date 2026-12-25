@@ -40,8 +40,9 @@ export function dateName(filter: Filter, now: Date, first?: Date): string {
 const SMART: Record<Exclude<Smart, 'all'>, () => string> = { similar: () => t('Duplicadas'), heavy: () => t('Vídeos pesados'), lowQuality: () => t('Borrosas'), text: () => t('Documentos'), screenshots: () => t('Capturas'), later: () => t('Para luego'), favorites: () => t('Favoritas') };
 const ORDER: Record<Order, () => string> = { random: () => t('Al azar'), oldest: () => t('Más antiguas'), newest: () => t('Más recientes'), largest: () => t('Más pesadas'), smallest: () => t('Más ligeras') };
 const MEDIA: Record<Exclude<Filter['media'], 'all'>, () => string> = { photo: () => t('Fotos'), video: () => t('Vídeos'), live: () => t('Live Photos') };
-export function filterChips(filter: Filter, now = new Date(), first?: Date): Chip[] {
-  const chips: Chip[] = [], { smart = 'all', dateRange = 'all', about = [] } = filter;
+export function filterChips(filter: Filter, now = new Date(), first?: Date, people: readonly { id: string; name: string }[] = []): Chip[] {
+  const chips: Chip[] = [], { smart = 'all', dateRange = 'all', about = [], who = [] } = filter;
+  for (const id of who) chips.push({ id: `who:${id}`, label: people.find(one => one.id === id)?.name || t('Sin nombre'), clear: { who: who.filter(other => other !== id) } });
   if (dateRange !== 'all') chips.push({ id: 'date', label: dateName(filter, now, first), clear: { dateRange: 'all', from: undefined, to: undefined } });
   for (const value of about) chips.push({ id: `about:${value}`, label: aboutName(value, locale), clear: { about: about.filter(other => other !== value) } });
   if (filter.media !== 'all') chips.push({ id: 'media', label: MEDIA[filter.media](), clear: { media: 'all' } });

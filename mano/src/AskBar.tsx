@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { MagnifyingGlassIcon, MicrophoneIcon, StopIcon, XIcon } from '@phosphor-icons/react';
-import { askedFor, askFilter, otherReading, understand, warmAsk, type Ask } from './ask';
+import { askedFor, askFilter, otherReading, understand, warmAsk, type Ask, type Named } from './ask';
 import { useDictation } from './dictation';
 import type { Filter } from './domain';
 import { filterChips } from './filterChips';
@@ -15,7 +15,7 @@ import { Morph, Ring } from './Motion';
 /** «Pídelo con tus palabras» (user, 2026-12-24): a phrase becomes the filters below, each one a chip
  * that comes off with a tap. It changes the same draft as the bar and the cards, so all three always
  * say the same; what was not understood is said, and nothing is sent anywhere. */
-type Props = { draft: Filter; change: (filter: Filter) => void; first?: Date; unseen: number; seeing: boolean };
+type Props = { people?: readonly Named[]; draft: Filter; change: (filter: Filter) => void; first?: Date; unseen: number; seeing: boolean };
 const PAUSE_MS = 260, MODEL_PAUSE_MS = 700;
 /** Asked once and there is none: not asked again until the app is opened again. */
 let noModel = false;
@@ -27,7 +27,7 @@ async function secondReading(text: string, rules: Ask): Promise<Ask> {
     return answer?.reading ? complete(rules, fromReading(answer.reading, text)) : rules;
   } catch { noModel = true; return rules; }
 }
-export function AskBar({ draft, change, first, unseen, seeing }: Props) {
+export function AskBar({ people = [], draft, change, first, unseen, seeing }: Props) {
   const [text, setText] = useState(''), [asked, setAsked] = useState<Ask | null>(null);
   // The filters from before the phrase: what remains when it is erased.
   const before = useRef(draft), timer = useRef(0), latest = useRef(draft); latest.current = draft;
@@ -39,7 +39,7 @@ export function AskBar({ draft, change, first, unseen, seeing }: Props) {
   const read = (value: string, now = false) => {
     window.clearTimeout(timer.current); const mine = ++turnOf.current; setThinking(false);
     if (!value.trim()) { setAsked(null); change(before.current); return; }
-    const rules = understand(value, lang), made = JSON.stringify(show(rules)); setHeard(value);
+    const rules = understand(value, lang, people), made = JSON.stringify(show(rules)); setHeard(value);
     if (!isNative || onAndroid() || noModel || !rules.unknown.length) return;
     timer.current = window.setTimeout(() => {
       setThinking(true);
@@ -63,7 +63,7 @@ export function AskBar({ draft, change, first, unseen, seeing }: Props) {
   const hearing = voice.ear !== 'off';
 
   // Chips while there is a phrase, or something on that neither the bar nor the cards can show.
-  const chips = asked || draft.about?.length ? filterChips(draft, new Date(), first) : [];
+  const chips = asked || draft.about?.length ? filterChips(draft, new Date(), first, people) : [];
   const other = otherReading(asked?.when), dated = !!other && chips.some(c => c.id === 'date'), since = !!other && other.mode === 'that';
   const turn = () => { if (!asked || !other) return; haptic('selection'); const next = { ...asked, when: other }; setAsked(next); const { dateRange, from, to } = askFilter(next, new Date(), first); change({ ...latest.current, dateRange, from, to }); };
   const list = (words: string[]) => new Intl.ListFormat(locale, { type: 'conjunction' }).format(words.map(w => `«${w}»`));

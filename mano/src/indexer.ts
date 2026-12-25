@@ -113,11 +113,12 @@ export function useLibraryIndex(assets: Asset[], fingerprint: string, enabled: b
     about: index.about, looking, unseen: Math.max(0, assets.length - index.about.size) };
 }
 
-/** Library assets with their measured weight and clean-up flags. */
-export function enrich(assets: Asset[], index: Pick<LibraryIndex, 'sizes' | 'flags' | 'about'>): Asset[] {
-  if (!index.sizes.size && !index.flags.size && !index.about.size) return assets;
+const NOBODY: ReadonlyMap<string, readonly string[]> = new Map();
+/** Library assets with their measured weight, clean-up flags and the people of «Personas» in them. */
+export function enrich(assets: Asset[], index: Pick<LibraryIndex, 'sizes' | 'flags' | 'about'>, people = NOBODY): Asset[] {
+  if (!index.sizes.size && !index.flags.size && !index.about.size && !people.size) return assets;
   return assets.map(a => {
-    const bytes = index.sizes.get(a.id), flag = index.flags.get(a.id), about = index.about.get(a.id);
-    return bytes === undefined && !flag && !about ? a : { ...a, ...(bytes !== undefined ? { bytes } : {}), ...(flag ? { low: flag.low, text: flag.text, quality: flag.quality } : {}), ...(about ? { about } : {}) };
+    const bytes = index.sizes.get(a.id), flag = index.flags.get(a.id), about = index.about.get(a.id), who = people.get(a.id);
+    return bytes === undefined && !flag && !about && !who ? a : { ...a, ...(bytes !== undefined ? { bytes } : {}), ...(flag ? { low: flag.low, text: flag.text, quality: flag.quality } : {}), ...(about ? { about } : {}), ...(who ? { who } : {}) };
   });
 }

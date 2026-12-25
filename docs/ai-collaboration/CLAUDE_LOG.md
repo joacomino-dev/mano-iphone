@@ -1410,3 +1410,19 @@ El usuario aparca la prueba de los filtros y pide centrarse en reconocer y tapar
 - Entorno: el usuario permitió huggingface.co y sus servidores de archivos. Fotos y huellas de caras borradas al terminar.
 - Sin medir: niños, gafas, parecidos, encontrar caras en fotos enteras, velocidad y batería. Todo en Linux, **sin iPhone**.
 - Decisión pendiente del usuario: construir Personas con AuraFace y qué hacer por debajo de iOS 26.
+
+## CW-CL-113 — Personas en la app: encontrar a alguien, sin censura todavía (2026-12-25)
+El usuario aprueba construirlo («Procede a implementar en la app»): AuraFace a 6 bits, descargado al activar Personas y solo desde iOS 26. Tercer bloque de la 1.4.
+- **Pestaña «Personas»** en la hoja de Filtros, solo si el iPhone puede. Antes de mirar ninguna cara explica qué hace y pide activarla. Luego dice por dónde va y enseña a quienes más se repiten.
+- **¿Quién es?**: un grupo de caras donde se quitan las que no son, un nombre libre o de Contactos, o «es alguien que ya conozco». También se llega tocando una cara en la foto grande («¿Quién sale?»).
+- **Preguntas** solo de las dudosas, con el gesto de la pila (derecha sí, izquierda no), en tandas de 10 y con Deshacer. En la página de cada persona se corrige una foto mal puesta. «Olvidar a esta persona» y «Borrar todo lo de Personas» preguntan antes.
+- **Filtro**: `Filter.who`, con la franja de caras en Filtros y por su nombre en la frase («fotos de Ana en la playa»). Con dos personas, la foto debe tener a las dos. Al olvidar a alguien, su filtro se quita.
+- **Nativo**: `FaceMath`, `FaceStore`, `FaceBook`, `FaceEye`, `FaceModel` y `FacesPlugin` (puente `CocoFaces`). Datos en `Application Support/CocoFaces`, protegidos y fuera de la copia de seguridad. Lotes de 12, una foto por vez; espera con calor, falta de memoria, gestos o el resto del análisis en marcha.
+- **Contrato**: `tests/native-contract.test.mjs` incluye `CocoFaces` y comprueba que estos archivos no usan la red, que nada mira caras sin permiso y que anuncios y caras no se conocen.
+- Límites elegidos con el código de la app: `PERSONAS_MEDIDAS.md`, tabla nueva. **De perfil se escapa el 7 %: no cumple.**
+- Evidencia: 209 unitarias, contrato 7, runtime 28, `tsc`, builds web y nativa, 24 flujos (nuevo `tests/people-flow.mjs`, 11 casos con personas dibujadas) y Playwright 41 («quick short flick» pasó al reintentar, como antes). Capturas en español, japonés y árabe a 390 y alemán a 320.
+- En macOS (ejecución 51863729619): pasan las pruebas del motor y su Swift compila para iOS 17.
+- **Sin probar en un iPhone**: caras reales, velocidad, batería, memoria y selector de contactos.
+- La IPA de prueba lleva el modelo dentro. En la App Store hace falta al cerrar la versión: extensión de Background Assets, App Group y subir el modelo a Apple. Hasta entonces, en una compilación normal Personas no aparece.
+- Impacto para Codex: `Asset.who`, `Filter.who`, `enrich(assets, index, people)`; `useLibraryIndex` espera mientras Personas está abierta y mirando.
+- Pendiente al cerrar: política de privacidad (caras y contactos), App Privacy, notas para el revisor y la línea 28 de `check-release.mjs`.
