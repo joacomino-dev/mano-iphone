@@ -27,7 +27,7 @@ enum DevelopmentReset {
     }
     static func eraseDerivedFiles(support: URL, caches: URL) throws {
         let manager = FileManager.default
-        for (root, names) in [(support,["CocoPeople"]), (caches,["ManoPrints","ManoThumbnails","MemSwipeVideos","ManoSizes.json","ManoInsights.json"])] {
+        for (root, names) in [(support,["CocoPeople","CocoFaces"]), (caches,["ManoPrints","ManoThumbnails","MemSwipeVideos","ManoSizes.json","ManoInsights.json"])] {
             let parent = root.standardizedFileURL.resolvingSymlinksInPath()
             for name in names {
                 let target = parent.appendingPathComponent(name).standardizedFileURL

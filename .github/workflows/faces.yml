@@ -1,0 +1,60 @@
+name: Personas engine
+# The part of «Personas» that only macOS can check: the converted model against the original, the storage
+# and the questions with invented faces, and the Swift for iOS 26. No photos: with «[measure]» in the
+# commit, public ones (LFW, CPLFW) go through Vision on the runner, which is erased at the end.
+on:
+  push:
+    paths:
+      - 'mano/ios/App/App/Face*.swift'
+      - 'mano/scripts/face-model/**'
+      - 'mano/scripts/face-bench/vision/**'
+      - 'mano/tests/swift-faces/**'
+      - '.github/workflows/faces.yml'
+permissions:
+  contents: read
+concurrency:
+  group: faces-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  engine:
+    if: github.event.repository.private == false
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    defaults:
+      run:
+        working-directory: mano
+    steps:
+      - uses: actions/checkout@v4
+      - name: Storage, groups and questions
+        run: |
+          mkdir -p build
+          swiftc -swift-version 5 -O ios/App/App/FaceMath.swift ios/App/App/FaceStore.swift ios/App/App/FaceBook.swift tests/swift-faces/main.swift -o build/faces-tests
+          build/faces-tests
+      - name: Swift for iOS
+        run: xcrun -sdk iphoneos swiftc -swift-version 5 -typecheck -target arm64-apple-ios17.0 ios/App/App/FaceMath.swift ios/App/App/FaceStore.swift ios/App/App/FaceBook.swift ios/App/App/FaceEye.swift ios/App/App/FaceModel.swift
+      - uses: actions/cache@v4
+        with:
+          path: |
+            mano/build/face-model/AuraFace.mlpackage
+            mano/build/face-model/AuraFace.mlmodelc
+          key: auraface-${{ hashFiles('mano/scripts/face-model/convert.py') }}
+      - name: Model for Core ML
+        run: sh scripts/face-model/build.sh
+      - name: The converted model says the same as the original
+        run: |
+          python3 -m venv build/parity && build/parity/bin/pip -q install numpy onnxruntime
+          test -f build/glintr100.onnx || curl -fsSL --retry 3 -o build/glintr100.onnx https://huggingface.co/fal/AuraFace-v1/resolve/main/glintr100.onnx
+          build/parity/bin/python scripts/face-model/parity.py build/glintr100.onnx build/parity.bin
+          swiftc -swift-version 5 -O ios/App/App/FaceMath.swift ios/App/App/FaceStore.swift ios/App/App/FaceEye.swift scripts/face-model/parity/main.swift -o build/parity-check
+          build/parity-check build/face-model/AuraFace.mlmodelc build/parity.bin
+      - name: What Vision loses when it straightens the faces
+        if: contains(github.event.head_commit.message, '[measure]')
+        run: |
+          swiftc -swift-version 5 -O ios/App/App/FaceMath.swift ios/App/App/FaceStore.swift ios/App/App/FaceEye.swift scripts/face-bench/vision/main.swift -o build/vision-check
+          for d in lfw cplfw; do
+            mkdir -p "${RUNNER_TEMP:?}/${d:?}"; curl -fsSL --retry 3 "https://huggingface.co/datasets/LSIbabnikz/$d/resolve/main/shard-000000.tar" | tar -x -C "${RUNNER_TEMP:?}/${d:?}"
+            echo "== $d"; build/vision-check build/face-model/AuraFace.mlmodelc "${RUNNER_TEMP:?}/${d:?}" 1200; rm -rf "${RUNNER_TEMP:?}/${d:?}"
+          done
+          cat "$(xcrun --sdk iphoneos --show-sdk-path)/System/Library/Frameworks/BackgroundAssets.framework/Modules/BackgroundAssets.swiftmodule/arm64e-apple-ios.swiftinterface" | grep -n "public" | grep -i "AssetPack\|url(" | head -60 || true

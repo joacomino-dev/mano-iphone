@@ -58,6 +58,7 @@ class ManoBridgeController: CAPBridgeViewController {
         super.capacitorDidLoad()
         bridge?.registerPluginInstance(PhotoLibraryPlugin())
         bridge?.registerPluginInstance(CocoMonetizationPlugin())
+        bridge?.registerPluginInstance(CocoFacesPlugin())
         webView?.allowsLinkPreview = false
         devLog("COCOWASH_BRIDGE_READY")
     }

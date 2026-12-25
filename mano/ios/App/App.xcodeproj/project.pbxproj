@@ -19,6 +19,12 @@
 		A10000000000000000000005 /* SignatureIndex.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000006 /* SignatureIndex.swift */; };
 		A1000000000000000000A501 /* AskModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000A502 /* AskModel.swift */; };
 		A1000000000000000000A503 /* Dictation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000A504 /* Dictation.swift */; };
+		A1000000000000000000A505 /* FaceMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000A506 /* FaceMath.swift */; };
+		A1000000000000000000A507 /* FaceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000A508 /* FaceStore.swift */; };
+		A1000000000000000000A509 /* FaceBook.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000A50A /* FaceBook.swift */; };
+		A1000000000000000000A50B /* FaceEye.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000A50C /* FaceEye.swift */; };
+		A1000000000000000000A50D /* FaceModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000A50E /* FaceModel.swift */; };
+		A1000000000000000000A50F /* FacesPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000A510 /* FacesPlugin.swift */; };
 		B20000000000000000000001 /* PhotosSmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000002 /* PhotosSmokeTests.swift */; };
 		A10000000000000000000003 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000004 /* PrivacyInfo.xcprivacy */; };
 		A10000000000000000000001 /* PhotoLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000002 /* PhotoLibrary.swift */; };
@@ -71,6 +77,12 @@
 		A10000000000000000000006 /* SignatureIndex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignatureIndex.swift; sourceTree = "<group>"; };
 		A1000000000000000000A502 /* AskModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskModel.swift; sourceTree = "<group>"; };
 		A1000000000000000000A504 /* Dictation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Dictation.swift; sourceTree = "<group>"; };
+		A1000000000000000000A506 /* FaceMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceMath.swift; sourceTree = "<group>"; };
+		A1000000000000000000A508 /* FaceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceStore.swift; sourceTree = "<group>"; };
+		A1000000000000000000A50A /* FaceBook.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceBook.swift; sourceTree = "<group>"; };
+		A1000000000000000000A50C /* FaceEye.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceEye.swift; sourceTree = "<group>"; };
+		A1000000000000000000A50E /* FaceModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceModel.swift; sourceTree = "<group>"; };
+		A1000000000000000000A510 /* FacesPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FacesPlugin.swift; sourceTree = "<group>"; };
 		B20000000000000000000002 /* PhotosSmokeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotosSmokeTests.swift; sourceTree = "<group>"; };
 		B20000000000000000000003 /* ManoUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ManoUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000004 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -176,6 +188,12 @@
 				A10000000000000000000006 /* SignatureIndex.swift */,
 				A1000000000000000000A502 /* AskModel.swift */,
 				A1000000000000000000A504 /* Dictation.swift */,
+				A1000000000000000000A506 /* FaceMath.swift */,
+				A1000000000000000000A508 /* FaceStore.swift */,
+				A1000000000000000000A50A /* FaceBook.swift */,
+				A1000000000000000000A50C /* FaceEye.swift */,
+				A1000000000000000000A50E /* FaceModel.swift */,
+				A1000000000000000000A510 /* FacesPlugin.swift */,
 				A10000000000000000000020 /* VideoByteRange.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
@@ -347,6 +365,12 @@
 				A10000000000000000000005 /* SignatureIndex.swift in Sources */,
 				A1000000000000000000A501 /* AskModel.swift in Sources */,
 				A1000000000000000000A503 /* Dictation.swift in Sources */,
+				A1000000000000000000A505 /* FaceMath.swift in Sources */,
+				A1000000000000000000A507 /* FaceStore.swift in Sources */,
+				A1000000000000000000A509 /* FaceBook.swift in Sources */,
+				A1000000000000000000A50B /* FaceEye.swift in Sources */,
+				A1000000000000000000A50D /* FaceModel.swift in Sources */,
+				A1000000000000000000A50F /* FacesPlugin.swift in Sources */,
 				A10000000000000000000019 /* VideoByteRange.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 			);
