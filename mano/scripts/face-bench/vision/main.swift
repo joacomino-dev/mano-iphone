@@ -1,22 +1,47 @@
 import CoreGraphics
 import Foundation
 import ImageIO
+import Vision
 // vision AuraFace.mlmodelc folder [limit]: the whole way of the app (Vision finds and straightens, the model
 // turns into numbers) over public photos already straightened by others, set in a larger picture.
 // The figure that matters: how much is lost by straightening with Vision. Only numbers come out.
-let a = CommandLine.arguments, eye = try FaceEye(model: URL(fileURLWithPath: a[1])), limit = a.count > 3 ? Int(a[3])! : 1500
-let files = FileManager.default.enumerator(at: URL(fileURLWithPath: a[2]), includingPropertiesForKeys: nil)!.compactMap { $0 as? URL }.filter { $0.pathExtension == "jpg" }.sorted { $0.path < $1.path }.prefix(limit)
+// vision points folder limit out.txt: only the five points that Vision gives of each photo, in order of path,
+// without names; `vision.py` does the slow part, the model, on any machine.
+let a = CommandLine.arguments
+func photos(_ folder: String, _ limit: Int) -> [URL] {
+    let all = FileManager.default.enumerator(at: URL(fileURLWithPath: folder), includingPropertiesForKeys: nil)!.compactMap { $0 as? URL }.filter { $0.pathExtension == "jpg" }.sorted { $0.path < $1.path }
+    return Array(all.prefix(limit))
+}
+// Twice as large in the middle of 448 × 448, with grey around: Vision needs some room.
+func framed(_ file: URL) -> (CGImage, CGImage)? {
+    guard let source = CGImageSourceCreateWithURL(file as CFURL, nil), let image = CGImageSourceCreateImageAtIndex(source, 0, nil), image.width == 112 else { return nil }
+    let c = CGContext(data: nil, width: 448, height: 448, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+    c.interpolationQuality = .high; c.setFillColor(gray: 0.5, alpha: 1); c.fill(CGRect(x: 0, y: 0, width: 448, height: 448)); c.draw(image, in: CGRect(x: 112, y: 112, width: 224, height: 224))
+    return (image, c.makeImage()!)
+}
+if a[1] == "points" {
+    let files = photos(a[2], Int(a[3])!), started = Date(); var lines = [String](repeating: "-", count: files.count)
+    let lock = NSLock()
+    DispatchQueue.concurrentPerform(iterations: files.count) { i in autoreleasepool {
+        guard let (_, picture) = framed(files[i]) else { return }
+        let marks = VNDetectFaceLandmarksRequest(); try? VNImageRequestHandler(cgImage: picture, orientation: .up, options: [:]).perform([marks])
+        guard let face = marks.results?.max(by: { $0.boundingBox.width < $1.boundingBox.width }), let p = FaceEye.points(face, 448, 448) else { return }
+        let line = p.points.map { String(format: "%.2f %.2f", $0.x, $0.y) }.joined(separator: " ") + String(format: " %.2f %.2f", face.confidence, face.yaw?.doubleValue ?? 0)
+        lock.lock(); lines[i] = line; lock.unlock()
+    } }
+    try (lines.joined(separator: "\n") + "\n").write(toFile: a[4], atomically: true, encoding: .utf8)
+    print("\(files.count) photos, \(lines.filter { $0 == "-" }.count) without points, \(Int(Date().timeIntervalSince(started) * 1000) / max(1, files.count)) ms each"); exit(0)
+}
+let eye = try FaceEye(model: URL(fileURLWithPath: a[1])), limit = a.count > 3 ? Int(a[3])! : 1500
+let files = photos(a[2], limit)
 func name(_ u: URL) -> String { let s = u.deletingPathExtension().lastPathComponent; return String(s[..<(s.lastIndex(of: "_") ?? s.endIndex)]) }
 let same = FacePoints(FaceMath.template.map { $0 + 0.5 })!
 var who: [String] = [], theirs: [[Float]] = [], ours: [[Float]] = [], none = 0, off = SIMD2<Double>.zero, seconds = 0.0
 var error = [Double](repeating: 0, count: 5)
 for file in files { autoreleasepool {
-    guard let source = CGImageSourceCreateWithURL(file as CFURL, nil), let image = CGImageSourceCreateImageAtIndex(source, 0, nil), image.width == 112 else { return }
-    // Twice as large in the middle of 448 × 448, with grey around: Vision needs some room.
-    let c = CGContext(data: nil, width: 448, height: 448, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
-    c.interpolationQuality = .high; c.setFillColor(gray: 0.5, alpha: 1); c.fill(CGRect(x: 0, y: 0, width: 448, height: 448)); c.draw(image, in: CGRect(x: 112, y: 112, width: 224, height: 224))
+    guard let (image, picture) = framed(file) else { return }
     guard let reference = try? eye.numbers(image, same) else { return }
-    let started = Date(), found = (try? eye.look(c.makeImage()!, asset: "")) ?? []; seconds += Date().timeIntervalSince(started)
+    let started = Date(), found = (try? eye.look(picture, asset: "")) ?? []; seconds += Date().timeIntervalSince(started)
     guard let face = found.first(where: { $0.print.count == 512 }) else { none += 1; return }
     var t = FaceTable(); t.append(face.print); who.append(name(file)); theirs.append(reference); ours.append(t.row(0))
     for i in 0..<5 { let x = (face.points[2 * i] * 448 - 112) / 2 - FaceMath.template[i].x - 0.5, y = (face.points[2 * i + 1] * 448 - 112) / 2 - FaceMath.template[i].y - 0.5; error[i] += (x * x + y * y).squareRoot(); if i == 2 { off += SIMD2(x, y) } }
