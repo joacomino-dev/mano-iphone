@@ -9,3 +9,6 @@ Copia esta carpeta como `code/` dentro de una carpeta de trabajo fuera del repos
 
 Orden: `pack`, `align 0..3` (y unir en `emb/all.npz`), `emb <modelo> <parte> <partes>`; después `ver`, `album`, `loop`, `groups`, `side`, `small`, `hide`, `attack`, `shrink`.
 Python 3 con numpy, scipy, onnx, onnxruntime, opencv-python-headless y pyarrow.
+
+`phone/` mide el código de la app (`FaceMath.swift`), no el de Python: `export.py <modelo> faces.bin` deja las huellas en un archivo sin fotos y `phone` las reparte en fototecas inventadas.
+`vision/` mide en macOS lo que se pierde al enderezar las caras con Vision; lo ejecuta `.github/workflows/faces.yml` cuando el commit lleva `[measure]`.

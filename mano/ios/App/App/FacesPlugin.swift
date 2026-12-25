@@ -68,7 +68,7 @@ final class CocoFacesPlugin: CAPPlugin, CAPBridgedPlugin, CNContactPickerDelegat
 
     // MARK: On and off
 
-    @objc func status(_ call: CAPPluginCall) { call.resolve(["state": state()]) }
+    @objc func status(_ call: CAPPluginCall) { call.resolve(["state": state(), "download": FaceModel.state == .missing]) }
     private func state() -> String {
         switch FaceModel.state {
         case .unavailable: return "unavailable"
@@ -264,13 +264,13 @@ final class CocoFacesPlugin: CAPPlugin, CAPBridgedPlugin, CNContactPickerDelegat
                 let w = CGFloat(image.width), h = CGFloat(image.height)
                 let cut = min(min(w, h), max(spot.box[2] * w, spot.box[3] * h) * room)
                 let x = min(max(0, (spot.box[0] + spot.box[2] / 2) * w - cut / 2), w - cut), y = min(max(0, (spot.box[1] + spot.box[3] / 2) * h - cut / 2), h - cut)
-                guard let part = image.cropping(to: CGRect(x: x, y: y, width: cut, height: cut).integral) else { call.reject("No se pudo recortar.", "CROP"); return }
+                guard let part = image.cropping(to: CGRect(x: x, y: y, width: cut, height: cut).integral), cut > 0 else { call.reject("No se pudo recortar.", "CROP"); return }
                 let format = UIGraphicsImageRendererFormat(); format.scale = 1; format.opaque = true
                 let out = min(size, max(size / 2, cut)), target = CGRect(x: 0, y: 0, width: out, height: out)
                 let data = UIGraphicsImageRenderer(size: target.size, format: format).jpegData(withCompressionQuality: 0.82) { _ in UIImage(cgImage: part).draw(in: target) }
                 let src = "data:image/jpeg;base64," + data.base64EncodedString()
-                if size <= 240 { self.crops.setObject(src as NSString, forKey: key) }
-                call.resolve(["src": src])
+                if size <= 240 { self.crops.setObject(src as NSString, forKey: key); call.resolve(["src": src]); return }
+                call.resolve(["src": src, "at": [(spot.box[0] * Double(w) - Double(x)) / Double(cut), (spot.box[1] * Double(h) - Double(y)) / Double(cut), spot.box[2] * Double(w) / Double(cut), spot.box[3] * Double(h) / Double(cut)]])
             } }
         }
     }

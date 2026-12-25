@@ -60,6 +60,21 @@ La franja es un gesto, no oculta. El pixelado hecho con los colores de la cara s
 
 **Sin medir**: niños, gafas por separado, hermanos o parecidos, si el iPhone encuentra todas las caras de una foto entera, velocidad, batería y memoria. El peso del perfil en una fototeca real tampoco se conoce.
 
+## El código de la app (`FaceMath.swift`), 70 personas y 5.211 caras
+
+Mismas huellas, pero decidiendo con el Swift que va en el teléfono (`mano/scripts/face-bench/phone`). Límites elegidos con una mitad de las personas y probados en la otra: segura desde 3,2, dudosa desde 0,4, grupos desde 0,44.
+
+| Caso | Se escapan: frente / perfil / total | Ajenas dudosas por 1.000: sin preguntar / 10 / 20 preguntas |
+|---|---|---|
+| 5 ejemplos, 70 personas | 0,86 / 7,23 / 1,66 % | 14,6 / 5,9 / 2,4 |
+| 5 ejemplos, 40 personas | total 0,95 % | tras 20: 1,5 |
+| 1 solo ejemplo | total 3,8 % | — |
+
+- Seguras equivocadas: 0,44 por 1.000.
+- Con un ejemplo se escapa el doble: por eso, al señalar una cara, la app enseña su grupo entero para confirmarlo.
+- Grupos: 3 de 80 mezclan a otra persona; 1,10 grupos por persona; el principal reúne el 90,5 % de sus caras.
+- **El perfil sigue sin cumplir el 1 %.** El total cumple con 40 personas y no con 70.
+
 ## Diseño propuesto
 
 1. **Motor**: AuraFace a 6 bits en Core ML. Descarga al activar Personas, con Background Assets alojado por Apple: incluido en la cuenta de desarrollador, desde **iOS 26**. En iOS 27, `FaceGroupAnalyzer` como segunda opinión si las medidas mejoran.

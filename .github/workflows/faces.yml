@@ -18,7 +18,8 @@ concurrency:
 jobs:
   engine:
     if: github.event.repository.private == false
-    runs-on: macos-26
+    # As the app: the standard Apple silicon ones may have no machine free for hours.
+    runs-on: macos-26-intel
     timeout-minutes: 30
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
@@ -27,6 +28,9 @@ jobs:
         working-directory: mano
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Storage, groups and questions
         run: |
           mkdir -p build
@@ -44,7 +48,7 @@ jobs:
         run: sh scripts/face-model/build.sh
       - name: The converted model says the same as the original
         run: |
-          python3 -m venv build/parity && build/parity/bin/pip -q install numpy onnxruntime
+          python3 -m venv build/parity && build/parity/bin/pip -q install numpy onnxruntime==1.23.2
           test -f build/glintr100.onnx || curl -fsSL --retry 3 -o build/glintr100.onnx https://huggingface.co/fal/AuraFace-v1/resolve/main/glintr100.onnx
           build/parity/bin/python scripts/face-model/parity.py build/glintr100.onnx build/parity.bin
           swiftc -swift-version 5 -O ios/App/App/FaceMath.swift ios/App/App/FaceStore.swift ios/App/App/FaceEye.swift scripts/face-model/parity/main.swift -o build/parity-check
