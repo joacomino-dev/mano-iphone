@@ -26,6 +26,10 @@ on:
         type: choice
         options: [unsigned, automatic]
         default: unsigned
+      personas:
+        description: 'Llevar dentro el modelo de Personas (solo para probar en TestFlight, nunca para revisión)'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -98,6 +102,19 @@ jobs:
             "${signing[@]}" archive > "$OUT/logs/archive.log" 2>&1 \
             || { tail -80 "$OUT/logs/archive.log"; exit 1; }
           test -d "$OUT/CocoWash.xcarchive/Products/Applications/App.app"
+      # In the App Store the iPhone fetches it from Apple (FaceModel.swift). Until that is set up, a build
+      # made to be tried carries it, and it is signed with the rest of the app in the next step.
+      - uses: actions/setup-python@v5
+        if: inputs.personas
+        with:
+          python-version: '3.12'
+      - name: Model of Personas, only to try it
+        if: inputs.personas
+        run: |
+          [ "$ARCHIVE_SIGNING" = unsigned ] || { echo 'personas needs archive_signing=unsigned'; exit 1; }
+          sh scripts/face-model/build.sh
+          cp -R build/face-model/AuraFace.mlmodelc "$OUT/CocoWash.xcarchive/Products/Applications/App.app/AuraFace.mlmodelc"
+          echo '- **Solo para probar**: lleva dentro el modelo de Personas. No enviar a revisión.' >> "$GITHUB_STEP_SUMMARY"
       - name: Sign and export the IPA (cloud-managed distribution certificate)
         run: |
           for destination in export upload; do
