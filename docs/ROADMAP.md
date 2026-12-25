@@ -285,6 +285,8 @@ textos con hablantes nativos, 1.0.1 para lo que salga.
 - **R-93 · Retoques tras probar la 55: parpadeo, deslizar entre menús, cupones y Capturas (usuario, 2026-12-23) — Hecho en código · CL.** CW-CL-108.
 - **R-94 · «Ver juntas»: la pila entera en una matriz (usuario, 2026-12-24) — Hecho en código · CL.** CW-CL-109.
   Pendiente: iPhone (viaje de las cartas, zoom, memoria con grupos grandes) y VoiceOver.
+- **R-95 · Personas y Modo ex: reconocer a una persona y taparle la cara (usuario, 2026-12-24 y 2026-12-25) — En curso · CL.** CW-CL-112.
+  Medido: [informe](ai-handoff/PERSONAS_MEDIDAS.md). Pendiente: sí del usuario al motor, construir (motor, preguntas, grupos, contactos, tres censuras) y medir en iPhone perfil, niños, gafas, velocidad y batería.
 - **R-90 · Seguir el tamaño de letra del sistema en la interfaz web (auditoría, 2026-12-22) — Pendiente · CL.**
 - **R-88 · Widget «Revisar fotos» con 1 hora / 1 día / 1 semana / 1 mes (usuario, 2026-12-22) — En curso · CL.**
   CW-CL-104 y CW-CL-106: Polaroid con favoritas y botones con relieve en iOS y Android; comprobado en simulador y enviado con la 1.3 (54). Hecha la firma del
@@ -325,6 +327,7 @@ textos con hablantes nativos, 1.0.1 para lo que salga.
 
 ## Registro de avance
 
+- 2026-12-25 · Claude · CW-CL-112 · Personas medido sin tocar la app: AuraFace a 6 bits (49 MB), 5 ejemplos y 10 preguntas → 1,2 % se escapa en bruto y 0,8 % de ajenas tapadas; de perfil 5–6 %, no cumple. Abierto R-95.
 - 2026-11-17 · Claude · CW-CL-090 · R-30/R-32: build 1.0 (48) subida a App Store Connect (firma automática; la del archivo sin firmar dejaba GoogleMobileAds/UMP con firma de Google y Apple la rechazó). Ficha en 8 locales con nombre «CocoWash: Limpiador de fotos» (el nombre solo está ocupado en es-ES por otra cuenta), edad, gratis, 174 países sin China y 24 capturas 6,9" (sin la 02, que muestra un anuncio de prueba). Usuario: impuestos y banco enviados (acuerdo de pago pendiente de verificación), DSA pendiente del SMS. Faltan teléfono de revisión, App Privacy, compras (2,99/9,99/0,99 USD, cuando el acuerdo esté activo) y envío.
 - 2026-11-18 · Claude · CW-CL-091 · R-30/R-32: teléfono de revisión, App Privacy y acuerdo de pago hechos; 3 compras `READY_TO_SUBMIT` (idioma principal es-MX y captura RGB 1320×2868 de TestFlight). Las primeras compras solo se envían desde la web con la versión. Tres bugs del iPhone corregidos con pruebas (deshacer en vuelo, pellizco a cuadrícula, arranque) y versión del arranque 1.0 (49); build 49 en CI. Falta: QA de 49 en TestFlight, adjuntar 49 y envío por el usuario; DSA pendiente de Apple.
 - 2026-11-18 · Claude · CW-CL-092 · R-30/R-32: repetir el pellizco a cuadrícula tras volver ya funciona como la primera vez (la cuadrícula en cierre no recibe toques; gesto interrumpido se asienta). Build 1.0 (50) adjunta y aceptada por el usuario en iPhone (TestFlight); falta el envío por el usuario desde la web.

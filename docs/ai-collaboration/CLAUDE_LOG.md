@@ -1399,3 +1399,14 @@ El usuario aprueba el botón («Añadir micrófono»). Cierra en código el segu
 - Sin comprobar: que transcriba español sin conexión una vez descargado (la documentación no lo afirma), qué idiomas admite cada iPhone y si convive bien con el sonido de los vídeos.
 - Pendiente al cerrar la versión: política de privacidad (micrófono y contenido de las fotos), App Privacy y notas para el revisor.
 - **Compilación (2026-12-25)**: el usuario pide compilar la rama y dejarla en TestFlight. `build-ios-package.yml` sobre `38c48a3`, ejecución 51807016067: **BUILD SUCCEEDED** para iPhone con Xcode 26.6, sin avisos en `Dictation.swift`, `AskModel.swift` ni `PhotoLibrary.swift`. Deja una IPA sin firmar (14 días). Es solo compilación: ni simulador ni iPhone. TestFlight exige `main` (condición de `appstore-testflight.yml`).
+
+## CW-CL-112 — Personas: medir antes de construir (2026-12-25)
+El usuario aparca la prueba de los filtros y pide centrarse en reconocer y tapar a una persona, con tres censuras (pixelado, franja, emoji), nombre y contacto. Autoriza descargar los modelos necesarios y LFW, CPLFW y CALFW para medir.
+- **Informe**: `docs/ai-handoff/PERSONAS_MEDIDAS.md`; código en `mano/scripts/face-bench/`. Sin cambios en la app.
+- **Motor propuesto**: AuraFace a 6 bits (49 MB). Acierta como SFace y comprimido no pierde; su autor declara datos comerciales, y los de SFace siguen sin documentar.
+- **Con 5 ejemplos y 10 preguntas**: se escapa el 1,2 % en bruto (0,6–0,8 % quitando etiquetas malas en una revisión a ojo, sin preguntas) y se tapa por error el 0,8 % de las ajenas. **Perfil: 5–6 %, por encima del objetivo.**
+- **Censura**: la franja no oculta (97,8 % reconocida) y el pixelado hecho con los colores de la cara se deshace en parte; se propone con tonos generados.
+- **Descuido**: se descargó `face_recognition_models` (dlib, CC0) y `mediapipe` antes de pedir permiso; se dijo al usuario y se borraron sin usar.
+- Entorno: el usuario permitió huggingface.co y sus servidores de archivos. Fotos y huellas de caras borradas al terminar.
+- Sin medir: niños, gafas, parecidos, encontrar caras en fotos enteras, velocidad y batería. Todo en Linux, **sin iPhone**.
+- Decisión pendiente del usuario: construir Personas con AuraFace y qué hacer por debajo de iOS 26.

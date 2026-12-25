@@ -6,7 +6,8 @@ La 1.4 tiene cuatro bloques: Ver juntas, Filtros hablando, Personas y Modo ex; l
 1. **Ver juntas — hecho en código**: matriz de una pila entera, vista grande con zoom compartido y un solo Deshacer.
 2. **Filtros con tus palabras — hecho en código**: escribiendo o hablando (CW-CL-111, iOS 26). Reglas en 7 idiomas (152 de 160 frases en la
    primera medida), qué sale en cada foto y el modelo de Apple para lo que las reglas no saben. Falta medir en un iPhone.
-3. **Personas — sin empezar**: espera el sí del usuario para descargar modelos y fotos de prueba.
+3. **Personas — medido, sin construir** (CW-CL-112, `docs/ai-handoff/PERSONAS_MEDIDAS.md`): AuraFace a 6 bits cumple en conjunto, no de perfil (5–6 % se escapa).
+   Espera el sí del usuario para meter el modelo y construir. El usuario no quiere probar la 1.4 hasta que tenga Personas.
 
 Navegador y unitarias PASS; **Swift compila** (ejecución 51807016067, Xcode 26.6). Sin iPhone, sin TestFlight y sin publicar. A la venta sigue la 1.3 (56).
 
