@@ -284,7 +284,7 @@ textos con hablantes nativos, 1.0.1 para lo que salga.
   seleccionar muchas fotos no se ha podido reproducir) y Android en un teléfono.
 - **R-93 · Retoques tras probar la 55: parpadeo, deslizar entre menús, cupones y Capturas (usuario, 2026-12-23) — Hecho en código · CL.** CW-CL-108.
 - **R-94 · «Ver juntas»: la pila entera en una matriz (usuario, 2026-12-24) — Hecho en código · CL.** CW-CL-109.
-  Pendiente: iPhone (viaje de las cartas, zoom, memoria con grupos grandes), VoiceOver y compilación nativa.
+  Pendiente: iPhone (viaje de las cartas, zoom, memoria con grupos grandes) y VoiceOver.
 - **R-90 · Seguir el tamaño de letra del sistema en la interfaz web (auditoría, 2026-12-22) — Pendiente · CL.**
 - **R-88 · Widget «Revisar fotos» con 1 hora / 1 día / 1 semana / 1 mes (usuario, 2026-12-22) — En curso · CL.**
   CW-CL-104 y CW-CL-106: Polaroid con favoritas y botones con relieve en iOS y Android; comprobado en simulador y enviado con la 1.3 (54). Hecha la firma del
@@ -292,7 +292,7 @@ textos con hablantes nativos, 1.0.1 para lo que salga.
 - **R-89 · Filtros con tus palabras («fotos de hace 5 días con mi perro») (usuario, 2026-12-22 y 2026-12-24) — En curso · CL.** CW-CL-110, CW-CL-111.
   Hecho en código, escribiendo o con el botón de micrófono (iOS 26): reglas en 7 idiomas, 50 contenidos con Vision y el modelo de Apple solo para las palabras que las reglas no conocen.
   Pendiente:
-  - Compilar Swift en macOS y probar en iPhone: precisión de las etiquetas (umbral 0,8), tiempo y batería del repaso de la fototeca.
+  - Probar en iPhone (Swift compila, ejecución 51807016067): precisión de las etiquetas (umbral 0,8), tiempo y batería del repaso de la fototeca.
   - Acierto del modelo en un iPhone con Apple Intelligence (Modo developer › «Apple Intelligence · test»): escribir aquí el porcentaje.
   - Micrófono en iPhone: español sin conexión, idiomas que admite y convivencia con el sonido de los vídeos.
   - Política de privacidad, App Privacy y notas para el revisor: micrófono y contenido de las fotos.
@@ -514,4 +514,4 @@ Ya resuelto: responsable legal/contacto, mantener monetización, dos hosts de tr
 - 2026-12-23 · Claude · CW-CL-108 · R-93: retoques tras la 55; 1.3 (56) probada por el usuario y publicada en la App Store.
 - 2026-12-24 · Claude · CW-CL-109 · R-94: «Ver juntas», primer bloque de la 1.4. Unitarias 189, flujos de navegador y builds PASS; sin teléfono ni compilación nativa.
 - 2026-12-24 · Claude · CW-CL-110 · R-89: filtros con tus palabras, escribiendo. Reglas: 152 de 160 frases apartadas en la primera medida. Unitarias 206 y flujos PASS; Swift sin compilar.
-- 2026-12-25 · Claude · CW-CL-111 · R-89: botón de micrófono, aprobado por el usuario. Flujos PASS con el dictado simulado; Swift sin compilar.
+- 2026-12-25 · Claude · CW-CL-111 · R-89: botón de micrófono, aprobado por el usuario. Flujos PASS con el dictado simulado; Swift compila para iPhone.

@@ -5,10 +5,10 @@
 La 1.4 tiene cuatro bloques: Ver juntas, Filtros hablando, Personas y Modo ex; los dos últimos solo salen si el motor de caras cumple las medidas.
 1. **Ver juntas — hecho en código**: matriz de una pila entera, vista grande con zoom compartido y un solo Deshacer.
 2. **Filtros con tus palabras — hecho en código**: escribiendo o hablando (CW-CL-111, iOS 26). Reglas en 7 idiomas (152 de 160 frases en la
-   primera medida), qué sale en cada foto y el modelo de Apple para lo que las reglas no saben. Falta compilar Swift y medir en un iPhone.
+   primera medida), qué sale en cada foto y el modelo de Apple para lo que las reglas no saben. Falta medir en un iPhone.
 3. **Personas — sin empezar**: espera el sí del usuario para descargar modelos y fotos de prueba.
 
-Navegador y unitarias PASS; **Swift sin compilar**, sin iPhone y sin publicar. A la venta sigue la 1.3 (56).
+Navegador y unitarias PASS; **Swift compila** (ejecución 51807016067, Xcode 26.6). Sin iPhone, sin TestFlight y sin publicar. A la venta sigue la 1.3 (56).
 
 ## Claude CW-CL-107 — la 1.3 corregida (2026-12-23)
 
