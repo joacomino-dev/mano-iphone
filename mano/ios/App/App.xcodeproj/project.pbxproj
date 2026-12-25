@@ -18,6 +18,7 @@
 		A10000000000000000000017 /* DevelopmentSafety.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000018 /* DevelopmentSafety.swift */; };
 		A10000000000000000000005 /* SignatureIndex.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000006 /* SignatureIndex.swift */; };
 		A1000000000000000000A501 /* AskModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000A502 /* AskModel.swift */; };
+		A1000000000000000000A503 /* Dictation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000A504 /* Dictation.swift */; };
 		B20000000000000000000001 /* PhotosSmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000002 /* PhotosSmokeTests.swift */; };
 		A10000000000000000000003 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000004 /* PrivacyInfo.xcprivacy */; };
 		A10000000000000000000001 /* PhotoLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000002 /* PhotoLibrary.swift */; };
@@ -69,6 +70,7 @@
 		A10000000000000000000018 /* DevelopmentSafety.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevelopmentSafety.swift; sourceTree = "<group>"; };
 		A10000000000000000000006 /* SignatureIndex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignatureIndex.swift; sourceTree = "<group>"; };
 		A1000000000000000000A502 /* AskModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskModel.swift; sourceTree = "<group>"; };
+		A1000000000000000000A504 /* Dictation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Dictation.swift; sourceTree = "<group>"; };
 		B20000000000000000000002 /* PhotosSmokeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotosSmokeTests.swift; sourceTree = "<group>"; };
 		B20000000000000000000003 /* ManoUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ManoUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000004 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -173,6 +175,7 @@
 				A10000000000000000000002 /* PhotoLibrary.swift */,
 				A10000000000000000000006 /* SignatureIndex.swift */,
 				A1000000000000000000A502 /* AskModel.swift */,
+				A1000000000000000000A504 /* Dictation.swift */,
 				A10000000000000000000020 /* VideoByteRange.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
@@ -343,6 +346,7 @@
 				A10000000000000000000001 /* PhotoLibrary.swift in Sources */,
 				A10000000000000000000005 /* SignatureIndex.swift in Sources */,
 				A1000000000000000000A501 /* AskModel.swift in Sources */,
+				A1000000000000000000A503 /* Dictation.swift in Sources */,
 				A10000000000000000000019 /* VideoByteRange.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 			);

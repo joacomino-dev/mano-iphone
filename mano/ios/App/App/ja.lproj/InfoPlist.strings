@@ -2,6 +2,8 @@
 "NSPhotoLibraryUsageDescription" = "写真とビデオの比較、お気に入りの登録、アルバムの整理、確認したものだけの削除のために、CocoWashは写真ライブラリへのアクセスが必要です。解析はすべてiPhone上で行われます。";
 "NSPhotoLibraryAddUsageDescription" = "CocoWashは、選んだ写真を「写真」アプリのアルバムに追加します。";
 "NSUserTrackingUsageDescription" = "許可すると、Googleが広告識別子を使って、より興味に合った広告を表示できるようになります。";
+"NSMicrophoneUsageDescription" = "フィルターのマイクをタップしたときだけ、話した内容を文字にするために使います。音声は保存されず、iPhoneの外に出ることもありません。";
+"NSSpeechRecognitionUsageDescription" = "写真を探すために、CocoWashがiPhone上で声を文字に変換します。音声は保存も送信もされません。";
 
 /* Native Live Photo viewer control; same bundled localized table. */
 "CocoWashClose" = "閉じる";

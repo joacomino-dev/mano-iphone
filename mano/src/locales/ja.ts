@@ -623,5 +623,13 @@ const table: Record<string, string> = {
   'Ropa': '服',
   // Ajustes › Trucos
   'En Filtros escribe, por ejemplo, «fotos de hace 5 días con mi perro». También puedes dictarlo con el micrófono del teclado.': 'フィルターに「5日前の犬の写真」のように入力してください。キーボードのマイクで音声入力もできます。',
+  // The phrase, said out loud
+  'Decirlo en voz alta': '声で入力',
+  'Dejar de escuchar': '聞き取りを止める',
+  'Te escucho…': '聞いています…',
+  'Preparando el dictado: la primera vez, el iPhone descarga tu idioma de Apple.': '音声入力を準備中です。初回のみ、iPhoneがAppleから言語データをダウンロードします。',
+  'CocoWash no tiene permiso para usar el micrófono.': 'CocoWashにマイクの使用が許可されていません。',
+  'No oí nada. Toca el micrófono y prueba otra vez.': '聞き取れませんでした。マイクをタップしてもう一度お試しください。',
+  'El dictado no funciona ahora. Puedes escribirlo.': '音声入力は現在使えません。文字で入力してください。',
 };
 export default table;

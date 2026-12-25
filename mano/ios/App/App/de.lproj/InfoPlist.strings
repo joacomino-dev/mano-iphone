@@ -2,6 +2,8 @@
 "NSPhotoLibraryUsageDescription" = "CocoWash braucht Zugriff auf deine Mediathek, um Fotos und Videos zu vergleichen, Favoriten zu markieren, Alben zu ordnen und nur das zu löschen, was du bestätigst. Die Analyse läuft auf deinem iPhone.";
 "NSPhotoLibraryAddUsageDescription" = "CocoWash fügt die Fotos, die du auswählst, deinen Alben in Fotos hinzu.";
 "NSUserTrackingUsageDescription" = "Wenn du es erlaubst, kann Google die Werbe-ID nutzen, um dir passendere Werbung zu zeigen.";
+"NSMicrophoneUsageDescription" = "Nur wenn du in den Filtern auf das Mikrofon tippst, um aufzuschreiben, was du sagst. Der Ton wird nicht gespeichert und verlässt dein iPhone nicht.";
+"NSSpeechRecognitionUsageDescription" = "CocoWash wandelt deine Stimme auf deinem iPhone in Text um, um Fotos zu finden. Der Ton wird weder gespeichert noch gesendet.";
 
 /* Native Live Photo viewer control; same bundled localized table. */
 "CocoWashClose" = "Schließen";

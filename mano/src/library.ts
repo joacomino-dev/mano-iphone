@@ -49,11 +49,20 @@ type LibraryPlugin = {
   /** iOS 26 with Apple Intelligence: the phone's own model reads the words the rules did not know
    * (askModel.ts). `state` other than «ready»: there is no model now. */
   understand(options: { text: string; unknown: string[]; language: string }): Promise<{ state: 'ready' | 'off' | 'downloading' | 'unsupported'; reading?: unknown }>;
+  /** iOS 26: can this iPhone turn this language into text by itself? Asks for nothing. */
+  dictation(options: { language: string }): Promise<{ available: boolean }>;
+  /** Asks for the microphone (only the first time) and listens. Words arrive as `dictation` events
+   * with the same `session`; «listening» means the microphone is open. */
+  startDictation(options: { language: string; session: number }): Promise<{ state: 'listening' | 'denied' | 'unsupported' | 'failed' }>;
+  /** Closes the microphone and answers once the last words have arrived; with `cancel`, none does.
+   * The event «ended» is for when the system closes it: a call, another app, half a minute. */
+  stopDictation(options: { cancel?: boolean }): Promise<void>;
   addListener(event: 'analysisProgress', cb: (data: { done: number; total: number }) => void): Promise<{ remove(): Promise<void> }>;
   addListener(event: 'mediaPreparationProgress', cb: (data: { requestId: string; phase?: 'download' | 'prepare'; progress: number }) => void): Promise<{ remove(): Promise<void> }>;
   /** Android only: Back closes the open sheet or anchored view (androidBack.ts). */
   /** iOS: the system is short of memory and may close the app. */
   addListener(event: 'memoryWarning', cb: () => void): Promise<{ remove(): Promise<void> }>;
+  addListener(event: 'dictation', cb: (data: { session: number; state: 'downloading' | 'text' | 'ended'; text?: string }) => void): Promise<{ remove(): Promise<void> }>;
   addListener(event: 'backButton', cb: () => void): Promise<{ remove(): Promise<void> }>;
   /** A button of the home-screen widget opened the app (kept until someone listens). */
   addListener(event: 'openReview', cb: (data: { range?: string }) => void): Promise<{ remove(): Promise<void> }>;

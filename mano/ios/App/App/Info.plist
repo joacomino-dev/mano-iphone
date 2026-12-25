@@ -63,6 +63,10 @@
 	<string>$(COCO_ADMOB_APP_ID)</string>
 	<key>CocoNativeAdUnitID</key>
 	<string>$(COCO_ADMOB_NATIVE_UNIT_ID)</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Solo cuando tocas el micrófono de Filtros, para escribir lo que pides con tu voz. El audio no se guarda ni sale de tu iPhone.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>CocoWash convierte tu voz en texto en tu iPhone para buscar fotos. El audio no se guarda ni se envía.</string>
 	<key>NSUserTrackingUsageDescription</key>
 	<string>Si lo permites, Google puede usar el identificador de publicidad para mostrarte anuncios más relevantes.</string>
   <key>CAPACITOR_DEBUG</key>

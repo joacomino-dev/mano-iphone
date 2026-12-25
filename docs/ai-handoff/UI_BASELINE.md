@@ -170,6 +170,7 @@ La vista grande usa el fondo oscuro de la vista anclada. Movimiento: `MOVE` para
 Campo de 46 pt con lupa sobre la barra de Filtros; al escribir, borde de menta de 2 pt. Debajo se abren (`Morph`) las fichas: píldoras de 36 pt con el fondo
 y el borde de toda opción elegida (`--cw-pick`) y una ✕. «Solo entonces / Desde entonces» es un conmutador pequeño, no una ficha. Los avisos van en
 tinta, sin color de error: no entender una palabra no es un fallo de la persona. Tarjetas de filtro a 104 pt para que sigan cabiendo las ocho.
+Al final del campo hay un solo sitio: micrófono, detener o borrar. Escuchando, el botón es menta con un aro que late, quieto con Reducir movimiento.
 
 ## Tinta espresso y tonos más firmes (CW-CL-107, 2026-12-23)
 

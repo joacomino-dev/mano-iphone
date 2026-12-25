@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react';
+import { MagnifyingGlassIcon, MicrophoneIcon, StopIcon, XIcon } from '@phosphor-icons/react';
 import { askedFor, askFilter, otherReading, understand, warmAsk, type Ask } from './ask';
+import { useDictation } from './dictation';
 import type { Filter } from './domain';
 import { filterChips } from './filterChips';
 import { haptic } from './haptics';
@@ -54,8 +55,12 @@ export function AskBar({ draft, change, first, unseen, seeing }: Props) {
     setText(value); window.clearTimeout(timer.current); turnOf.current++; setThinking(false);
     if (value.trim()) timer.current = window.setTimeout(() => read(value), PAUSE_MS); else read(value);
   };
+  // Said out loud, the phrase appears as if it were typed; at the end it is read at once.
+  const voice = useDictation({ hear: type, done: words => { setText(words); read(words, true); } });
+  const write = (value: string) => { voice.cancel(); voice.forget(); type(value); };
   const press = (e: KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Enter') { e.preventDefault(); read(text, true); e.currentTarget.blur(); } };
-  const clear = () => { haptic('selection'); setText(''); read(''); };
+  const clear = () => { haptic('selection'); voice.forget(); setText(''); read(''); };
+  const hearing = voice.ear !== 'off';
 
   // Chips while there is a phrase, or something on that neither the bar nor the cards can show.
   const chips = asked || draft.about?.length ? filterChips(draft, new Date(), first) : [];
@@ -63,22 +68,30 @@ export function AskBar({ draft, change, first, unseen, seeing }: Props) {
   const turn = () => { if (!asked || !other) return; haptic('selection'); const next = { ...asked, when: other }; setAsked(next); const { dateRange, from, to } = askFilter(next, new Date(), first); change({ ...latest.current, dateRange, from, to }); };
   const list = (words: string[]) => new Intl.ListFormat(locale, { type: 'conjunction' }).format(words.map(w => `«${w}»`));
   const notes = [
+    voice.ear === 'downloading' && t('Preparando el dictado: la primera vez, el iPhone descarga tu idioma de Apple.'),
+    voice.issue === 'denied' && t('CocoWash no tiene permiso para usar el micrófono.'),
+    voice.issue === 'silent' && t('No oí nada. Toca el micrófono y prueba otra vez.'),
+    voice.issue === 'failed' && t('El dictado no funciona ahora. Puedes escribirlo.'),
     asked && !askedFor(asked) && !asked.unknown.length && !asked.cannot.length && t('No hay ningún filtro en esa frase.'),
     asked?.unknown.length && t('No entendí: {words}', { words: list(asked.unknown) }),
     asked?.cannot.length && t('No tengo un filtro para: {words}', { words: list(asked.cannot) }),
     draft.about?.length && (onAndroid() ? t('En este teléfono aún no puedo ver qué sale en cada foto.') : seeing && unseen > 0 && t('Quedan {n} por mirar: pueden salir más.', { n: formatNumber(unseen) })),
   ].filter((note): note is string => !!note);
-  const field = { value: text, enterKeyHint: 'search' as const, maxLength: 160, autoComplete: 'off', placeholder: t('Pídelo: fotos de ayer con mi perro'), 'aria-label': t('Pídelo con tus palabras'), onKeyDown: press };
+  const field = { value: text, enterKeyHint: 'search' as const, maxLength: 160, autoComplete: 'off', placeholder: voice.ear === 'listening' ? t('Te escucho…') : t('Pídelo: fotos de ayer con mi perro'), 'aria-label': t('Pídelo con tus palabras'), onKeyDown: press };
   return <div className="ask" role="search" data-heard={heard}>
     <div className="ask-field"><MagnifyingGlassIcon size={19} weight="bold" aria-hidden="true"/>
-      {isNative ? <input type="text" {...field} onChange={e => type(e.target.value)}/> : <PreviewInput {...field} change={type}/>}
+      {isNative ? <input type="text" {...field} onChange={e => write(e.target.value)}/> : <PreviewInput {...field} change={write}/>}
       {thinking && <Ring size={18}/>}
-      {text && <button type="button" className="ask-clear" onClick={clear} aria-label={t('Borrar la frase')}><XIcon size={15} weight="bold"/></button>}</div>
+      {/* One place at the end of the field: speak, stop, or erase what is there. */}
+      {hearing ? <button type="button" className={`ask-mic is-${voice.ear}`} onClick={() => void voice.start()} aria-label={t('Dejar de escuchar')}>{voice.ear === 'listening' ? <StopIcon size={16} weight="fill"/> : <Ring size={18}/>}</button>
+        : text ? <button type="button" className="ask-clear" onClick={clear} aria-label={t('Borrar la frase')}><XIcon size={15} weight="bold"/></button>
+        : voice.ready && <button type="button" className="ask-mic" onClick={() => void voice.start()} aria-label={t('Decirlo en voz alta')}><MicrophoneIcon size={20} weight="bold"/></button>}</div>
     <Morph id={chips.length || notes.length ? 'said' : null} className="ask-fold"><div className="ask-said">
       {chips.length > 0 && <ul className="ask-chips" aria-label={t('Lo que entendí')}>{chips.map(chip => <li key={chip.id}><button type="button" className="ask-chip" data-chip={chip.id} aria-label={t('Quitar: {what}', { what: chip.label })} onClick={() => { haptic('selection'); change({ ...latest.current, ...chip.clear }); }}><span>{chip.label}</span><XIcon size={12} weight="bold" aria-hidden="true"/></button></li>)}</ul>}
       {/* «Hace 5 días» is that day; «los últimos 5 días», a stretch. One tap goes to the other. */}
       {dated && <div className="ask-reading" role="group" aria-label={t('Fecha')}><button type="button" aria-pressed={!since} onClick={() => since && turn()}>{t('Solo entonces')}</button><button type="button" aria-pressed={since} onClick={() => !since && turn()}>{t('Desde entonces')}</button></div>}
-      {notes.length > 0 && <div className="ask-notes" role="status">{notes.map(note => <p key={note}>{note}</p>)}</div>}
+      {notes.length > 0 && <div className="ask-notes" role="status">{notes.map(note => <p key={note}>{note}</p>)}{voice.issue === 'denied' && <button type="button" className="text-button" onClick={() => void Library.openSettings().catch(() => {})}>{t('Abrir Ajustes')}</button>}</div>}
+      <span className="sr-only" role="status">{voice.ear === 'listening' ? t('Te escucho…') : ''}</span>
     </div></Morph>
   </div>;
 }

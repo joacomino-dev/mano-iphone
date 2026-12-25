@@ -168,6 +168,9 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
         CAPPluginMethod(name: "manageLimitedAccess", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "haptic", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "understand", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "dictation", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "startDictation", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "stopDictation", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "place", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "diagnostic", returnType: CAPPluginReturnPromise)
     ]
@@ -254,6 +257,27 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
             if let reading { result["reading"] = reading }
             call.resolve(result)
         }
+    }
+    /// The same phrase, out loud (Dictation.swift). Asking whether it is possible opens nothing.
+    @MainActor private lazy var ear = Dictation()
+    @objc func dictation(_ call: CAPPluginCall) {
+        let language = call.getString("language") ?? "es"
+        Task { let available = await Dictation.available(language: language); call.resolve(["available": available]) }
+    }
+    @objc func startDictation(_ call: CAPPluginCall) {
+        let language = call.getString("language") ?? "es", session = call.getInt("session") ?? 0
+        Task { @MainActor in
+            let outcome = await self.ear.start(language: language) { [weak self] state, text in
+                var data: [String: Any] = ["session": session, "state": state]
+                if let text { data["text"] = text }
+                self?.notifyListeners("dictation", data: data)
+            }
+            call.resolve(["state": outcome.rawValue])
+        }
+    }
+    @objc func stopDictation(_ call: CAPPluginCall) {
+        let cancel = call.getBool("cancel") == true
+        Task { @MainActor in await self.ear.stop(cancel: cancel); call.resolve() }
     }
     private var livePreview: UIViewController?
     private var status: String {

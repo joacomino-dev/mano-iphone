@@ -624,5 +624,13 @@ const table: Record<string, string> = {
   'Ropa': 'Vêtements',
   // Ajustes › Trucos
   'En Filtros escribe, por ejemplo, «fotos de hace 5 días con mi perro». También puedes dictarlo con el micrófono del teclado.': 'Dans Filtres, écris par exemple « photos d’il y a 5 jours avec mon chien ». Tu peux aussi le dicter avec le micro du clavier.',
+  // The phrase, said out loud
+  'Decirlo en voz alta': 'Le dire à voix haute',
+  'Dejar de escuchar': 'Arrêter l’écoute',
+  'Te escucho…': 'Je t’écoute…',
+  'Preparando el dictado: la primera vez, el iPhone descarga tu idioma de Apple.': 'Préparation de la dictée : la première fois, l’iPhone télécharge ta langue depuis Apple.',
+  'CocoWash no tiene permiso para usar el micrófono.': 'CocoWash n’a pas l’autorisation d’utiliser le micro.',
+  'No oí nada. Toca el micrófono y prueba otra vez.': 'Je n’ai rien entendu. Touche le micro et réessaie.',
+  'El dictado no funciona ahora. Puedes escribirlo.': 'La dictée ne fonctionne pas pour le moment. Tu peux l’écrire.',
 };
 export default table;

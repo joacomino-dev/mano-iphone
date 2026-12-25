@@ -40,6 +40,10 @@ sean siempre enviados, ni que estas etiquetas hayan sido aprobadas.
 - Soporte: email fuera de la app; el responsable recibe el correo y su contenido.
 - Diagnóstico: sin telemetría propia; el SDK tiene diagnóstico y Apple puede
   proporcionar informes según ajustes del usuario. «Sin analítica» debe decir «propia».
+- 1.4 (sin publicar): Vision reconoce en el iPhone qué sale en cada foto; las etiquetas quedan en el
+  índice local. El micrófono solo se abre al tocar su botón en Filtros y la voz se convierte en texto en
+  el iPhone; no se guarda ni se envía. La frase la puede leer el modelo de Apple del propio teléfono.
+  Nada de esto cambia la tabla; falta reflejarlo en la política publicada y en las notas del revisor.
 - Vision existente detecta cantidad de caras como señal de clasificación local;
   no identifica personas ni ofrece agrupación facial/Personas/Breakup.
 

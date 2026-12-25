@@ -39,6 +39,13 @@ test('static configuration: deployment, bundle, privacy and localization resourc
  for(const language of ['es','en','fr','de','it','ar','ja']){
   assert.ok(project.includes(`${language}.lproj/InfoPlist.strings`));
   const text=read(`../ios/App/App/${language}.lproj/InfoPlist.strings`);
-  for(const key of ['NSPhotoLibraryUsageDescription','NSPhotoLibraryAddUsageDescription','NSUserTrackingUsageDescription'])assert.match(text,new RegExp(`"${key}"\\s*=\\s*"[^"\\n]+"`));
+  for(const key of ['NSPhotoLibraryUsageDescription','NSPhotoLibraryAddUsageDescription','NSUserTrackingUsageDescription','NSMicrophoneUsageDescription','NSSpeechRecognitionUsageDescription'])assert.match(text,new RegExp(`"${key}"\\s*=\\s*"[^"\\n]+"`));
  }
+});
+test('static dictation: on the phone, one permission, and every Swift file is in the app target',()=>{
+ const swift=read('../ios/App/App/Dictation.swift'),code=swift.replace(/\/\/.*/g,''),info=read('../ios/App/App/Info.plist'),project=read('../ios/App/App.xcodeproj/project.pbxproj');
+ for(const key of ['NSMicrophoneUsageDescription','NSSpeechRecognitionUsageDescription'])assert.match(info,new RegExp(`<key>${key}</key>\\s*<string>[^<]{30,}</string>`),'without it iOS closes the app');
+ assert.doesNotMatch(code,/SFSpeech|URLSession|AVAudioFile|AVAudioRecorder|requestAuthorization/,'no server, no file, no second question');
+ assert.match(code,/#available\(iOS 26\.0, \*\)/);assert.doesNotMatch(code,/AnalyzerInputConverter/,'iOS 27 only');
+ for(const file of fs.readdirSync(new URL('../ios/App/App/',import.meta.url)).filter(f=>f.endsWith('.swift')))assert.ok(project.includes(`/* ${file} in Sources */,`),`${file} is not compiled`);
 });

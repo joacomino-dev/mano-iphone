@@ -1387,3 +1387,15 @@ Pedido del usuario: «quiero revisar las fotos de hace 5 días y que solo sean f
 - Impacto para Codex: `Filter.about`, `Asset.about`, `IndexState.about/blind`; método nuevo `understand` y opción `contents` en `classify`; archivo `AskModel.swift` en el proyecto de Xcode.
 - Pendiente: botón de micrófono (permiso por decidir), política de privacidad y notas para el revisor al cerrar la versión.
 - Bloque 3, antes de empezar: desde esta sesión en la nube no se llega a huggingface.co (AuraFace) ni a la web de LFW. AgeDB, que el encargo cita para medir distinta edad, es «solo para investigación no comercial» según su página. Hace falta el sí del usuario y elegir con qué fotos se mide.
+
+## CW-CL-111 — Filtros hablando: el micrófono (2026-12-25)
+El usuario aprueba el botón («Añadir micrófono»). Cierra en código el segundo bloque de la 1.4.
+- **Botón** al final del campo de la frase: tocarlo abre el micrófono, lo dicho aparece como si se escribiera y se cierra solo a los 1,7 s de silencio. A los 7 s sin oír nada, lo dice. Escribir, salir de la app o tocar otra vez lo cierra (`dictation.ts`).
+- **Permiso**: se pide solo al tocarlo y es uno, el del micrófono. `Info.plist` lleva también el texto de reconocimiento de voz, que Apple pide a toda app que use Speech, pero no se muestra: la pregunta es del reconocedor antiguo, que no se usa. Textos en 7 idiomas. Sin permiso, el aviso lleva a Ajustes.
+- **En el teléfono** (`Dictation.swift`, iOS 26): `SpeechTranscriber` o, donde no llega, `DictationTranscriber`. Según Apple, esos módulos no envían el audio a sus servidores. No se guarda en ningún archivo. La primera vez el sistema puede descargar el idioma de Apple, y la app lo dice.
+- Si el iPhone no puede con ese idioma, el botón no aparece y queda el micrófono del teclado. En Android tampoco aparece.
+- `AnalyzerInputConverter`, el del ejemplo de Apple, es de iOS 27: la conversión se hace con `AVAudioConverter`.
+- Evidencia: 206 unitarias, contratos nativos estáticos (uno nuevo: permisos, sin servidor ni archivo, y todo Swift dentro del destino) y los 23 flujos de navegador, con el dictado simulado. Playwright 39 de 41: «quick short flick» y un pellizco repetido fallan a ratos por la carga del equipo; repetidas sin carga, 1 fallo de 8 con este cambio y 3 de 8 con el commit anterior. **Swift sin compilar y micrófono sin probar en un iPhone.**
+- Sin comprobar: que transcriba español sin conexión una vez descargado (la documentación no lo afirma), qué idiomas admite cada iPhone y si convive bien con el sonido de los vídeos.
+- Pendiente al cerrar la versión: política de privacidad (micrófono y contenido de las fotos), App Privacy y notas para el revisor.
+
