@@ -5,8 +5,9 @@ import Vision
 // vision AuraFace.mlmodelc folder [limit]: the whole way of the app (Vision finds and straightens, the model
 // turns into numbers) over public photos already straightened by others, set in a larger picture.
 // The figure that matters: how much is lost by straightening with Vision. Only numbers come out.
-// vision points folder limit out.txt: only the five points that Vision gives of each photo, in order of path,
-// without names; `vision.py` does the slow part, the model, on any machine.
+// vision points folder limit out.txt: what Vision sees in each photo, in order of path and without names: how
+// many faces, and of the largest its box, confidence, turns and every landmark, by regions. With that, `vision.py`
+// tries on any machine other ways of straightening and does the slow part, the model.
 let a = CommandLine.arguments
 func photos(_ folder: String, _ limit: Int) -> [URL] {
     let all = FileManager.default.enumerator(at: URL(fileURLWithPath: folder), includingPropertiesForKeys: nil)!.compactMap { $0 as? URL }.filter { $0.pathExtension == "jpg" }.sorted { $0.path < $1.path }
@@ -25,12 +26,15 @@ if a[1] == "points" {
     DispatchQueue.concurrentPerform(iterations: files.count) { i in autoreleasepool {
         guard let (_, picture) = framed(files[i]) else { return }
         let marks = VNDetectFaceLandmarksRequest(); try? VNImageRequestHandler(cgImage: picture, orientation: .up, options: [:]).perform([marks])
-        guard let face = marks.results?.max(by: { $0.boundingBox.width < $1.boundingBox.width }), let p = FaceEye.points(face, 448, 448) else { return }
-        let line = p.points.map { String(format: "%.2f %.2f", $0.x, $0.y) }.joined(separator: " ") + String(format: " %.2f %.2f", face.confidence, face.yaw?.doubleValue ?? 0)
+        guard let face = marks.results?.max(by: { $0.boundingBox.width < $1.boundingBox.width }) else { return }
+        let b = face.boundingBox, l = face.landmarks, size = CGSize(width: 448, height: 448)
+        func some(_ r: VNFaceLandmarkRegion2D?) -> String { (r?.pointsInImage(imageSize: size) ?? []).map { "\(Int($0.x.rounded())),\(Int((448 - $0.y).rounded()))" }.joined(separator: " ") }
+        let regions = [l?.leftPupil, l?.rightPupil, l?.leftEye, l?.rightEye, l?.noseCrest, l?.nose, l?.outerLips, l?.innerLips, l?.faceContour].map(some).joined(separator: "|")
+        let line = String(format: "%d %.0f %.0f %.0f %.0f %.2f %.2f %.2f %.2f|", marks.results!.count, b.minX * 448, (1 - b.maxY) * 448, b.width * 448, b.height * 448, face.confidence, face.yaw?.doubleValue ?? 9, face.roll?.doubleValue ?? 9, face.pitch?.doubleValue ?? 9) + regions
         lock.lock(); lines[i] = line; lock.unlock()
     } }
     try (lines.joined(separator: "\n") + "\n").write(toFile: a[4], atomically: true, encoding: .utf8)
-    print("\(files.count) photos, \(lines.filter { $0 == "-" }.count) without points, \(Int(Date().timeIntervalSince(started) * 1000) / max(1, files.count)) ms each"); exit(0)
+    print("\(files.count) photos, \(lines.filter { $0 == "-" }.count) without a face, \(Int(Date().timeIntervalSince(started) * 1000) / max(1, files.count)) ms each"); exit(0)
 }
 let eye = try FaceEye(model: URL(fileURLWithPath: a[1])), limit = a.count > 3 ? Int(a[3])! : 1500
 let files = photos(a[2], limit)

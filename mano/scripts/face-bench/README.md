@@ -11,4 +11,4 @@ Orden: `pack`, `align 0..3` (y unir en `emb/all.npz`), `emb <modelo> <parte> <pa
 Python 3 con numpy, scipy, onnx, onnxruntime, opencv-python-headless y pyarrow.
 
 `phone/` mide el código de la app (`FaceMath.swift`), no el de Python: `export.py <modelo> faces.bin` deja las huellas en un archivo sin fotos y `phone` las reparte en fototecas inventadas.
-`vision/` saca en macOS los puntos de Vision de cada foto y prueba unas pocas caras con el camino completo; lo ejecuta `.github/workflows/faces.yml` cuando el commit lleva `[measure]`. Con esos puntos, `vision.py` calcula aquí cuánto se pierde.
+`library.py` elige siempre las mismas 10.328 caras. Con ellas, `.github/workflows/faces-apple.yml` mide en macOS 27 lo que solo Apple puede decir y lo deja en el registro, comprimido y sin nombres: `apple/` (el reconocedor de Media Intelligence) y `vision/` (qué caras y puntos encuentra Vision).

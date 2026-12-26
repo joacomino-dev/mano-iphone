@@ -1,10 +1,11 @@
-name: Personas · Apple's recogniser
-# How well Media Intelligence (iOS and macOS 27) tells people apart, over public photos (LFW, CPLFW) that are
-# erased at the end. Out come numbers without names. Runs when its own files change.
+name: Personas · what Apple sees
+# Over public photos (LFW, CPLFW) that are erased at the end: how well Media Intelligence (iOS and macOS 27)
+# tells people apart, and which faces and points Vision finds. Out come numbers without names, in the log.
 on:
   push:
     paths:
       - 'mano/scripts/face-bench/apple/**'
+      - 'mano/scripts/face-bench/vision/**'
       - 'mano/scripts/face-bench/library.py'
       - '.github/workflows/faces-apple.yml'
 permissions:
@@ -17,6 +18,10 @@ jobs:
     if: github.event.repository.private == false
     runs-on: xcode-27
     timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [recogniser, vision]
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
     defaults:
@@ -28,8 +33,12 @@ jobs:
         with:
           python-version: '3.12'
       - name: What the SDK says
+        if: matrix.what == 'recogniser'
         run: cat "$(xcrun --sdk macosx --show-sdk-path)"/System/Library/Frameworks/MediaIntelligence.framework/Modules/MediaIntelligence.swiftmodule/arm64e-apple-macos.swiftinterface | grep -v "^ *//" | head -260
-      - run: swiftc -swift-version 5 -O -target arm64-apple-macos27.0 apple/main.swift -o "$RUNNER_TEMP/apple"
+      - run: |
+          app=../../ios/App/App
+          swiftc -swift-version 5 -O -target arm64-apple-macos27.0 apple/main.swift -o "$RUNNER_TEMP/apple"
+          swiftc -swift-version 5 -O $app/FaceMath.swift $app/FaceStore.swift $app/FaceEye.swift vision/main.swift -o "$RUNNER_TEMP/vision"
       - name: Public photos
         run: |
           pip -q install numpy
@@ -38,13 +47,14 @@ jobs:
             for i in 0 1 2 3; do curl -fsSL --retry 3 -o "${RUNNER_TEMP:?}/d/$d/shard-00000$i.tar" "https://huggingface.co/datasets/LSIbabnikz/$d/resolve/main/shard-00000$i.tar"; done
           done
           python library.py "${RUNNER_TEMP:?}/d" "${RUNNER_TEMP:?}/photos"
-      - run: mkdir -p "$RUNNER_TEMP/out" && "$RUNNER_TEMP/apple" "$RUNNER_TEMP/photos" "$RUNNER_TEMP/out" 60
+      - if: matrix.what == 'recogniser'
+        run: mkdir -p "$RUNNER_TEMP/out" && "$RUNNER_TEMP/apple" "$RUNNER_TEMP/photos" "$RUNNER_TEMP/out" 60
+      - if: matrix.what == 'vision'
+        run: mkdir -p "$RUNNER_TEMP/out" && "$RUNNER_TEMP/vision" points "$RUNNER_TEMP/photos" 20000 "$RUNNER_TEMP/out/points.txt"
       - name: No photo stays
         if: always()
         run: rm -rf "${RUNNER_TEMP:?}/d" "${RUNNER_TEMP:?}/photos" "${RUNNER_TEMP:?}/out/frames" "${RUNNER_TEMP:?}/out/known" "${RUNNER_TEMP:?}/out/whole"
-      - uses: actions/upload-artifact@v4
+      - name: The numbers
         if: always()
-        with:
-          name: apple-recogniser
-          path: ${{ runner.temp }}/out/*.txt
-          retention-days: 1
+        run: |
+          for f in "$RUNNER_TEMP"/out/*.txt; do echo "BEGIN $(basename "$f")"; gzip -9c "$f" | base64 -b 4000; echo "END"; done
