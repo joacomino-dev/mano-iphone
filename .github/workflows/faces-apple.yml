@@ -1,0 +1,50 @@
+name: Personas · Apple's recogniser
+# How well Media Intelligence (iOS and macOS 27) tells people apart, over public photos (LFW, CPLFW) that are
+# erased at the end. Out come numbers without names. Runs when its own files change.
+on:
+  push:
+    paths:
+      - 'mano/scripts/face-bench/apple/**'
+      - 'mano/scripts/face-bench/library.py'
+      - '.github/workflows/faces-apple.yml'
+permissions:
+  contents: read
+concurrency:
+  group: faces-apple-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  measure:
+    if: github.event.repository.private == false
+    runs-on: xcode-27
+    timeout-minutes: 75
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+    defaults:
+      run:
+        working-directory: mano/scripts/face-bench
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: What the SDK says
+        run: cat "$(xcrun --sdk macosx --show-sdk-path)"/System/Library/Frameworks/MediaIntelligence.framework/Modules/MediaIntelligence.swiftmodule/arm64e-apple-macos.swiftinterface | grep -v "^ *//" | head -260
+      - run: swiftc -swift-version 5 -O -target arm64-apple-macos27.0 apple/main.swift -o "$RUNNER_TEMP/apple"
+      - name: Public photos
+        run: |
+          pip -q install numpy
+          for d in lfw cplfw; do
+            mkdir -p "${RUNNER_TEMP:?}/d/$d"
+            for i in 0 1 2 3; do curl -fsSL --retry 3 -o "${RUNNER_TEMP:?}/d/$d/shard-00000$i.tar" "https://huggingface.co/datasets/LSIbabnikz/$d/resolve/main/shard-00000$i.tar"; done
+          done
+          python library.py "${RUNNER_TEMP:?}/d" "${RUNNER_TEMP:?}/photos"
+      - run: mkdir -p "$RUNNER_TEMP/out" && "$RUNNER_TEMP/apple" "$RUNNER_TEMP/photos" "$RUNNER_TEMP/out" 60
+      - name: No photo stays
+        if: always()
+        run: rm -rf "${RUNNER_TEMP:?}/d" "${RUNNER_TEMP:?}/photos" "${RUNNER_TEMP:?}/out/frames" "${RUNNER_TEMP:?}/out/known" "${RUNNER_TEMP:?}/out/whole"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: apple-recogniser
+          path: ${{ runner.temp }}/out/*.txt
+          retention-days: 1
