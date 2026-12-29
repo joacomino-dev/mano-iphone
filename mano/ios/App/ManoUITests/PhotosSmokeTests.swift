@@ -90,10 +90,10 @@ final class PhotosSmokeTests: XCTestCase {
             XCTAssertTrue(hittable(filters,20));filters.tap()
             let order=app.buttons.matching(NSPredicate(format:"label BEGINSWITH %@",try label("Orden"))).firstMatch
             XCTAssertTrue(order.waitForExistence(timeout:15),"Filters must offer the order row")
-            // On the iPhone the «Order» row sits under the pinned «Apply filters» footer (run
-            // 45476472393: the tap landed on the footer and closed the sheet). Scroll it into view first.
-            let apply=app.buttons.matching(NSPredicate(format:"label CONTAINS %@",try label("Aplicar filtros"))).firstMatch
-            for _ in 0..<4 where order.exists && apply.exists && order.frame.maxY > apply.frame.minY - 24 {
+            // On the iPhone the «Order» row can sit under the pinned footer with the count. Scroll it into view first.
+            // Filters are on as soon as they are touched: closing the sheet is all there is left to do.
+            let shut=app.buttons[try label("Cerrar")].firstMatch
+            for _ in 0..<4 where order.exists && order.frame.maxY > app.frame.maxY - 140 {
                 app.coordinate(withNormalizedOffset:CGVector(dx:0.5,dy:0.62)).press(forDuration:0.05,thenDragTo:app.coordinate(withNormalizedOffset:CGVector(dx:0.5,dy:0.32)))
                 Thread.sleep(forTimeInterval:0.8)
             }
@@ -106,12 +106,8 @@ final class PhotosSmokeTests: XCTestCase {
             if !hittable(newest,5) { app.swipeUp() }
             guard hittable(newest,5) else { try? capture(lang,"zz-newest");XCTFail("«Newest» must be reachable");return }
             newest.tap();Thread.sleep(forTimeInterval:1)
-            guard hittable(apply,10),tap(apply,until:{ !apply.exists },"apply") else {
-                try? capture(lang,"zz-apply");XCTFail("«Apply filters» must close the filters");return
-            }
-            if !hittable(finish,8) {
-                let close=app.buttons[try label("Cerrar")].firstMatch
-                if close.exists { close.tap() }
+            guard hittable(shut,10),tap(shut,until:{ !shut.exists },"close") else {
+                try? capture(lang,"zz-close");XCTFail("The filters must close");return
             }
             XCTAssertTrue(hittable(finish,20),"Applying the filters must return to the pile")
             Thread.sleep(forTimeInterval:2)
@@ -992,7 +988,8 @@ final class PhotosSmokeTests: XCTestCase {
 
     @MainActor private func nativeMediaFilter(_ app:XCUIApplication,_ media:String) throws {
         let query=app.descendants(matching:.any).matching(NSPredicate(format:"label == %@",media))
-        let apply=app.buttons.matching(NSPredicate(format:"label CONTAINS %@","Aplicar filtros")).firstMatch
+        // Filters are on as soon as they are touched: the sheet is only closed.
+        let shut=app.buttons["Cerrar"].firstMatch
         func selected(_ element:XCUIElement)->String { element.value.map{String(describing:$0)} ?? "" }
         func choices()->[XCUIElement] {
             query.allElementsBoundByIndex.filter { ["0","1"].contains(selected($0)) && $0.frame.height>0 && $0.frame.height<=64 }
@@ -1000,7 +997,7 @@ final class PhotosSmokeTests: XCTestCase {
         func failure(_ reason:String) -> NSError {
             // Only the relevant controls: a full WebView AX dump can itself hang.
             let frames=choices().map { "type=\($0.elementType.rawValue) frame=\($0.frame) value=\(selected($0))" }.joined(separator:"; ")
-            print("COCOWASH_UI_MEDIA_FILTER_FAIL media=\(media) reason=\(reason) applyExists=\(apply.exists) choices=[\(frames)]")
+            print("COCOWASH_UI_MEDIA_FILTER_FAIL media=\(media) reason=\(reason) sheetOpen=\(shut.exists) choices=[\(frames)]")
             attachScreenshot(app,"Media filter \(media): \(reason)")
             return NSError(domain:"CocoWashFixtureQA",code:3,userInfo:[NSLocalizedDescriptionKey:"Media filter \(media): \(reason)"])
         }
@@ -1010,24 +1007,23 @@ final class PhotosSmokeTests: XCTestCase {
         let tab=app.descendants(matching:.any).matching(NSPredicate(format:"label == %@","Filtros")).allElementsBoundByIndex.filter { $0.isHittable }.last
         guard let tab else { throw failure("Filters tab missing") }
         tab.tap()
-        guard apply.waitForExistence(timeout:10) else { throw failure("Filters sheet did not open") }
+        guard shut.waitForExistence(timeout:10) else { throw failure("Filters sheet did not open") }
         // The media choices live under the «Tipo» cell of the thin bar (closed on opening).
         let kind=app.buttons.matching(NSPredicate(format:"label BEGINSWITH %@","Tipo:")).firstMatch
         guard kind.waitForExistence(timeout:10) else { throw failure("Type cell missing") }
         for _ in 0..<3 where choices().isEmpty { kind.tap();Thread.sleep(forTimeInterval:0.8) }
         var target:XCUIElement?
         // WebKit may call a switch hittable even while its AX frame is behind
-        // sticky Apply. In run43126455524 the Live tap landed at (211.7,630.5),
-        // pressed Apply and closed the sheet. Require the whole option in the
+        // the sticky footer (run43126455524). Require the whole option in the
         // clear content band; gestures stay inside that band, off both stickies.
         for attempt in 0..<9 {
-            guard apply.exists else { throw failure("Sheet closed before media selection") }
+            guard shut.exists else { throw failure("Sheet closed before media selection") }
             let options=choices()
             guard options.count==1,let choice=options.first else { throw failure("Expected one exact media toggle") }
             let viewport=app.frame
             let top=max(viewport.minY,tab.frame.maxY)+12
-            // The sticky footer also owns a count line and padding above Apply.
-            let bottom=min(viewport.maxY,apply.frame.minY)-44
+            // The sticky footer: the count, what is on and the safe area.
+            let bottom=viewport.maxY-140
             guard bottom-top>80 else { throw failure("No safe scroll area between sticky controls") }
             let frame=choice.frame
             let safe=CGRect(x:viewport.minX+4,y:top,width:viewport.width-8,height:bottom-top)
@@ -1046,12 +1042,12 @@ final class PhotosSmokeTests: XCTestCase {
         guard let choice=target else { throw failure("Media toggle never cleared sticky controls") }
         if selected(choice) != "1" { choice.tap() }
         let deadline=Date().addingTimeInterval(8)
-        while apply.exists && choice.exists && selected(choice) != "1" && Date()<deadline { Thread.sleep(forTimeInterval:0.2) }
-        guard apply.exists && choice.exists && selected(choice)=="1" else { throw failure("Selection not confirmed with sheet still open") }
-        attachScreenshot(app,"Media filter \(media) selected before Apply")
-        guard apply.isHittable && apply.isEnabled else { throw failure("Apply unavailable after confirmed media selection") }
-        apply.tap()
-        let gone=XCTNSPredicateExpectation(predicate:NSPredicate(format:"exists == false"),object:apply)
+        while shut.exists && choice.exists && selected(choice) != "1" && Date()<deadline { Thread.sleep(forTimeInterval:0.2) }
+        guard shut.exists && choice.exists && selected(choice)=="1" else { throw failure("Selection not confirmed with sheet still open") }
+        attachScreenshot(app,"Media filter \(media) selected")
+        guard shut.isHittable && shut.isEnabled else { throw failure("The sheet cannot be closed") }
+        shut.tap()
+        let gone=XCTNSPredicateExpectation(predicate:NSPredicate(format:"exists == false"),object:shut)
         XCTAssertEqual(XCTWaiter().wait(for:[gone],timeout:20),.completed)
     }
     @MainActor private func nativePhotoCrop(_ app:XCUIApplication,_ bounds:CGRect,_ name:String) throws -> Data {

@@ -34,7 +34,7 @@ async function pendingSurvivesTermination(){
 async function inlineFullscreen(){
  const before=(await lab.call('assets')).assets.map(a=>a.id).sort();
  await click('#filter-trigger');await click('.tune-cell');await click('.tune-panel .chip:nth-child(3)');
- await click('.filter-apply .sheet-action');await wait(`!!document.querySelector('.photo-card.front video')`,45000);
+ await click('.native-sheet header button');await wait(`!!document.querySelector('.photo-card.front video')`,45000);
  await click('.photo-card.front .zoom-access');await wait(`!!document.querySelector('.inspection video')`,30000);
  await wait(`document.querySelector('.inspection video')?.readyState>=2`,30000);
  await lab.page(`const v=document.querySelector('.inspection video');if(v.paused)document.querySelector('.inspection .video-controls button').click();return true;`);
@@ -74,7 +74,7 @@ async function inlineFullscreen(){
  await adb('shell','input','keyevent','4');await wait(`!document.querySelector('.inspection')`,15000);
  assert.deepEqual((await lab.call('assets')).assets.map(a=>a.id).sort(),before,'Fullscreen must not mutate MediaStore');
  await click('#filter-trigger');await click('.tune-cell');await click('.tune-panel .chip:first-child');
- await click('.filter-apply .sheet-action');await wait(`!!document.querySelector('.photo-card.front')`,30000);
+ await click('.native-sheet header button');await wait(`!!document.querySelector('.photo-card.front')`,30000);
  report.inlineFullscreen={playingBeforeFullscreen:true,samePlayer:true,backReturnsToInspector:true,soundPreserved:true,galleryUnchanged:true};
 }
 async function shot(name){await run('adb',['exec-out','screencap','-p'],{encoding:'buffer',timeout:30000,maxBuffer:12<<20}).then(r=>fs.writeFile(`${OUT}/${name}.png`,r.stdout));}
