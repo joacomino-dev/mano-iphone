@@ -5,6 +5,7 @@ import type { Asset } from './domain';
 import type { Place } from './library';
 import { videoFailureCopy, type VideoState } from './media';
 import { formatBytes, type VideoMeta } from './meta';
+import { CardNote } from './CardNote';
 import { CocoLoader, Deferred } from './Loader';
 import { VhsOverlay } from './Vhs';
 import { haptic } from './haptics';
@@ -47,11 +48,13 @@ const useDocumentVisible = () => {
  * its poster, weight and VHS letters stay, and «Descargar y ver» asks for it.
  * The card carries two quiet toggles: sound (kept for the session) and the VHS
  * letters (saved with Ajustes). */
-export function InlineVideo({ asset, state, active = true, mode = 'card', retry, download, fullscreen, openSettings, meta, place, sound = false, onSound, onOsd, control, tools, children, request, mediaStyle }: {
+export function InlineVideo({ asset, state, active = true, mode = 'card', retry, download, fullscreen, openSettings, meta, place, sound = false, onSound, onOsd, control, tools, children, request, mediaStyle, noteAt }: {
   asset: Asset; state: VideoState; active?: boolean; mode?: 'card' | 'peek' | 'full'; retry: () => void; download: () => void; fullscreen: () => void; openSettings: () => void;
   meta?: VideoMeta; place?: Place; sound?: boolean; onSound?: () => void; onOsd?: () => void; control?: MutableRefObject<VideoControl | null>;
   /** Extra card tool (Compartir) drawn in the same row as sound and VHS. */
   tools?: ReactNode; children: ReactNode; request?:()=>void; mediaStyle?:MotionStyle;
+  /** Where its notes go when it is not on a card (the anchored view). */
+  noteAt?: HTMLElement | null;
 }) {
   const player = useRef<HTMLVideoElement>(null);
   const reduced = useReducedMotion();
@@ -76,7 +79,6 @@ export function InlineVideo({ asset, state, active = true, mode = 'card', retry,
   useEffect(() => { const video = player.current; if (video) video.muted = !sound; setMuted(!sound); }, [sound]);
   const [blocked, setBlocked] = useState(false);
   const [playError, setPlayError] = useState(false);
-  const [fetching, setFetching] = useState(false);
   const url = state.status === 'ready' ? state.url : undefined;
 
   // Release decoder/network resources when the card changes or unmounts. The
@@ -86,7 +88,6 @@ export function InlineVideo({ asset, state, active = true, mode = 'card', retry,
     setPlaying(false); setFrame(false); setTime(0); setPlayError(false); setBlocked(false);
     if(live&&full&&openedLive.current!==key){openedLive.current=key;remember(key,0,true);setScrubbed(false);}
     setUserPaused(playheads.get(key)?.paused ?? live);
-    if (url) setFetching(false);
     const video = player.current;
     if (video && url && video.getAttribute('src') !== url) { video.src = url; video.load(); }
     return () => { if (video) { if (video.currentTime > 0) remember(key, video.currentTime, playheads.get(key)?.paused ?? false); video.pause(); video.removeAttribute('src'); video.load(); } };
@@ -176,8 +177,6 @@ export function InlineVideo({ asset, state, active = true, mode = 'card', retry,
   };
   const seek = (value: number) => { const video = player.current; if (video && Number.isFinite(value)) {if(live){++playAttempt.current;video.pause();setUserPaused(true);setScrubbed(true);remember(key,value,true);} video.currentTime = value; setTime(value); } };
 
-  // The download label belongs to the request the person made; a failure ends it.
-  useEffect(() => { if (state.status === 'error') setFetching(false); }, [state.status]);
   const failure = playError ? 'playback' : state.status === 'error' ? state.failure : undefined;
   const copy = failure ? videoFailureCopy(failure) : null;
   const loading = !failure && (!live||!userPaused) && (state.status === 'queued' || state.status === 'loading' || state.status === 'idle');
@@ -185,6 +184,19 @@ export function InlineVideo({ asset, state, active = true, mode = 'card', retry,
   const percent = Math.round(progress * 100);
   const shown = live&&card?playing:playing || (frame && (time > 0||scrubbed));
   const chip = !failure && !loading && !playing && blocked;
+  // One thing at a time, outside the picture: what failed, a playback to start again, or the download.
+  const weight = live ? undefined : formatBytes(asset.bytes, locale);
+  const note = copy ? <CardNote at={noteAt}>
+      <span className={copy.action === 'download' ? 'sr-only' : ''} role={copy.action === 'download' ? 'status' : 'alert'}>{t(copy.message)}</span>
+      {copy.action === 'download' && <button onPointerDown={stop} onClick={e => { e.stopPropagation(); haptic('light'); download(); }}><CloudArrowDownIcon size={16} weight="bold"/>{weight ? t('Descargar y ver ({size})', { size: weight }) : t('Descargar y ver')}</button>}
+      {(copy.action === 'retry' || (copy.action === 'fullscreen' && live)) && <button onPointerDown={stop} onClick={e => { e.stopPropagation(); setPlayError(false); retry(); }}><ArrowClockwiseIcon size={15} weight="bold"/>{t('Reintentar')}</button>}
+      {copy.action === 'fullscreen' && !live && <button onPointerDown={stop} onClick={e => { e.stopPropagation(); fullscreen(); }}><CornersOutIcon size={15} weight="bold"/>{t('Pantalla completa')}</button>}
+      {copy.action === 'settings' && <button onPointerDown={stop} onClick={e => { e.stopPropagation(); openSettings(); }}><GearSixIcon size={15} weight="bold"/>{t('Abrir Ajustes')}</button>}
+    </CardNote>
+    : chip ? <CardNote at={noteAt}><button onPointerDown={stop} onClick={e => { e.stopPropagation(); choose(); }} aria-label={t('Reintentar la reproducción del vídeo de {length}', { length: clock(length) })}><PlayIcon weight="fill" size={15}/>{t('Reintentar reproducción')}</button></CardNote>
+    : loading || (waiting && playing) ? <Deferred key="download"><CardNote at={noteAt}>
+      <CocoLoader progress={progress} size={18} label={t('Descargando vídeo')}/><span className="sr-only" role="status">{t('Descargando vídeo')}</span>
+      <span className="card-note-text" aria-hidden="true">{loading && percent ? t('Descargando vídeo… {percent} %', { percent }) : t('Descargando vídeo…')}</span></CardNote></Deferred> : null;
 
   return <div className={`inline-media ${live?'is-live':''} ${shown ? 'is-started' : ''} ${playing ? 'is-playing' : ''} ${frame ? 'has-frame' : ''}`}>
     {children}
@@ -211,17 +223,7 @@ export function InlineVideo({ asset, state, active = true, mode = 'card', retry,
     <AnimatePresence>{glyph && <motion.span key={glyph.n} className="video-glyph" aria-hidden="true"
       initial={reduced ? { opacity: 0 } : { opacity: 0, scale: .82 }} animate={{ opacity: 1, scale: 1 }} exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 1.08 }} transition={{ duration: .18 }}>
       {glyph.kind === 'pause' ? <PauseIcon weight="fill" size={26}/> : <PlayIcon weight="fill" size={26}/>}</motion.span>}</AnimatePresence>
-    <AnimatePresence initial={false}>
-      {mode !== 'peek' && (loading || chip) && <motion.div key="center" className="video-center"
-        initial={reduced ? false : { opacity: 0, scale: .9 }} animate={{ opacity: 1, scale: 1 }} exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, scale: .92 }}
-        transition={{ type: 'spring', stiffness: 460, damping: 34 }}>
-        {loading ? <Deferred><span className="video-preparing" role="status"><CocoLoader progress={progress} size={56} label={fetching ? t('Descargando de iCloud: {percent} %', { percent }) : percent ? t('Preparando vídeo: {percent} %', { percent }) : t('Preparando vídeo')}/>
-          <span>{fetching ? t('Descargando de iCloud: {percent} %', { percent }) : percent ? t('Preparando… {percent} %', { percent }) : t('Preparando vídeo…')}</span></span></Deferred>
-          : <button className="video-chip" onClick={choose} aria-label={t('Reintentar la reproducción del vídeo de {length}', { length: clock(length) })}><PlayIcon weight="fill" size={18}/>{t('Reintentar reproducción')}</button>}
-      </motion.div>}
-    </AnimatePresence>
-
-    {waiting && playing && <span className="video-buffering" aria-hidden="true"><CocoLoader size={44}/></span>}
+    {mode !== 'peek' && note}
 
     {full && !failure && (url||live) && <div className="video-controls" onPointerDown={stop} onClick={stop}>
       <button onClick={playing||(live&&!userPaused) ? pause : choose} aria-label={playing||(live&&!userPaused) ? t('Pausar') : t('Reproducir')}>{playing||(live&&!userPaused) ? <PauseIcon weight="fill" size={20}/> : <PlayIcon weight="fill" size={20}/>}</button>
@@ -230,14 +232,6 @@ export function InlineVideo({ asset, state, active = true, mode = 'card', retry,
       <span className="video-time"><span>{clock(time)}</span> / {clock(length)}</span>
       <button onClick={toggleSound} aria-label={muted ? t('Activar sonido') : t('Silenciar')}>{muted ? <SpeakerSlashIcon size={20} weight="bold"/> : <SpeakerHighIcon size={20} weight="bold"/>}</button>
       {!live&&<button onClick={enterFullscreen} aria-label={t('Pantalla completa')}><CornersOutIcon size={20} weight="bold"/></button>}
-    </div>}
-
-    {copy && mode !== 'peek' && <div className={`video-error ${copy.action === 'download' ? 'is-cloud' : ''}`} role={copy.action === 'download' ? 'status' : 'alert'}>
-      <span>{t(copy.message)}</span>
-      {copy.action === 'download' && <button onPointerDown={stop} onClick={e => { e.stopPropagation(); haptic('light'); setFetching(true); download(); }}><CloudArrowDownIcon size={18} weight="bold"/>{!live&&formatBytes(asset.bytes, locale) ? t('Descargar y ver ({size})', { size: formatBytes(asset.bytes, locale)! }) : t('Descargar y ver')}</button>}
-      {copy.action === 'retry' && <button onClick={() => { setPlayError(false); retry(); }}><ArrowClockwiseIcon size={18} weight="bold"/>{t('Reintentar')}</button>}
-      {copy.action === 'fullscreen' && <button onClick={live?()=>{setPlayError(false);retry();}:fullscreen}>{live?<ArrowClockwiseIcon size={18} weight="bold"/>:<CornersOutIcon size={18} weight="bold"/>}{live?t('Reintentar'):t('Ver en pantalla completa')}</button>}
-      {copy.action === 'settings' && <button onClick={openSettings}><GearSixIcon size={18} weight="bold"/>{t('Abrir Ajustes')}</button>}
     </div>}
   </div>;
 }

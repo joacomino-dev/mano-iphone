@@ -259,7 +259,7 @@ export async function localZoomPreview(asset: Asset, signal: AbortSignal): Promi
 /* ---------- Video preparation ---------- */
 
 /** Internal cause; the UI turns it into one plain message and one recovery. */
-export type VideoFailure = 'download' | 'permission' | 'unavailable' | 'tooLarge' | 'prepare' | 'playback' | 'cloud';
+export type VideoFailure = 'download' | 'permission' | 'unavailable' | 'prepare' | 'playback' | 'cloud';
 export type VideoState = { status: 'idle' | 'queued' | 'loading' | 'ready' | 'error'; progress: number; url?: string; failure?: VideoFailure };
 type Job = { asset: Asset; requestId: string; cancelled: boolean };
 const idle: VideoState = { status: 'idle', progress: 0 };
@@ -271,7 +271,6 @@ const failureFor = (error: unknown): VideoFailure | 'busy' | 'cancelled' => {
   if (code === 'IN_CLOUD') return 'cloud';
   if (code === 'PREPARATION_CANCELLED' || (error as Error)?.name === 'AbortError') return 'cancelled';
   if (code === 'VIDEO_DOWNLOAD_FAILED' || code === 'PREPARATION_TIMEOUT') return 'download';
-  if (code === 'VIDEO_TOO_LARGE') return 'tooLarge';
   if (code === 'VIDEO_UNAVAILABLE' || /ya no está disponible/.test(message)) return 'unavailable';
   if (/Permite acceso/.test(message)) return 'permission';
   return 'prepare';
@@ -279,10 +278,9 @@ const failureFor = (error: unknown): VideoFailure | 'busy' | 'cancelled' => {
 export function videoFailureCopy(failure?: VideoFailure): { message: string; action: 'retry' | 'settings' | 'fullscreen' | 'download' | null } {
   switch (failure) {
     case 'cloud': return { message: t('Está en iCloud. Decide sin descargarlo o descárgalo para verlo.'), action: 'download' };
-    case 'download': return { message: t('No se pudo descargar de iCloud. Revisa tu conexión.'), action: 'retry' };
+    case 'download': return { message: t('No se pudo descargar'), action: 'retry' };
     case 'permission': return { message: t('CocoWash necesita acceso a este vídeo.'), action: 'settings' };
     case 'unavailable': return { message: t('Este vídeo ya no está en Fotos.'), action: null };
-    case 'tooLarge': return { message: t('Es muy largo para verlo aquí.'), action: 'fullscreen' };
     case 'playback': return { message: t('No se puede reproducir aquí.'), action: 'fullscreen' };
     default: return { message: t('No se pudo preparar el vídeo.'), action: 'retry' };
   }

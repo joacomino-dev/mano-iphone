@@ -114,7 +114,7 @@ try{
  await page.waitForFunction(()=>document.querySelectorAll('.grid-tile.is-pending').length===5);
  assert.equal(await page.locator('.grid-selection').count(),0,'deciding clears the selection');
  await page.locator('.grid-dock').getByRole('button',{name:/^Eliminar/}).click();
- assert.match(await page.locator('.center-notice').innerText(),/No hay fotos seleccionadas/,'no selection: a press explains, nothing is decided');
+ assert.match(await page.locator('.notice-strip').innerText(),/No hay fotos seleccionadas/,'no selection: a press explains, nothing is decided');
  assert.equal(await page.locator('.grid-tile.is-pending').count(),5);
  await page.locator('.grid-dock').getByRole('button',{name:'Deshacer la última decisión'}).click();
  await page.waitForFunction(()=>document.querySelectorAll('.grid-tile.is-pending').length===0);

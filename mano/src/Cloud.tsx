@@ -1,5 +1,6 @@
 import { useCallback, useSyncExternalStore, type SyntheticEvent } from 'react';
 import { CloudIcon, CloudArrowDownIcon, CloudSlashIcon, ArrowClockwiseIcon } from '@phosphor-icons/react';
+import { CardNote } from './CardNote';
 import type { Asset } from './domain';
 import { cloudPreviews, type CloudState } from './media';
 import { cloudDownloads } from './preview';
@@ -34,8 +35,11 @@ function CloudRing({ state, size = 20 }: { state?: CloudState; size?: number }) 
  * already on the iPhone («vista ligera»), a requested download (pending, then
  * real progress), a retry, a failure with «Reintentar». It disappears when the
  * preview has arrived. Progress is not announced on every step: VoiceOver hears
- * the changes of state, and can read the value on the progress bar. */
-export function CloudBadge({ state, lite, onRetry, className = '' }: { state?: CloudState; lite: boolean; onRetry?: () => void; className?: string }) {
+ * the changes of state, and can read the value on the progress bar.
+ * It sits in the Polaroid's margin, beside the place, and never on the photo; a
+ * failure, which has something to press, is a CardNote. `at`: the anchored view's
+ * place for notes. */
+export function CloudBadge({ state, lite, onRetry, at }: { state?: CloudState; lite: boolean; onRetry?: () => void; at?: HTMLElement | null }) {
   const status = state?.status;
   if (status === 'ready') return null;
   if (!status && !lite) return null;
@@ -43,14 +47,12 @@ export function CloudBadge({ state, lite, onRetry, className = '' }: { state?: C
   // ligera» only shows when that did not work — or with «Ahorrar datos de iCloud».
   if (!status && cloudDownloads()) return null;
   const percent = status === 'downloading' && typeof state?.progress === 'number' ? Math.round(state.progress * 100) : undefined;
-  const label = status === 'error' ? t('Vista ligera') : status === 'retrying' ? t('Reintentando') : status === 'downloading' ? `${percent ?? 0} %` : status === 'pending' ? '' : t('iCloud · vista ligera');
   const spoken = status === 'error' ? t('No se pudo descargar de iCloud; se ve la vista ligera') : status === 'retrying' ? t('Reintentando la descarga de iCloud') : status ? t('Descargando de iCloud') : t('Vista ligera; el original está en iCloud');
-  return <span className={`cloud-chip ${status ? `is-${status}` : 'is-lite'} ${label ? '' : 'is-ring'} ${className}`}>
-    <span role="progressbar" aria-label={t('Descarga de iCloud')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-valuetext={spoken}><CloudRing state={state}/></span>
-    {label && <span className="cloud-chip-label" aria-hidden="true">{label}</span>}
-    <span className="sr-only" role="status">{spoken}</span>
-    {status === 'error' && onRetry && <button onPointerDown={stop} onClick={e => { stop(e); onRetry(); }}><ArrowClockwiseIcon size={14} weight="bold"/>{t('Reintentar')}</button>}
-  </span>;
+  const mark = <><span role="progressbar" aria-label={t('Descarga de iCloud')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-valuetext={spoken}><CloudRing state={state}/></span>
+    <span className="sr-only" role="status">{spoken}</span></>;
+  if (status === 'error') return <CardNote at={at}>{mark}<span className="card-note-text" aria-hidden="true">{t('Vista ligera')}</span>
+    {onRetry && <button onPointerDown={stop} onClick={e => { stop(e); onRetry(); }}><ArrowClockwiseIcon size={15} weight="bold"/>{t('Reintentar')}</button>}</CardNote>;
+  return at === undefined ? <span className="cloud-chip">{mark}</span> : <CardNote at={at}>{mark}</CardNote>;
 }
 
 /** A card with nothing of it on the iPhone yet: the same indicator, larger,

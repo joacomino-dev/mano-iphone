@@ -1,6 +1,6 @@
 import { FinishButton } from './FinishButton';
 import { guardPhotoTextInteraction } from './textInteraction';
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type PointerEvent, type MouseEvent } from 'react';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type PointerEvent, type MouseEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion, useMotionValue, useTransform, animate, type MotionValue } from 'motion/react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { HandWavingIcon, ExportIcon, FolderOpenIcon, FolderSimplePlusIcon, CaretLeftIcon, CaretRightIcon, CaretDownIcon, ArrowCounterClockwiseIcon, ArrowUUpLeftIcon, StackIcon, TrashIcon, CheckIcon, XIcon, ArrowClockwiseIcon, ImageBrokenIcon, PlusIcon, PushPinIcon, InfoIcon, CloudIcon, SparkleIcon, SquaresFourIcon } from '@phosphor-icons/react';
@@ -174,17 +174,22 @@ function PreviewAlbumInput({value,change}:{value:string;change:(value:string)=>v
   const keyboard=useKeyboard();return <KeyboardInput value={value} onChange={e=>change(e.target.value)} onBlur={()=>keyboard.hide()} maxLength={100} placeholder={t('Por ejemplo, Verano')}/>;
 }
 /** The name in the header never changes (user, 2026-11-13: notices are forbidden
- * there). Notices appear in one place and one style for every screen: CenterNotice. */
+ * there). Notices appear in one place and one style for every screen: NoticeStrip. */
 type Notice={id:number;text:string};
 function BrandStatus(_:{notice:Notice|null}) {
  return <div className="brand-status"><span className="brand-wordmark" aria-hidden="true"><Wordmark/></span><span className="sr-only">CocoWash</span></div>;
 }
-/** One notice style, centred on the screen above the pile, the Fototeca and the
- * anchored view; it leaves on its own. VoiceOver hears it through the status region.
- * Errors never use it (ErrorAlert). Reduce Motion: a plain fade. */
-function CenterNotice({notice}:{notice:Notice|null}) {
- const reduced=useReducedMotion();
- return <div className="center-notice-layer" aria-hidden="true"><AnimatePresence initial={false}>{notice&&<motion.div key={notice.id} className="center-notice"
+/** One notice style for every screen: over the progress row, the one strip that is free of photos on the
+ * pile, in the Fototeca and in the anchored view (user, 2026-12-29: no notice may ever cover a photo). It
+ * leaves on its own. VoiceOver hears it through the status region. Errors never use it (ErrorAlert).
+ * Reduce Motion: a plain fade. */
+function NoticeStrip({notice}:{notice:Notice|null}) {
+ const reduced=useReducedMotion(),layer=useRef<HTMLDivElement>(null);
+ useLayoutEffect(()=>{const el=layer.current;if(!notice||!el)return;const box=el.getBoundingClientRect(),k=box.width/Math.max(1,el.offsetWidth)||1;
+  const row=document.querySelector('.archive-progress')?.getBoundingClientRect(),header=document.querySelector('.archive-header')?.getBoundingClientRect(),
+   photo=document.querySelector('.inspection.is-pinned .inspection-photo')?.getBoundingClientRect();
+  const free=row?row.top+row.height/2-3:header?header.bottom+20:undefined,y=photo&&free!==undefined?Math.min(free,photo.top-24*k):free;el.style.setProperty('--notice-y',y===undefined?'':`${(y-box.top)/k}px`);},[notice?.id]);
+ return <div ref={layer} className="notice-layer" aria-hidden="true"><AnimatePresence initial={false}>{notice&&<motion.div key={notice.id} className="notice-strip"
   initial={{opacity:0,scale:reduced?1:.96,y:reduced?0:6}} animate={{opacity:1,scale:1,y:0}} exit={{opacity:0,scale:reduced?1:.98,transition:{duration:.12,ease:[.2,.8,.2,1]}}}
   transition={reduced?{duration:.12}:{type:'spring',stiffness:520,damping:34}}><span>{notice.text}</span></motion.div>}</AnimatePresence></div>;
 }
@@ -438,7 +443,8 @@ export function ManoApp() {
   const [gridLeaving,setGridLeaving]=useState(false),gridLeavingNow=useRef(false);
   const markGridLeaving=(value:boolean)=>{if(gridLeavingNow.current!==value){gridLeavingNow.current=value;setGridLeaving(value);}};
   /** Mounts the grid over the pile, at the card's end of the way (progress 0). */
-  const gridMount=()=>{void LibraryGrid.preload();setGridTop((document.querySelector('.archive-progress')?.getBoundingClientRect().bottom??0)+4);gridEnter.current=document.querySelector('.decision-bar')?.getBoundingClientRect();gridCard.current=cardTarget();gridTools.current={undo:document.querySelector('.archive-tools>button:first-child .tool-icon')?.getBoundingClientRect(),album:document.querySelector('#album-trigger .tool-icon')?.getBoundingClientRect()};gridProgress.set(0);setGridAds(money.grid());setGridOpen(true);};
+  const gridRoom=()=>((document.querySelector('.session-content>.session-alert')??document.querySelector('.archive-progress'))?.getBoundingClientRect().bottom??0)+4;
+  const gridMount=()=>{void LibraryGrid.preload();setGridTop(gridRoom());gridEnter.current=document.querySelector('.decision-bar')?.getBoundingClientRect();gridCard.current=cardTarget();gridTools.current={undo:document.querySelector('.archive-tools>button:first-child .tool-icon')?.getBoundingClientRect(),album:document.querySelector('#album-trigger .tool-icon')?.getBoundingClientRect()};gridProgress.set(0);setGridAds(money.grid());setGridOpen(true);};
   const gridUnmount=()=>{gridAnim.current?.stop();gridAnim.current=null;gridProgress.stop();gridProgress.set(0);gridFingers.set(null);gridDetent.current=false;markGridLeaving(false);setGridIn(false);setGridOpen(false);setGridAds(false);money.release('grid');};
   useEffect(()=>{if(!gridLeaving)return;const takeOver=()=>gridUnmount();window.addEventListener('pointerdown',takeOver,{capture:true,once:true});return()=>window.removeEventListener('pointerdown',takeOver,{capture:true});},[gridLeaving]);
   const gridScrub=(value:number)=>{markGridLeaving(false);gridAnim.current?.stop();gridProgress.stop();gridProgress.set(value);setGridIn(value>=1);const over=value>.5;if(over!==gridDetent.current){gridDetent.current=over;haptic('selection');}};
@@ -914,6 +920,7 @@ export function ManoApp() {
   const brand=<h1 id="session-heading" tabIndex={-1} className="header-brand"><BrandStatus notice={notice}/></h1>;
   const visibleError=error;
   const alert=visibleError&&!sheet?<ErrorAlert message={visibleError} clear={()=>void acknowledgeError()}/>:null;
+  useLayoutEffect(()=>{if(gridOpen)setGridTop(gridRoom());},[gridOpen,!!alert]);
   // 9.8: the round summary is a closing moment — no way into Filtros from here, only «Seguir revisando».
   const doneHeader=<><header ref={noticeRoom} className="archive-header"><span className="header-spacer" aria-hidden="true"/>{brand}<span className="header-spacer" aria-hidden="true"/></header>{alert}</>;
   const pending=state.pending.length;
@@ -928,7 +935,9 @@ export function ManoApp() {
     <header ref={noticeRoom} className="archive-header is-session">{filtersButton}{brand}<FinishButton pending={pending} busy={busy} announce={setSpoken} finish={()=>{if(gridOpen)gridUnmount();cancel();setError('');setSheet('review');haptic('light');}}/></header>
     {/* Second row: how far through the filtered pile (same calculation as before). */}
     <div className="archive-progress">{testMode&&<button className="access-indicator test-mode" onClick={()=>{setSheetTab('settings');setSheet('filters');}}>{t('Modo de prueba')}</button>}{limited&&<button className="access-indicator" onClick={()=>void manageLimited()}><InfoIcon size={14} weight="bold"/>{t('Acceso limitado')}</button>}{gridOpen&&<motion.span className="grid-exit-room" style={{width:exitRoom}}><motion.button type="button" className="grid-exit" data-testid="grid-exit" style={{opacity:exitShow,scale:exitScale}} onClick={gridExit} aria-label={t('Volver a las cartas')}><XIcon size={17} weight="bold"/></motion.button></motion.span>}<PileProgress reviewed={scope.reviewed} total={scope.total} count={<><AnimatedNumber value={scope.reviewed}/><span className="pile-slash">/</span><AnimatedNumber value={scope.total} className="is-total"/></>}/></div>
-    <motion.section ref={stage} style={{opacity:handFade}} inert={gridIn} onPointerDown={stageDown} onPointerMove={stageMove} onPointerUp={stageEnd} onPointerCancel={stageEnd} className={`hand-space ${currentColor}`} aria-label={t('Pila de recuerdos')}>{alert}
+    {/* In the flow: the card makes room for an error instead of lying under it. */}
+    {alert}
+    <motion.section ref={stage} style={{opacity:handFade}} inert={gridIn} onPointerDown={stageDown} onPointerMove={stageMove} onPointerUp={stageEnd} onPointerCancel={stageEnd} className={`hand-space ${currentColor}`} aria-label={t('Pila de recuerdos')}>
       {deckAd?<motion.div key="deck-ad" className={money.placement==='deck'?'ad-stage has-exit':'ad-stage'} initial={reduced?false:{opacity:0,y:16,scale:.96}} animate={{opacity:1,y:0,scale:1}} transition={{duration:.3,ease:[.2,.8,.2,1]}}>{money.placement==='deck'?<><AdSlot where="deck" money={money}/><button type="button" className="house-remove ad-exit" onClick={openSupport}><HandWavingIcon size={18} weight="bold" aria-hidden="true"/>{t('Adiós anuncios')}</button></>:<HouseLetter where="deck" onRemove={openSupport} onDone={()=>{haptic('selection');money.clear();}}/>}</motion.div>:!connected?<div className="empty-state"><Character pose="coqui-wave" height={140} className="empty-character"/><h2>{t('Tu carrete, en tus manos.')}</h2><p>{t('Revisa, conserva y ordena tus recuerdos. Nada se borra sin tu confirmación.')}</p><button className="primary-empty" onClick={connect} disabled={loading}>{loading?t('Abriendo Fotos…'):t('Abrir mi biblioteca')}</button><small>{t('Todo se analiza en tu iPhone.')}</small></div>:!active?<div className="empty-state"><Character pose={scope.total?'coqui-calm':'coqui-wonder'} height={120} className="empty-character" motion="sway"/><h2>{favView&&!scope.total?t('Aún no hay favoritas.'):scope.total?t('Todo en su sitio.'):t('Nada con estos filtros.')}</h2><p>{favView&&!scope.total?t('Toca el corazón o desliza hacia arriba para guardar una.'):narrowed?t('Prueba con otros filtros o resetéalos.'):pending?t('Lo marcado para eliminar te espera al pulsar Terminar.'):scope.total?t('No quedan fotos pendientes con estos filtros.'):t('Prueba con otras fechas o con todo el contenido.')}</p><button className="primary-empty" onClick={()=>{setSheetTab('filters');setSheet('filters');}}>{t('Cambiar filtros')}</button>{narrowed&&<button className="secondary-empty" data-testid="reset-filters" onClick={resetFilters}><ArrowCounterClockwiseIcon size={18} weight="bold"/>{t('Resetear filtros')}</button>}{!demo&&<button className="text-button" onClick={connect}>{t('Actualizar biblioteca')}</button>}</div>:<div className="polaroid-stack" data-testid="photo-hand">
         <AnimatePresence>{bundleKey&&<motion.div className="bundle-arrival" key={bundleKey} initial={reduced?false:{opacity:0,scale:.94,y:-6}} animate={{opacity:1,scale:1,y:0}} exit={{opacity:0}} transition={{duration:.24,ease:[.2,.8,.2,1]}} role="status"><StackIcon size={15} weight="bold"/><span aria-hidden="true">{targetIds.length ? t('{n} de {total}',{n:targetIds.length,total:hand.length}) : tn('photos',hand.length)}</span><span className="sr-only">{targetIds.length ? t('{n} de {total} fotos seleccionadas',{n:targetIds.length,total:hand.length}) : tn('photos',hand.length)}</span></motion.div>}</AnimatePresence>
         {bundleKey&&!reduced&&<motion.div key={`flash-${bundleKey}`} className="bundle-flash" initial={{opacity:0}} animate={{opacity:[0,.14,0]}} transition={{duration:.5}}/>}
@@ -1025,7 +1034,7 @@ export function ManoApp() {
     {/* Anchored set: tapping the photo moves on (user, 2026-11-13: the arrows were not needed);
         the counter stays, and is itself a button for keyboard and screen readers. */}
     {inspect&&inspectSet&&inspectSet.length>1&&<button type="button" className="inspect-set" onClick={()=>rotateSet(1)} aria-label={t('Siguiente')}><span aria-live="polite">{t('{n} de {total}',{n:formatNumber(inspectSet.findIndex(a=>a.id===inspect.id)+1),total:formatNumber(inspectSet.length)})}</span></button>}
-    <CenterNotice notice={notice}/>
+    <NoticeStrip notice={notice}/>
     <AnimatePresence custom={rotating.current}>{inspect&&<InspectorBoundary key={inspect.id} close={closeInspect}><Suspense fallback={<div className="inspection is-pinned" aria-busy="true"><div className="inspection-shade"/><CocoLoader size={44}/></div>}><Inspector who={faces.state==='ready'&&isNative===!demo?whoIsHere:undefined} asset={inspect} src={sharpPreview(inspect)??(preloader.current?.get(inspect)?.poster||(gridPoster.current?.id===inspect.id?gridPoster.current.src:undefined))} cloud={!!preloader.current?.peek(inspect)?.value?.cloud} pinned={pinnedInspect} origin={inspectOrigin.current} peek={{x:peekX,y:peekY}} anchor={anchor} armed={overHook} geek={!!filter.geek} polaroid={anchoredCaption&&inspect?.kind!=='video'?{where:anchoredCaption.where,when:anchoredCaption.when,stack:stackOrder.length>1?{behind:stackOrder.slice(1,3),was:stackWas}:undefined}:undefined} close={closeInspect} decide={inspectFromGrid&&pinnedInspect?decideAnchored:undefined} next={inspectFromGrid&&inspectSet&&inspectSet.length>1?()=>rotateSet(1):undefined} pin={()=>{setPinnedInspect(true);haptic('rigid');}}
       video={(inspect.kind==='video'&&inspect.id===active?.id)||(inspect.kind==='live'&&!onAndroid())?{state:inspect.kind==='live'?inspectedLive:frontVideo,request:()=>requestLive(inspect),retry:()=>getVideos().retry(motionAsset(inspect)),download:()=>{requestLive(inspect);getVideos().download(motionAsset(inspect));},fullscreen:()=>{if(inspect.kind==='video')void play(inspect);},openSettings,sound:videoSound,onSound:()=>setVideoSound(v=>!v),freeze:inspect.kind==='video'?heldVideo.current:undefined}:undefined}/></Suspense></InspectorBoundary>}</AnimatePresence>
     <Sheet open={sheet==='filters'} close={()=>setSheet(null)} title={sheetTab==='filters'?t('Filtros'):sheetTab==='people'?t('Personas'):sheetTab==='support'?t('Adiós anuncios'):SETTINGS_TITLE[settingsPage]()} description={sheetTab==='filters'?t('Elige qué fotos entran en la pila.'):sheetTab==='people'?t('Encuentra a alguien en todas tus fotos'):sheetTab==='support'?t('Quita los anuncios o invita un café a quien la hace.'):t('Elige cómo se ven tus recuerdos.')} error={visibleError} returnTo="filter-trigger">
