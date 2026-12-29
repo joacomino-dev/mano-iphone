@@ -1,6 +1,6 @@
 # CocoWash — estado vigente
 
-## Claude CW-CL-109 a 115 — 1.4 en construcción (2026-12-29, rama `claude/admiring-feynman-0zb2li`)
+## Claude CW-CL-109 a 115 — 1.4 en construcción (2026-12-29, en `main`)
 
 La 1.4 tiene cuatro bloques: Ver juntas, Filtros hablando, Personas y Modo ex; los dos últimos solo salen si el motor de caras cumple las medidas.
 1. **Ver juntas — hecho en código**: matriz de una pila entera, vista grande con zoom compartido y un solo Deshacer.
@@ -11,9 +11,9 @@ La 1.4 tiene cuatro bloques: Ver juntas, Filtros hablando, Personas y Modo ex; l
    versión de prueba. Con fotos enteras se escapa el 0,94 % sin preguntas y el 1,25 % después. Falta que lo mida en su iPhone antes de construir las censuras.
 4. **Modo ex — sin empezar.**
 
-Además (CW-CL-115): se reproducen vídeos de cualquier tamaño y ningún aviso tapa una foto. El usuario ha pedido la 1.4 (57) en TestFlight para probarla, sin publicarla.
+Además (CW-CL-115): se reproducen vídeos de cualquier tamaño y ningún aviso tapa una foto. **1.4 (57) subida a TestFlight el 2026-12-29** (ejecución 52450312777) para que la pruebe el usuario. Lleva los modelos dentro: no enviarla a revisión.
 
-Navegador y unitarias PASS; la app entera compila para iPhone (ejecución 52440229106). Sin iPhone, sin TestFlight y sin publicar. A la venta sigue la 1.3 (56).
+Navegador y unitarias PASS; la app entera compila para iPhone (ejecución 52440229106). Sin probar en un iPhone y sin publicar. A la venta sigue la 1.3 (56).
 
 ## Claude CW-CL-107 — la 1.3 corregida (2026-12-23)
 

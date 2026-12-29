@@ -528,3 +528,4 @@ Ya resuelto: responsable legal/contacto, mantener monetización, dos hosts de tr
 - 2026-12-25 · Claude · CW-CL-113 · R-95: Personas construido con el sí del usuario (motor en Swift, pantallas, filtro). Unitarias 209, 24 flujos y Playwright PASS con personas dibujadas; sin iPhone.
 - 2026-12-29 · Claude · CW-CL-114 · R-95: dos detectores, dos reconocedores y la regla del momento. Con el código de la app y fotos públicas se escapa el 0,78 % (perfil 2,76 %). Unitarias 209, contrato 7, motor en Linux y macOS PASS; sin iPhone.
 - 2026-12-29 · Claude · CW-CL-115 · R-96: vídeos de cualquier tamaño (3 GB medidos en un Mac) y avisos fuera de las fotos. Unitarias 209, 25 flujos y Playwright 41 PASS; compila para iPhone. R-95: medida con fotos enteras, 0,94 % sin preguntas y 1,25 % con ellas.
+- 2026-12-29 · Claude · CW-CL-115 · 1.4 (57) en TestFlight con los modelos de Personas dentro, solo para probar. Apple rechazó el primer intento por la firma; el segundo entró.
