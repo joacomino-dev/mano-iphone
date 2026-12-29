@@ -25,7 +25,8 @@ const phone=({kind,shape,answer,count,plain,invite})=>{
   if(method==='place')return {locality:'San Cristóbal de las Casas',country:'México'};
   if(method==='thumbnail'&&/^cloud/.test(answer)){if(!args.network)return {path:'/assets/demo/postcard-1.svg',cloud:true};if(answer==='cloud failed')fail('NETWORK_ERROR');return downloading(args);}
   if(method==='prepareVideo'){f.calls.push({plugin,method,args});
-   if(answer==='downloading')return downloading(args);if(answer==='only in iCloud'&&!args.network)fail('IN_CLOUD');if(answer==='no connection')fail('VIDEO_DOWNLOAD_FAILED');if(answer==='no access')fail('X','Permite acceso a Fotos');
+   if(answer==='downloading')return downloading(args);if(answer==='only in iCloud'&&!args.network)fail('IN_CLOUD');if(answer==='no connection')fail('VIDEO_DOWNLOAD_FAILED');if(answer==='no access')fail('X','Permite acceso a Fotos');if(answer==='veiled')fail('VEILED');
+   if(answer==='looking')return new Promise(()=>setTimeout(()=>f.emit('mediaPreparationProgress',{requestId:args.requestId,phase:'look',progress:0}),60));
    return {path:'x',url:'/assets/demo-video.mp4',mimeType:'video/mp4',cached:false,bytes:3_200_000_000};}
   return send(plugin,method,args);};
 };
@@ -75,6 +76,9 @@ for(const [phoneName,size] of [['large',[390,844]],['small',[375,667]]]){const o
   on(`a video only in iCloud, ${shape}`,{kind:'video',shape,answer:'only in iCloud',cloud:'save',expect:'.card-note',text:/Descargar y ver \(3,2 GB\)/});
   on(`a video that did not come, ${shape}`,{kind:'video',shape,answer:'no connection',expect:'.card-note',text:/No se pudo descargar\s*Reintentar/});
   on(`a video without access, ${shape}`,{kind:'video',shape,answer:'no access',expect:'.card-note',text:/Abrir Ajustes/});
+  on(`a video with somebody covered, ${shape}`,{kind:'video',shape,answer:'veiled',expect:'.card-note',text:/Sale alguien con la cara tapada/});
+  on(`a video with somebody covered, anchored, ${shape}`,{kind:'video',shape,answer:'veiled',act:anchor,expect:'.inspection .card-note',text:/Sale alguien con la cara tapada/});
+  on(`a video being looked at, ${shape}`,{kind:'video',shape,answer:'looking',expect:'.card-note',text:/Mirando quién sale…/});
   on(`a video coming, anchored, ${shape}`,{kind:'video',shape,answer:'downloading',act:anchor,expect:'.inspection .card-note',text:/Descargando vídeo… \d+ %/});
   on(`a video that did not come, anchored, ${shape}`,{kind:'video',shape,answer:'no connection',act:anchor,expect:'.inspection .card-note',text:/Reintentar/});}
 }

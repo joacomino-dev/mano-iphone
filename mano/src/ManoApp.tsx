@@ -50,7 +50,7 @@ import { FacesAsk, facesAsked, rememberFacesAsked } from './FacesAsk';
 import { PEOPLE_HOME, peopleBack, peopleTitle, type PeoplePage } from './peoplePages';
 import { personName } from './PeopleBits';
 import { useFaces } from './useFaces';
-import { Faces, followVeils, type FaceHere, type Spot } from './faces';
+import { Faces, facesPossible, followVeils, type FaceHere, type Spot } from './faces';
 import { ShareAsk, type ShareChoice, type ShareQuestion } from './ShareAsk';
 import { isCovering, setCovering, subscribeVeils, useVeilTurn, useVeilVersion, veilVersion } from './veil';
 
@@ -615,8 +615,9 @@ export function ManoApp() {
   // What is shared leaves CocoWash: with somebody covered in it, it is asked which of the two goes.
   const [shareAsk,setShareAsk]=useState<ShareQuestion|null>(null);
   const whichToShare=async(ids:string[]):Promise<ShareChoice>=>{
-    if(faces.state!=='ready'&&faces.state!=='missing')return 'original';
-    const {photos,videos}=await Faces.hidden({ids});if(!photos.length&&!videos.length)return 'original';
+    if(!facesPossible())return 'original';
+    // Asked of the phone each time, also while the app is still finding out who is known; not being able to answer only matters with somebody covered.
+    const {photos,videos}=await Faces.hidden({ids}).catch(e=>{if(isCovering())throw e;return {photos:[],videos:[]};});if(!photos.length&&!videos.length)return 'original';
     return new Promise(resolve=>setShareAsk({photos:photos.length,videos:videos.length,rest:ids.length-photos.length-videos.length,answer:choice=>{setShareAsk(null);resolve(choice);}}));
   };
   const shareActive=async (asset:Asset)=>{

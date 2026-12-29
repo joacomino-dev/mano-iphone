@@ -723,7 +723,7 @@ const table: Record<string, string> = {
   'Sale alguien con la cara tapada': 'Un visage est caché ici',
   'Los vídeos donde sale no se pueden tapar: se quedan fuera.': 'Les vidéos où cette personne apparaît ne peuvent pas être masquées : elles sont laissées de côté.',
   'Compartir sin tapar': 'Partager sans cacher',
-  'Compartir tapada': 'Partager avec le visage caché',
+  'Compartir tapada': 'Partager masquée',
   'Compartir el resto': 'Partager le reste',
   'Compartir todo sin tapar': 'Tout partager sans cacher',
   'Corazón': 'Cœur',

@@ -1474,5 +1474,7 @@ El usuario: «Falta el tema de que se censure la cara con una banda, corazón o 
 - **Widget**: Coqui mientras haya alguien tapado.
 - **Medido** (180 tapas con fotos públicas, `PERSONAS_MEDIDAS.md`): con corazón, emoji o pixelado ningún detector encuentra la cara, y los reconocedores aciertan entre el 1,7 y el 2,8 %, como al azar (2,2 %). **La banda no esconde a nadie**: la reconocen entre el 76 y el 82 %. La app lo dice al elegirla.
 - **Prueba nueva** `tests/veil-flow.mjs`: las fotos dibujadas llevan escrito a quién se le ve la cara, y un vigilante lee cada imagen de la pantalla en cada fotograma. Recorre perfil, Personas, Filtros, pila, cartas de detrás, Ver juntas, cuadrícula, vuelo, vista grande, varias ancladas, vídeo, Live y revisión.
-- **Sin probar en un iPhone.** La app entera compila para iPhone.
+- **Avisos nuevos fuera de la foto**: `notices-flow` pasa de 53 a 65 situaciones, y `veil-flow` comprueba los de la vista grande.
+- Evidencia: 213 unitarias, runtime 28, `tsc`, builds web y nativa, 26 recorridos, Playwright 41 y web 4. La app entera compila para iPhone (ejecución 52600568656, sobre `6f2cbc9`; después solo cambian la web y las pruebas).
+- **Sin probar en un iPhone.** Las personas de estas pruebas son dibujos.
 - Impacto para Codex: una imagen nueva de una foto debe pedirse con `thumbnail`/`thumbnailInfo`, guardarse con `pictureKey(asset)` y remontarse con `useVeilVersion(id)`. Si no, puede quedarse a la vista una cara que ya se tapó.

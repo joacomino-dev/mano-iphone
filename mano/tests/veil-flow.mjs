@@ -42,6 +42,8 @@ async function run(name,body,{motion='reduce',language='es',...set}={}){
   await body(page,drive(page));assert.deepEqual(errors,[]);console.log('PASS',name);
  }catch(e){failed=true;console.log('FAIL',name,e.message);if(process.env.VEIL_SHOTS)await context.pages()[0]?.screenshot({path:`${process.env.VEIL_SHOTS}/${name.slice(0,24).replace(/\W+/g,'-')}.png`}).catch(()=>{});}finally{await context.close();}
 }
+/** No notice over the photo held large (user, 2026-12-29), nor out of the screen. */
+const apart=async page=>{await page.locator('.inspection .card-note').waitFor();await page.waitForTimeout(260);const over=await page.evaluate(()=>{const p=document.querySelector('.inspection-photo').getBoundingClientRect(),n=document.querySelector('.inspection .card-note').getBoundingClientRect();return {in:Math.min(n.bottom,p.bottom)-Math.max(n.top,p.top),out:Math.max(-n.left,n.right-innerWidth,-n.top)};});assert.ok(over.in<=.5&&over.out<=.5,`a notice over the photo: ${JSON.stringify(over)}`);};
 const HEART='heart',cover=async(page,on,veil=HEART)=>{await on.faces('point',{person:'p0',id:'fixture-2',box:[.33,.3,.2,.14]});await on.faces('veil',{person:'p0',veil});await on.watch();};
 const pinchIn=async page=>{const cdp=await page.context().newCDPSession(page),b=await page.locator('.photo-card.front').boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2,touch=(type,d)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:x-d,y,id:1},{x:x+d,y,id:2}]});
  await touch('touchStart',110);for(let k=1;k<=8;k++)await touch('touchMove',110-70*k/8);await touch('touchEnd',40);await page.locator('.library-grid').waitFor();};
@@ -85,7 +87,7 @@ const jobs=[
   const eye=page.locator('.dock-eye');await eye.waitFor();await on.clean('visor');
   const at=await eye.boundingBox(),down=()=>page.mouse.move(at.x+22,at.y+22).then(()=>page.mouse.down());
   await down();await page.locator('.inspection-bare').waitFor();await page.waitForTimeout(400);await page.mouse.up();await page.locator('.inspection-bare').waitFor({state:'detached'});assert.equal('id' in (await on.calls('glimpse')).at(-1),false,'the phone is told it is over');
-  await down();await page.mouse.up();await page.getByText('Mantén pulsado para ver la cara').waitFor();assert.equal(await page.locator('.inspection-bare').count(),0);
+  await down();await page.mouse.up();await page.getByText('Mantén pulsado para ver la cara').waitFor();await apart(page);assert.equal(await page.locator('.inspection-bare').count(),0);
   // The app goes to the background with the finger down.
   await down();await page.locator('.inspection-bare').waitFor();await page.evaluate(()=>window.appleFixture.emit('glimpseOver',{}));await page.locator('.inspection-bare').waitFor({state:'detached'});await page.mouse.up();
   await on.clean();
@@ -93,7 +95,7 @@ const jobs=[
   await page.evaluate(()=>{window.veilWatch.on=false;});await page.waitForFunction(()=>!document.querySelector('.face-spot.is-known'));const said=(await on.calls('answer')).at(-1);assert.deepEqual([said.person,said.yes,said.faces.length],['p0',false,1]);
   await page.waitForFunction(()=>/open:[\d-]*0/.test(decodeURIComponent(document.querySelector('.inspection-photo img').src)));
   // It was her: pointed at with the oval.
-  await page.getByRole('button',{name:'Falta una cara'}).click();const layer=page.locator('.point-layer');await layer.waitFor();const box=await layer.boundingBox();
+  await page.getByRole('button',{name:'Falta una cara'}).click();const layer=page.locator('.point-layer');await layer.waitFor();await apart(page);const box=await layer.boundingBox();
   await page.mouse.move(box.x+box.width*.43,box.y+box.height*.37);await page.mouse.down();await page.mouse.move(box.x+box.width*.44,box.y+box.height*.38,{steps:3});await page.mouse.up();
   const oval=await page.locator('.point-oval').boundingBox();const grip=await page.locator('.point-size').boundingBox();await page.mouse.move(grip.x+22,grip.y+22);await page.mouse.down();await page.mouse.move(grip.x+4,grip.y-2,{steps:4});await page.mouse.up();const small=await page.locator('.point-oval').boundingBox();assert.ok(small.width<oval.width*.9,'its handle makes it smaller');
   await layer.focus();const before=await page.locator('.point-oval').boundingBox();await page.keyboard.press('ArrowRight');assert.ok((await page.locator('.point-oval').boundingBox()).x>before.x,'and the keyboard moves it');
@@ -106,7 +108,7 @@ const jobs=[
   await page.locator('.veil-look').nth(3).click();await page.waitForFunction(()=>window.appleFixture.calls.filter(c=>c.method==='veil').length===2);const [ana,luis]=await on.calls('veil');assert.equal(ana.veil,'heart');assert.equal(luis.veil,'pixels');assert.notEqual(luis.person,'p0');
   await page.locator('.is-large .veil-mark').waitFor();await on.close();await page.locator('.photo-card.front .zoom-access').dispatchEvent('click');await page.locator('.inspection.is-pinned').waitFor();
   await page.getByRole('button',{name:'¿Quién sale?'}).click();await page.getByRole('button',{name:'Falta una cara'}).click();await page.getByRole('button',{name:'Tapar',exact:true}).click();
-  await page.locator('.dock-names').getByRole('button',{name:'Luis'}).click();await page.locator('.point-layer').waitFor({state:'detached'});assert.equal((await on.calls('point')).at(-1).person,luis.person);
+  await apart(page);await page.locator('.dock-names').getByRole('button',{name:'Luis'}).click();await page.locator('.point-layer').waitFor({state:'detached'});assert.equal((await on.calls('point')).at(-1).person,luis.person);
  },{order:'newest',video:-1,live:-1}],
  ['sharing asks which one goes: covered, the original or neither',async(page,on)=>{
   await cover(page,on);const share=()=>page.locator('.photo-card.front').getByRole('button',{name:/^Compartir/}).click(),card=page.locator('.share-ask'),sent=()=>on.calls('share','PhotoLibrary');
