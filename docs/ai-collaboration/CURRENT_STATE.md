@@ -1,6 +1,6 @@
 # CocoWash — estado vigente
 
-## Claude CW-CL-109 a 117 — 1.4 en construcción (2026-12-29; 116 y 117 en la rama `claude/admiring-feynman-0zb2li`)
+## Claude CW-CL-109 a 117 — 1.4 en construcción (2026-12-29; en `main` y en TestFlight, sin enviar a revisión)
 
 La 1.4 tiene cuatro bloques: Ver juntas, Filtros hablando, Personas y tapar caras. Los tres primeros los probó el usuario en su iPhone con la 1.4 (57).
 1. **Ver juntas — hecho en código**: matriz de una pila entera, vista grande con zoom compartido y un solo Deshacer.
@@ -13,9 +13,9 @@ La 1.4 tiene cuatro bloques: Ver juntas, Filtros hablando, Personas y tapar cara
 4. **Tapar caras — hecho en código, sin iPhone** (CW-CL-117): corazón, emoji, pixelado o banda, desde la página de cada persona. La imagen sale tapada de Swift.
    `tests/veil-flow.mjs` recorre todas las pantallas y no encuentra ninguna cara sin tapar.
 
-Además (CW-CL-116): los filtros se combinan y se aplican solos. (CW-CL-115): se reproducen vídeos de cualquier tamaño y ningún aviso tapa una foto. **1.4 (57) subida a TestFlight el 2026-12-29** (ejecución 52450312777) para que la pruebe el usuario. Lleva los modelos dentro: no enviarla a revisión.
+Además (CW-CL-116): los filtros se combinan y se aplican solos. (CW-CL-115): se reproducen vídeos de cualquier tamaño y ningún aviso tapa una foto. **1.4 (58) subida a TestFlight el 2026-12-29** (ejecución 52619205279, desde `3890292`), con los CW-CL-109 a 117, para que la pruebe el usuario. Lleva los modelos dentro: no enviarla a revisión. Antes, la 1.4 (57) (ejecución 52450312777), sin los 116 y 117.
 
-Navegador y unitarias PASS; la app entera compila para iPhone (ejecución 52440229106). Los CW-CL-116 y 117 no están en TestFlight ni en `main`. A la venta sigue la 1.3 (56).
+Navegador y unitarias PASS; la app entera compila para iPhone (ejecución 52600568656). A la venta sigue la 1.3 (56).
 
 ## Claude CW-CL-107 — la 1.3 corregida (2026-12-23)
 

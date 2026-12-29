@@ -533,3 +533,4 @@ Ya resuelto: responsable legal/contacto, mantener monetización, dos hosts de tr
 - 2026-12-29 · Claude · CW-CL-116 · R-97: filtros que se suman y se ponen solos, Personas automática con una tarjeta de permiso y un solo anillo. Unitarias 213 y recorridos PASS; sin iPhone.
 - 2026-12-29 · Claude · CW-CL-117 · R-95: tapar caras con corazón, emoji, pixelado o banda. Prueba que busca caras sin tapar en todas las pantallas PASS con personas dibujadas; tapas medidas con fotos públicas; sin iPhone.
 - 2026-12-29 · Claude · CW-CL-115 · 1.4 (57) en TestFlight con los modelos de Personas dentro, solo para probar. Apple rechazó el primer intento por la firma; el segundo entró.
+- 2026-12-29 · Claude · CW-CL-117 · 1.4 (58) en TestFlight con tapar caras, filtros combinables y Personas automática (ejecución 52619205279). La subida ya no gasta certificados de desarrollo. Falta la prueba del usuario en su iPhone.
