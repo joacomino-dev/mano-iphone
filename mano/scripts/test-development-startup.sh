@@ -2,6 +2,10 @@
 # Disposable simulator only: native entry/reset/relaunch, no Photos access.
 set -euo pipefail
 mkdir -p build/startup-safety
+# Where it is, and when it stops halfway, what keeps the machine busy: two runs hung without a trace (2026-12-29).
+stage() { STAGE=$1; echo "STARTUP $(date -u +%H:%M:%S) $1"; }
+trap 'code=$?; if [ $code -ne 0 ]; then echo "::error title=Startup::stopped at «$STAGE» (exit $code)"; top -l 2 -n 12 -o cpu -stats pid,command,cpu,mem,time | tail -13; uptime; vm_stat | head -6; tail -15 build/startup-safety/build.log 2>/dev/null | cut -c1-300; fi' EXIT
+stage 'list devices'
 xcrun simctl list devices available -j > build/startup-safety/devices.json
 SIM=$(python3 - <<'PY'
 import json
@@ -30,13 +34,16 @@ sim() {
   limit "$seconds" xcrun simctl "$@"
 }
 shot() { limit 60 xcrun simctl io "$SIM" screenshot "$1" || echo "screenshot skipped: $1" >&2; }
-xcrun simctl boot "$SIM" || true
-xcrun simctl bootstatus "$SIM" -b > build/startup-safety/boot.log 2>&1 &
+stage 'boot and build'
+limit 180 xcrun simctl boot "$SIM" || true
+limit 600 xcrun simctl bootstatus "$SIM" -b > build/startup-safety/boot.log 2>&1 &
 BOOT=$!
-xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination "id=$SIM" -derivedDataPath build/startup-safety/derived CODE_SIGNING_ALLOWED=NO build > build/startup-safety/build.log 2>&1
-wait "$BOOT"
+limit 900 xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination "id=$SIM" -derivedDataPath build/startup-safety/derived CODE_SIGNING_ALLOWED=NO build > build/startup-safety/build.log 2>&1
+stage 'wait for the simulator'
+wait "$BOOT" || sim 300 bootstatus "$SIM" -b >> build/startup-safety/boot.log 2>&1
 APP=build/startup-safety/derived/Build/Products/Release-iphonesimulator/App.app
 /usr/libexec/PlistBuddy -c 'Add :CocoWashDevelopmentReset bool true' "$APP/Info.plist"
+stage 'install'
 sim 180 install "$SIM" "$APP"
 DATA=$(sim 60 get_app_container "$SIM" work.joaquin.mano data)
 export DATA APP
@@ -49,7 +56,9 @@ assert '/CoreSimulator/Devices/' in str(p) and '/Containers/Data/Application/' i
 (p/'Library/Application Support/CocoPeople/old-index').write_text('synthetic-old-index')
 (p/'Documents').mkdir(exist_ok=True);(p/'Documents/preserve').write_text('not-derived')
 PY
+stage 'first launch'
 sim 120 launch "$SIM" work.joaquin.mano > build/startup-safety/launch.log
+stage 'reset of old data'
 python3 - <<'PY'
 import os,time,plistlib
 from pathlib import Path
@@ -73,6 +82,7 @@ assert (p/'Documents/preserve').read_text()=='not-derived'
 PY
 sleep 10
 shot build/startup-safety/first-launch.png
+stage 'relaunch'
 sim 60 terminate "$SIM" work.joaquin.mano
 sim 120 launch "$SIM" work.joaquin.mano >> build/startup-safety/launch.log
 sleep 10
