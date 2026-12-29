@@ -22,10 +22,10 @@ on:
         default: ''
         required: false
       archive_signing:
-        description: 'Firma del archivo (unsigned = la firma la pone la exportación; automatic si unsigned falla)'
+        description: 'Firma del archivo (automatic: con unsigned, Apple ha rechazado siempre la subida por la firma de Google)'
         type: choice
-        options: [unsigned, automatic]
-        default: unsigned
+        options: [automatic, unsigned]
+        default: automatic
       personas:
         description: 'Llevar dentro el modelo de Personas (solo para probar en TestFlight, nunca para revisión)'
         type: boolean
@@ -46,6 +46,7 @@ jobs:
       VERSION: ${{ inputs.version }}
       BUILD: ${{ inputs.build != '' && inputs.build || github.run_number }}
       ARCHIVE_SIGNING: ${{ inputs.archive_signing }}
+      PERSONAS: ${{ inputs.personas }}
       TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -103,7 +104,8 @@ jobs:
             || { tail -80 "$OUT/logs/archive.log"; exit 1; }
           test -d "$OUT/CocoWash.xcarchive/Products/Applications/App.app"
       # In the App Store the iPhone fetches them from Apple (FaceModel.swift). Until that is set up, a build
-      # made to be tried carries them, and they are signed with the rest of the app in the next step.
+      # made to be tried carries them. The next step signs the whole app again, with them inside, and the one after
+      # checks that signature.
       - uses: actions/setup-python@v5
         if: inputs.personas
         with:
@@ -111,7 +113,6 @@ jobs:
       - name: Models of Personas, only to try them
         if: inputs.personas
         run: |
-          [ "$ARCHIVE_SIGNING" = unsigned ] || { echo 'personas needs archive_signing=unsigned'; exit 1; }
           sh scripts/face-model/build.sh
           cp -R build/face-model/FaceModels "$OUT/CocoWash.xcarchive/Products/Applications/App.app/FaceModels"
           echo '- **Solo para probar**: lleva dentro los modelos de Personas. No enviar a revisión.' >> "$GITHUB_STEP_SUMMARY"
@@ -149,6 +150,9 @@ jobs:
           ipa=$(find "$OUT/export" -name '*.ipa' | head -1)
           test -n "$ipa"
           bash scripts/verify-appstore-ipa.sh "$ipa" "$TEAM_ID" "$VERSION" "$BUILD"
+          if [ "$PERSONAS" = true ]; then
+            for model in $(ls build/face-model/FaceModels); do unzip -l "$ipa" | grep -q "App.app/FaceModels/$model/" || { echo "REFUSED: $model missing"; exit 1; }; done
+          fi
           echo "IPA_SHA256=$(shasum -a 256 "$ipa" | cut -d' ' -f1)" >> "$GITHUB_ENV"
       - name: Upload to App Store Connect
         run: |

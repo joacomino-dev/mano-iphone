@@ -30,8 +30,9 @@ Preparación (una vez, solo el propietario; ningún agente maneja estas claves):
    guardarlo en el gestor de contraseñas; nunca en el repositorio.
 
 Ejecución: Actions → «App Store · sign and upload to TestFlight» → Run workflow con versión `1.0`
-(la de App Store Connect) y build vacío (= número de ejecución, siempre creciente). Si la exportación
-falla con el archivo sin firmar, repetir con `archive_signing = automatic`. La build aparece en
+(la de App Store Connect) y build vacío (= número de ejecución, siempre creciente). Dejar
+`archive_signing = automatic`: con `unsigned`, Apple rechazó las tres subidas intentadas («Invalid Signature» en
+GoogleMobileAds y UserMessagingPlatform); con `automatic` entraron las ocho. La build aparece en
 TestFlight tras el procesado de Apple; `ITSAppUsesNonExemptEncryption=false` evita la pregunta de
 cifrado. Las compras en sandbox requieren además el acuerdo de apps de pago activo.
 

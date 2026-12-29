@@ -1454,3 +1454,4 @@ El usuario pide armar la 1.4 para probarla en su iPhone, y dos arreglos: a un am
 - **Personas con fotos enteras**: tabla nueva en `PERSONAS_MEDIDAS.md`. Se escapa el 0,94 % sin preguntas y el 1,25 % después de 10.
 - **Sin probar en un iPhone**: nada de la 1.4, incluidos estos arreglos.
 - Impacto para Codex: `InlineVideo` acepta `noteAt` y `CloudBadge` acepta `at`, el sitio de sus notas en la vista grande. Un aviso nuevo debe usar `CardNote`, `NoticeStrip` o `ErrorAlert` y entrar en la prueba.
+- **Subida a TestFlight** (el usuario, 2026-12-29: «Súbela a main y de ahí a donde debas»): `main` pasa a `caf5d5b`. El primer intento de la 1.4 (57) (ejecución 52448669863) lo rechazó Apple: la opción `personas` obligaba a archivar sin firma, y así las librerías de Google no llegan bien firmadas. Ahora `personas` va con firma automática, y la comprobación de la IPA exige que los tres modelos estén dentro.
