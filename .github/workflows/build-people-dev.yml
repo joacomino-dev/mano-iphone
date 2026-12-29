@@ -15,7 +15,7 @@ jobs:
     if: github.event.repository.private == false && github.ref == 'refs/heads/main'
     # Standard public-repository runner; no large/paid runner, no deployment.
     runs-on: xcode-27
-    timeout-minutes: 30
+    timeout-minutes: 50
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
     defaults:
@@ -87,7 +87,8 @@ jobs:
       - name: Verify actual native development startup and same-build relaunch
         # 571b1e5: the cold simulator build alone took 9m47s. Keep the actual
         # startup/relaunch assertions and leave them time to execute afterwards.
-        timeout-minutes: 20
+        # Run 52448664207 passed in 18 minutes after one stalled install; 52616356830 ran out of its 20.
+        timeout-minutes: 35
         run: bash scripts/test-development-startup.sh
       - name: Keep native startup evidence
         if: always()
