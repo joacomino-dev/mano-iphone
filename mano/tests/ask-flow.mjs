@@ -31,7 +31,7 @@ async function open({width=390,height=844,language='es',model=null,before=false,
  const page=await context.newPage();page.setDefaultTimeout(12000);const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource/.test(m.text()))errors.push(m.text());});
  await page.goto(url);await page.locator('.photo-card.front').waitFor();await page.waitForFunction(()=>!document.querySelector('.splash-lockup'));
  const field=page.locator('.ask-field input'),chips=()=>page.locator('.ask-chip').allInnerTexts(),say=async text=>{await field.fill(text);await page.waitForFunction(text=>document.querySelector('.ask').dataset.heard===text,text);await page.waitForTimeout(60);};
- return {page,field,chips,say,go:()=>page.getByTestId('apply-filters').innerText(),notes:()=>page.locator('.ask-notes').innerText().catch(()=>''),sheet:async()=>{await page.locator('#filter-trigger').click();await field.waitFor();},
+ return {page,field,chips,say,go:()=>page.getByTestId('filter-count').innerText(),notes:()=>page.locator('.ask-notes').innerText().catch(()=>''),sheet:async()=>{await page.locator('#filter-trigger').click();await field.waitFor();},
   close:async()=>{assert.deepEqual(errors,[]);await context.close();}};
 }
 /** Photos of the fixture taken on local day `back` with a dog (and at the beach). */
@@ -40,33 +40,33 @@ try{
  suite('the user’s phrase: that day, with the dog; the pile opens with exactly those',async()=>{
   const a=await open();await a.sheet();await a.say('quiero revisar las fotos de hace 5 días y que solo sean fotos donde sale mi perrito');
   const date=new Date(Date.now()-5*86400000).toLocaleDateString('es',{day:'numeric',month:'long',...(new Date(Date.now()-5*86400000).getFullYear()===new Date().getFullYear()?{}:{year:'numeric'})}),count=expected(5,i=>i%3===0);
-  assert.deepEqual(await a.chips(),[date,'Perros']);assert.equal(await a.go(),count?`Ver ${count} foto${count>1?'s':''}`:'Aplicar filtros');assert.equal(await a.notes(),'');
+  assert.deepEqual(await a.chips(),[date,'Perros']);assert.equal(await a.go(),`${count} foto${count===1?'':'s'}`);assert.equal(await a.notes(),'');
   // The other reading: from that day on.
   await a.page.getByRole('button',{name:'Desde entonces'}).click();assert.deepEqual(await a.chips(),[`Desde el ${date}`,'Perros']);
   await a.page.getByRole('button',{name:'Solo entonces'}).click();assert.deepEqual(await a.chips(),[date,'Perros']);
   // A chip off: the rest stays, and the counts follow.
   await a.page.getByRole('button',{name:`Quitar: ${date}`}).click();assert.deepEqual(await a.chips(),['Perros']);
-  const total=Array.from({length:120},(_,i)=>i).filter(i=>i%3===0).length;assert.match(await a.go(),new RegExp(`Ver ${total} `));
-  await a.page.getByTestId('apply-filters').click();await a.page.locator('.ask').waitFor({state:'detached'});await a.page.locator('.photo-card.front').waitFor();
+  const total=Array.from({length:120},(_,i)=>i).filter(i=>i%3===0).length;assert.match(await a.go(),new RegExp(`^${total} `));
+  await a.page.locator('.native-sheet>header button').click();await a.page.locator('.ask').waitFor({state:'detached'});await a.page.locator('.photo-card.front').waitFor();
   assert.match(await a.page.locator('.pile-count').innerText(),new RegExp(`${total}`));
   assert.equal(Number((await a.page.locator('.photo-card.front').getAttribute('data-testid')).split('-').at(-1))%3,0,'a dog on the table');
   // Back in Filtros without a phrase: what neither the bar nor the cards can say still shows, and comes off.
-  await a.sheet();assert.deepEqual(await a.chips(),['Perros']);await a.page.getByRole('button',{name:'Quitar: Perros'}).click();await a.page.waitForFunction(()=>!document.querySelector('.ask-chip'));assert.match(await a.go(),/Ver 120 /);
+  await a.sheet();assert.deepEqual(await a.chips(),['Perros']);await a.page.getByRole('button',{name:'Quitar: Perros'}).click();await a.page.waitForFunction(()=>!document.querySelector('.ask-chip'));assert.match(await a.go(),/^120 /);
   await a.close();});
 
  suite('what it cannot do is said; the phrase, the bar and the cards are one draft; erasing it brings back what was there',async()=>{
-  const a=await open({filter:{seal:'all',order:'oldest',media:'video',includeWaiting:false,dateRange:'all',smart:'all',v:2}});await a.sheet();assert.match(await a.go(),/Ver 6 /);
+  const a=await open({filter:{seal:'all',order:'oldest',media:'video',includeWaiting:false,dateRange:'all',smart:'all',v:2}});await a.sheet();assert.match(await a.go(),/^6 /);
   await a.say('perros en la playa en Cartagena, sin capturas');assert.deepEqual(await a.chips(),['Perros','Playa']);
   assert.match(await a.notes(),/No entendí: «Cartagena»/);assert.match(await a.notes(),/No tengo un filtro para: «sin capturas»/);
   await a.page.locator('.note[data-set=screenshots]').click();assert.deepEqual(await a.chips(),['Perros','Playa','Capturas'],'a card chosen by hand is one more chip');
   await a.say('vídeos pesados');assert.deepEqual(await a.chips(),['Vídeos pesados']);assert.equal(await a.page.locator('.note[data-set=heavy]').getAttribute('aria-pressed'),'true');
   await a.say('que tal');assert.deepEqual(await a.chips(),['Vídeos','Más antiguas'],'nothing understood: what was on before');
-  await a.page.getByRole('button',{name:'Borrar la frase'}).click();await a.page.waitForFunction(()=>!document.querySelector('.ask-chip'));assert.match(await a.go(),/Ver 6 /,'the filter from before the phrase');
-  await a.say('gatos');await a.page.getByRole('button',{name:'Resetear filtros'}).click();assert.equal(await a.field.inputValue(),'','reset takes the phrase too');assert.match(await a.go(),/Ver 120 /);await a.close();});
+  await a.page.getByRole('button',{name:'Borrar la frase'}).click();await a.page.waitForFunction(()=>!document.querySelector('.ask-chip'));assert.match(await a.go(),/^6 /,'the filter from before the phrase');
+  await a.say('gatos');await a.page.getByRole('button',{name:'Resetear'}).click();assert.equal(await a.field.inputValue(),'','reset takes the phrase too');assert.match(await a.go(),/^120 /);await a.close();});
 
  suite('photos measured by 1.3 keep what they had and learn the rest; meanwhile it says how many are left',async()=>{
   const a=await open({before:true,hold:true});await a.page.waitForFunction(()=>window.appleFixture.calls.some(c=>c.method==='classify'&&c.args.contents));
-  await a.sheet();await a.say('perros');assert.match(await a.notes(),/Quedan 120 por mirar/);await a.page.evaluate(()=>window.appleFixture.release());await a.page.waitForFunction(()=>/Ver 40 /.test(document.querySelector('[data-testid=apply-filters]').innerText));assert.equal(await a.notes(),'');
+  await a.sheet();await a.say('perros');assert.match(await a.notes(),/Quedan 120 por mirar/);await a.page.evaluate(()=>window.appleFixture.release());await a.page.waitForFunction(()=>/^40 /.test(document.querySelector('[data-testid=filter-count]').innerText));assert.equal(await a.notes(),'');
   const calls=await a.page.evaluate(()=>window.appleFixture.calls.filter(c=>c.method==='classify').map(c=>[!!c.args.contents,c.args.ids.length]));
   assert.deepEqual(calls,[[false,114],[true,120]],'photos once, then only what was missing, videos included');await a.close();});
 
@@ -104,7 +104,7 @@ try{
   const none=await open();await none.sheet();await none.page.waitForTimeout(200);assert.equal(await mic(none).count(),0,'where the iPhone cannot, there is no button');await none.close();});
 
  suite('the eight cards are in sight at 390 × 844',async()=>{const a=await open();await a.sheet();await a.page.waitForTimeout(200);
-  const seen=await a.page.evaluate(()=>{const foot=document.querySelector('.filter-apply').getBoundingClientRect().top;return [...document.querySelectorAll('.note')].filter(n=>n.getBoundingClientRect().bottom<=foot+1).length;});assert.equal(seen,8);await a.close();});
+  const seen=await a.page.evaluate(()=>{const foot=document.querySelector('.filter-foot').getBoundingClientRect().top;return [...document.querySelectorAll('.note')].filter(n=>n.getBoundingClientRect().bottom<=foot+1).length;});assert.equal(seen,8);await a.close();});
 
  const PHRASES={es:'mis perros y gatos en la playa hace 2 meses',en:'my dogs and cats at the beach 2 months ago',fr:'mes chiens et chats à la plage il y a 2 mois',de:'Hunde und Katzen am Strand vor 2 Monaten',it:'cani e gatti in spiaggia 2 mesi fa',ar:'كلاب وقطط في الشاطئ قبل شهرين',ja:'2か月前のビーチの犬と猫'};
  for(const [language,phrase] of Object.entries(PHRASES))suite(`${language} at 320`,async()=>{const a=await open({width:320,height:693,language});await a.sheet();await a.say(phrase);assert.equal((await a.chips()).length,4,`${language}: ${await a.chips()}`);

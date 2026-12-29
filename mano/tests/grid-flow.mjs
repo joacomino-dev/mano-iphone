@@ -139,13 +139,13 @@ try{
  await page.locator('.archive-header').getByRole('button',{name:'Filtros',exact:true}).click();
  await page.locator('.native-sheet').getByRole('button',{name:/^Tipo:/}).click();
  await page.locator('.native-sheet').getByText('Vídeos',{exact:true}).first().click();
- await page.getByTestId('apply-filters').click();
+ await page.locator('.native-sheet>header button').click();
  await page.waitForFunction(()=>!document.querySelector('.native-sheet'));
  const videos=await total();
  assert.ok(videos>0&&videos<3000,`edited filters apply to the grid at once (${videos})`);
  // One button in the header; a dot while something is filtered; «Resetear» brings everything back.
  assert.equal(await page.locator('.archive-header').getByRole('switch').count(),0);assert.equal(await page.locator('#filter-trigger i').count(),1);
- const reset=async()=>{await page.locator('#filter-trigger').click();await page.locator('.filter-reset').click();await page.getByTestId('apply-filters').click();await page.waitForFunction(()=>!document.querySelector('.native-sheet'));};
+ const reset=async()=>{await page.locator('#filter-trigger').click();await page.locator('.filter-reset').click();await page.locator('.native-sheet>header button').click();await page.waitForFunction(()=>!document.querySelector('.native-sheet'));};
  await reset();assert.equal(await total(),3000,'reset: the whole library');assert.equal(await page.locator('#filter-trigger i').count(),0);
  results.push(`Filtros edits (${videos} videos) and resets (3000)`);
  // The selection survives going back to the cards and returning; a decision on the cards ends it.

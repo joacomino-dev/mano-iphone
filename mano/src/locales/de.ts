@@ -103,9 +103,6 @@ const table: Record<string, string> = {
   'Sello {level}: {rest}': 'Stempel {level}: {rest}',
   'Incluir las que descansan': 'Ruhende Fotos einbeziehen',
   'Las conservadas vuelven con menor frecuencia.': 'Behaltene Fotos kommen seltener zurück.',
-  'Elige desde y hasta para aplicar': 'Wähle Von und Bis, um anzuwenden',
-  'La fecha inicial debe ir antes de la final': 'Das Startdatum muss vor dem Enddatum liegen',
-  'Aplicar filtros': 'Filter anwenden',
   'No hay elementos seleccionados': 'Nichts ausgewählt',
   'Terminar': 'Fertig',
   '{n} para eliminar': '{n} zum Löschen',
@@ -681,5 +678,12 @@ const table: Record<string, string> = {
   'En {photos} tengo dudas. Respóndelas en Personas.': 'Bei {photos} bin ich unsicher. Antworte in Personen.',
   // Personas (1.4): name
   'Guardar': 'Sichern',
+  // Filtros (1.4): several at once, nothing to confirm
+  'Resetear': 'Zurücksetzen',
+  'No hay ninguna así. Quita algún filtro.': 'So eine gibt es nicht. Nimm einen Filter weg.',
+  'Tienen que ser todo a la vez. Toca para que baste con una cosa.': 'Alles muss zugleich zutreffen. Tippe, damit eines genügt.',
+  'Basta con una cosa. Toca para que sean todo a la vez.': 'Eines genügt. Tippe, damit alles zugleich zutreffen muss.',
+  'Basta con que salga una. Toca para que salgan juntas.': 'Eine davon genügt. Tippe, damit alle zusammen drauf sind.',
+  'Tienen que salir juntas. Toca para que baste con una.': 'Alle müssen zusammen drauf sein. Tippe, damit eine genügt.',
 };
 export default table;

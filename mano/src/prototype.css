@@ -603,10 +603,6 @@
 .filters-panel details{margin-top:var(--cw-space-3)}
 .filters-panel summary{min-height:var(--cw-touch);display:flex;align-items:center;list-style:none;font-size:var(--cw-text-md);font-weight:500;cursor:pointer}.filters-panel summary::-webkit-details-marker{display:none}.filters-panel summary:after{content:"";margin:0 6px 4px auto;width:8px;height:8px;border-right:2px solid var(--cw-ink-soft);border-bottom:2px solid var(--cw-ink-soft);rotate:45deg;transition:rotate var(--cw-base) var(--cw-ease)}.filters-panel details[open] summary:after{rotate:225deg;margin-bottom:-4px}
 .filters-panel details .sheet-action{min-height:var(--cw-touch);font-size:var(--cw-text-sm)}
-.filter-apply{position:sticky;bottom:0;z-index:2;margin-top:var(--cw-space-2);padding:var(--cw-space-3) 0 var(--cw-space-2);background:var(--cw-sheet);box-shadow:0 -12px 16px -8px rgba(255,255,255,.95)}
-.native-sheet .filter-apply{background:var(--cw-sheet-native);bottom:calc(-1*var(--cw-space-6));margin-bottom:calc(-1*var(--cw-space-6));padding-bottom:var(--cw-space-6);box-shadow:0 -12px 16px -8px rgba(250,246,238,.95)}
-.filter-apply>span{display:block;text-align:center;font-size:var(--cw-text-sm);color:var(--cw-ink-soft)}
-.filter-apply .sheet-action{margin-bottom:0}
 .filters-panel+.sheet-action.secondary{margin-top:var(--cw-space-4)}
 /* Custom range calendar */
 .range-calendar{clear:both;padding-top:var(--cw-space-4)}
@@ -1050,9 +1046,6 @@ input:not([type=checkbox]):not([type=range]),textarea{-webkit-user-select:text;u
 .session-done.is-freed .freed-how{margin-top:var(--cw-space-3);gap:4px;padding:10px 12px}
 .session-done.is-freed .freed-steps{gap:2px}
 
-/* Filtros › Restablecer: a quiet outlined pill, centred, border in its own colour. */
-.filter-reset button{display:inline-flex;align-items:center;gap:6px;min-height:var(--cw-touch);padding:0 var(--cw-space-4);border:1.5px solid currentColor;border-radius:var(--cw-radius-pill);background:transparent;color:var(--cw-ink-soft);font-size:var(--cw-text-sm);font-weight:500}
-
 /* 0.9.9.1: content scrolling under the Filtros/Ajustes/Apoyo tabs disappears at
    their lower edge: a backing in the sheet's colour fills around the pill. */
 /* 0.9.9.1 (36): the backing spans exactly the sheet's side padding and the body
@@ -1435,7 +1428,6 @@ button.inspect-set{left:0;right:0;margin-inline:auto;width:fit-content;transform
 .native-sheet:has(.filters-panel,.settings-panel){height:90dvh}
 .native-sheet .mano-sheet-body:has(.filters-panel,.settings-panel){flex:1;display:flex;flex-direction:column}
 .mano-sheet-body .filters-panel{flex:1}
-.filters-panel>.filter-apply{margin-top:auto}
 /* The nav scrolls away with the page (it floated over the cards), and a detail screen
    shows only its own way back. */
 .sheet-nav{position:static}
@@ -1516,15 +1508,8 @@ button.inspect-set{left:0;right:0;margin-inline:auto;width:fit-content;transform
 .note-facts b{font-size:1.0625rem;line-height:1.1;font-weight:600;letter-spacing:-.02em;color:var(--cw-ink);white-space:nowrap}
 .note.is-empty .note-art{opacity:.55}
 /* Below: what the chosen card holds, and the way in with how many. */
-.filter-apply{margin:0 -4px;padding:var(--cw-space-3) 4px var(--cw-space-2);box-shadow:0 -10px 14px -8px rgba(255,255,255,.95)}
-.native-sheet .filter-apply{margin-inline:calc(-1*var(--cw-space-5));padding-inline:var(--cw-space-5);padding-bottom:var(--cw-space-5);box-shadow:0 -10px 14px -8px rgba(250,246,238,.95)}
-.filter-apply p{margin:0;font:500 var(--cw-text-sm)/1.35 var(--cw-font);text-align:center;text-wrap:balance;color:var(--cw-ink-soft)}
-.filter-actions{display:flex;gap:var(--cw-space-2);margin-top:10px}
-.filter-actions>button{min-height:var(--cw-control);margin:0;border-radius:var(--cw-radius-md);font:600 var(--cw-text-md)/1.15 var(--cw-font)}
-.filter-actions .sheet-action{flex:1 1 0;width:auto;padding:0 var(--cw-space-3);gap:10px}
-.filter-actions .filter-reset{font-size:.875rem}
 @container (max-width:320px){.tune-cell{padding-inline:7px 3px;column-gap:0}.tune-name{font-size:.6875rem}.tune-now{font-size:var(--cw-text-sm);letter-spacing:-.01em}.notes{gap:7px}.note{grid-template-columns:42% minmax(0,1fr)}.note-text{padding-inline:8px 4px}.note-text strong{font-size:var(--cw-text-xs)}.note-facts b{font-size:.9375rem}
- .filter-reset.is-on{padding:0;width:var(--cw-control);flex:none;gap:0}.filter-actions .filter-reset{font-size:0}}
+ .filter-reset.is-on{padding:0;width:var(--cw-touch);gap:0}.filter-reset span{display:none}}
 
 /* Words and icons on a pastel button (user, 2026-12-22: ink letters on mint and sky lacked
    contrast): white inside, the ink as their contour. One rule for the decision bar, the
@@ -1609,11 +1594,29 @@ button.inspect-set{left:0;right:0;margin-inline:auto;width:fit-content;transform
 /* Closed, the folded strip leaves no gap between the bar and the cards. */
 /* Between the filters and the cards, with the same gap above and below. */
 .analysis-fold:not(:has(.analysis)){margin-top:calc(-1*var(--cw-space-3))}
-/* «Resetear» grows beside «Ver N fotos» instead of pushing it. */
-.filter-reset{display:inline-flex;align-items:center;justify-content:center;gap:6px;overflow:hidden;max-width:0;padding:0;border:0;margin-inline-end:calc(-1*var(--cw-space-2))!important;background:color-mix(in srgb,var(--cw-ink) 8%,transparent);color:var(--cw-ink);white-space:nowrap;opacity:0;transition:max-width var(--cw-move) var(--cw-ease-move),padding var(--cw-move) var(--cw-ease-move),margin var(--cw-move) var(--cw-ease-move),opacity .2s linear}
-.filter-reset.is-on{max-width:190px;padding:0 14px 0 12px;margin-inline-end:0!important;opacity:1}
+/* The foot of Filtros (user, 2026-12-29: nothing to confirm, what is touched is on): how many there
+   are, what is on and the way back to everything. Its paper goes on under it, below the last safe line. */
+.filter-foot{position:sticky;bottom:0;z-index:2;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:var(--cw-space-3);margin:auto -4px 0;padding:10px 4px;background:var(--cw-sheet);box-shadow:0 -10px 14px -8px rgba(255,255,255,.95),0 40px 0 var(--cw-sheet)}
+.native-sheet .filter-foot{bottom:calc(-1*var(--cw-space-6));margin-inline:calc(-1*var(--cw-space-5));margin-bottom:calc(-1*var(--cw-space-6));padding:10px var(--cw-space-5) var(--cw-space-4);background:var(--cw-sheet-native);box-shadow:0 -10px 14px -8px rgba(250,246,238,.95),0 40px 0 var(--cw-sheet-native)}
+.filter-now{display:flex;align-items:center;min-width:0;min-height:var(--cw-touch);font-variant-numeric:tabular-nums}
+.filter-now strong{font:600 1.1875rem/1.2 var(--cw-font);letter-spacing:-.015em;color:var(--cw-ink)}
+.filter-weight{margin-inline-start:var(--cw-space-2);font:500 var(--cw-text-sm)/1.2 var(--cw-font);color:var(--cw-ink-soft);white-space:nowrap}
+.filter-tick{display:grid;place-items:center;flex:none;width:0;height:24px;overflow:hidden;border-radius:50%;background:var(--cw-mint);color:var(--cw-cream);opacity:0;transform:scale(.4);transition:width var(--cw-move) var(--cw-ease-move),margin var(--cw-move) var(--cw-ease-move),opacity .14s linear,transform .28s var(--cw-ease)}
+.filter-foot.is-on .filter-tick{width:24px;margin-inline-end:9px;opacity:1;transform:none}
+.filter-tick svg{overflow:visible;stroke:var(--cw-outline);stroke-width:44px;stroke-linejoin:round;paint-order:stroke fill}
+.filter-reset{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--cw-touch);padding:0 14px 0 12px;border:0;border-radius:var(--cw-radius-md);background:color-mix(in srgb,var(--cw-ink) 8%,transparent);color:var(--cw-ink);font:600 var(--cw-text-sm)/1.15 var(--cw-font);white-space:nowrap;opacity:0;transform:scale(.94);transition:opacity .2s linear,transform var(--cw-base) var(--cw-ease)}
+.filter-reset.is-on{opacity:1;transform:none}
 .filter-reset svg{flex:none}
-@media (prefers-reduced-motion:reduce){.marker,.sheet-bar>*,.filter-reset,.note-check,.note{transition:none}.ring.is-turning{animation:none}}
+.filter-fold{grid-column:1/-1}
+.filter-said{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0;padding:0 0 6px;list-style:none;font:500 var(--cw-text-sm)/1.2 var(--cw-font);color:var(--cw-ink-soft)}
+.filter-said li{display:flex;min-width:0}
+.filter-said span{display:inline-flex;align-items:center;min-height:30px;padding:0 11px;border-radius:var(--cw-radius-pill);background:color-mix(in srgb,var(--cw-ink) 6%,transparent)}
+.filter-join{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 11px;border:0;border-radius:var(--cw-radius-pill);background:var(--cw-pick);box-shadow:inset 0 0 0 1.5px var(--cw-pick-edge);color:var(--cw-teal-800);font:600 var(--cw-text-sm)/1.15 var(--cw-font);text-align:start}
+.filter-join::after{content:"";position:absolute;inset:-7px 0}
+.filter-join svg{flex:none;opacity:.7}
+.filter-join:active{transform:scale(.97)}
+.filter-fold p{margin:0;padding-bottom:4px;font:400 var(--cw-text-sm)/1.35 var(--cw-font);color:var(--cw-ink-soft)}
+@media (prefers-reduced-motion:reduce){.marker,.sheet-bar>*,.filter-reset,.filter-tick,.note-check,.note{transition:none}.ring.is-turning{animation:none}}
 /* The ring on «Filtros» while the library is analysed: the icon makes room for it inside. */
 .filters-icon>svg:not(.ring){transition:transform var(--cw-move) var(--cw-ease-move)}
 .filters-icon.is-analysing>svg:not(.ring){transform:scale(.62)}

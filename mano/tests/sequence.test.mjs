@@ -13,7 +13,7 @@ const photo = (id, date, extra = {}) => ({ id, kind: 'photo', date, width: 100, 
  * hand, decisions that record the shown hand, and undo that puts it back. */
 class Table {
   constructor(assets, { filter = initialFilter, seed = 1 } = {}) { this.assets = assets; this.filter = filter; this.seed = seed; this.state = initialState(); this.lock = NO_HAND; this.selected = []; }
-  get favView() { return this.filter.smart === 'favorites'; }
+  get favView() { return !!this.filter.kinds?.includes('favorites'); }
   get queue() { return eligibleFrom(orderAssets(this.assets, this.filter.order, this.seed), this.state, this.filter, NOW); }
   get hand() {
     const byId = new Map(this.assets.map(a => [a.id, a]));
@@ -100,7 +100,7 @@ test('Favoritas: marcar favorita y deshacer devuelve la foto; en «Favoritas» e
   const t = new Table(sequence());
   t.decide('favorite'); assert.equal(t.front, 'B'); assert.deepEqual(t.state.favorites, ['A']);
   t.undo(); assert.equal(t.front, 'A'); assert.deepEqual(t.state.favorites, []);
-  t.decide('favorite'); t.setFilter({ ...initialFilter, smart: 'favorites' });
+  t.decide('favorite'); t.setFilter({ ...initialFilter, kinds: ['favorites'] });
   assert.equal(t.front, 'A');
   t.decide('unfavorite'); assert.equal(t.front, undefined);
   t.undo(); assert.equal(t.front, 'A'); assert.deepEqual(t.state.favorites, ['A']);
@@ -181,11 +181,11 @@ test('eligibleFrom sobre la secuencia ordenada equivale a la ordenación complet
   const reference = (assets, state, filter, now, seed) => {
     const hash = (id, s) => { let n = s | 0; for (const c of id) n = Math.imul(n ^ c.charCodeAt(0), 16777619); return n >>> 0; };
     const bySize = (a, b, d) => { const x = a.bytes ?? 0, y = b.bytes ?? 0; if (!x || !y) return (x ? 0 : 1) - (y ? 0 : 1); return (x - y) * d; };
-    const rank = new Map((state.later ?? []).map((id, i) => [id, i + 1])); const postponedLast = filter.smart !== 'later';
+    const rank = new Map((state.later ?? []).map((id, i) => [id, i + 1])); const postponedLast = !filter.kinds?.includes('later');
     const members = new Set(eligible(assets, state, filter, now, seed).map(a => a.id));
     return assets.filter(a => members.has(a.id)).sort((a, b) => { // library order in, like the old implementation
       if (postponedLast) { const w = (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0); if (w) return w; }
-      if (filter.smart === 'text') { const t = (b.text ?? 0) - (a.text ?? 0); if (t) return t; }
+      if (filter.kinds?.[0] === 'text') { const t = (b.text ?? 0) - (a.text ?? 0); if (t) return t; }
       const p = (state.marks[a.id]?.level ?? 0) - (state.marks[b.id]?.level ?? 0); if (p) return p;
       switch (filter.order) { case 'random': return hash(a.id, seed) - hash(b.id, seed); case 'newest': return b.date - a.date; case 'largest': return bySize(a, b, -1) || a.date - b.date; case 'smallest': return bySize(a, b, 1) || a.date - b.date; default: return a.date - b.date; }
     });
@@ -195,10 +195,10 @@ test('eligibleFrom sobre la secuencia ordenada equivale a la ordenación complet
     const assets = Array.from({ length: 60 }, (_, i) => photo(`q${i}`, Math.floor(rnd() * 20), { bytes: rnd() < .7 ? Math.floor(rnd() * 5e6) : undefined, text: rnd() < .2 ? (rnd() < .5 ? 1 : .5) : 0 }));
     let state = initialState();
     for (const a of assets) { const x = rnd(); if (x < .2) state = decide(state, [a.id], 'keep', NOW - 30 * 86400000); else if (x < .3) state = decide(state, [a.id], 'later', NOW); else if (x < .35) state = decide(state, [a.id], 'discard', NOW); }
-    for (const order of ['oldest', 'newest', 'largest', 'smallest', 'random']) for (const smart of ['all', 'later', 'text']) for (const includeWaiting of [false, true]) {
-      const filter = { ...initialFilter, order, smart, includeWaiting };
+    for (const order of ['oldest', 'newest', 'largest', 'smallest', 'random']) for (const kinds of [[], ['later'], ['text']]) for (const includeWaiting of [false, true]) {
+      const filter = { ...initialFilter, order, kinds, includeWaiting };
       const ordered = eligibleFrom(orderAssets(assets, order, 42), state, filter, NOW).map(a => a.id);
-      assert.deepEqual(ordered, reference(assets, state, filter, NOW, 42).map(a => a.id), `${round} ${order} ${smart} ${includeWaiting}`);
+      assert.deepEqual(ordered, reference(assets, state, filter, NOW, 42).map(a => a.id), `${round} ${order} ${kinds} ${includeWaiting}`);
     }
   }
 });

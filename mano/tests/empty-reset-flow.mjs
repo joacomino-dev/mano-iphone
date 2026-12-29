@@ -21,7 +21,8 @@ try{
  await page.getByRole('button',{name:'Filtros',exact:true}).first().click();
  await page.locator('.native-sheet').getByRole('button',{name:/^Tipo:/}).click();
  await page.locator('.native-sheet').getByText('Vídeos',{exact:true}).first().click();
- await page.getByTestId('apply-filters').click();
+ // Nothing to confirm: closing is enough, right after the touch.
+ await page.locator('.native-sheet>header button').click();
  await page.locator('.empty-state').waitFor();
  assert.match(await page.locator('.empty-state p').innerText(),/Prueba con otros filtros o resetéalos\./);
  const order=await page.locator('.empty-state button').allInnerTexts();

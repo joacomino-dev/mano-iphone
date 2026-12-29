@@ -28,13 +28,13 @@ try{
  assert.match(await facts(page,'similar'),/2 grupos\s+≈3\sMB/);
  assert.match(await facts(page,'all'),/12 fotos\s+12\sMB/);
  assert.match(await facts(page,'later'),/Vacío/);
- assert.equal(await page.getByRole('button',{name:'Ver 12 fotos'}).count(),1,'the button says what it opens');
+ assert.equal(await page.getByTestId('filter-count').innerText(),'12 fotos','the foot says how many there are');
  // Kept favourites rest: the card and the button agree, and the line explains the difference.
  assert.ok((await page.locator('.sheet-tabs button').first().boundingBox()).height>=44);
  // Always the drawings, never one of the person's photos, in a fixed order and all in view.
  assert.equal(await page.locator('.note img[src^="/assets/filters/"]').count(),8);assert.equal(await page.locator('.note img').count(),8);
  assert.ok(await page.locator('.note img').evaluateAll(all=>all.every(i=>i.complete&&i.naturalWidth>0)),'every drawing loads');
- assert.ok((await page.locator('.note').last().boundingBox()).y+(await page.locator('.note').last().boundingBox()).height<=(await page.locator('.filter-apply').boundingBox()).y,'the eight fit without scrolling at 390×844');
+ assert.ok((await page.locator('.note').last().boundingBox()).y+(await page.locator('.note').last().boundingBox()).height<=(await page.locator('.filter-foot').boundingBox()).y,'the eight fit without scrolling at 390×844');
  assert.equal(await page.locator('.filter-reset.is-on').count(),0,'nothing to reset with the defaults');
  results.push('bar, counts, weights and drawings');
  // 2019 whole, without paging month by month.
@@ -47,11 +47,28 @@ try{
  // Duplicates: a pile of groups only.
  await page.locator('[data-set=similar]').click();assert.equal(await page.locator('[data-set=similar]').getAttribute('aria-pressed'),'true');
  if(shots){await page.waitForTimeout(400);await page.screenshot({path:`${shots}/filters-390.png`});}
- await page.getByRole('button',{name:'Ver 5 fotos'}).click();await page.waitForFunction(()=>!document.querySelector('.native-sheet'));
+ assert.equal(await page.getByTestId('filter-count').innerText(),'5 fotos');
+ // Nothing to confirm (user, 2026-12-29): closing right after the touch leaves it on.
+ await page.locator('.native-sheet>header button').click();await page.waitForFunction(()=>!document.querySelector('.native-sheet'));
  await page.waitForFunction(()=>document.querySelectorAll('.photo-card').length>=2);
  // Saved a moment later (the app batches its writes).
- await page.waitForFunction(()=>JSON.parse(localStorage.getItem('cocowash-library-session-v1')??'{}').filter?.smart==='similar');
- results.push('duplicates open as groups');
+ await page.waitForFunction(()=>JSON.parse(localStorage.getItem('cocowash-library-session-v1')??'{}').filter?.kinds?.join()==='similar');
+ results.push('duplicates open as groups, without confirming');
+ // Several at once: any of them; one tap, all of them; «Un poco de todo» takes them off; and the pile follows each touch.
+ const count=()=>page.getByTestId('filter-count').innerText(),pressed=()=>page.locator('.note[aria-pressed=true]').evaluateAll(all=>all.map(n=>n.dataset.set).join());
+ await sheet(page);await page.locator('[data-set=screenshots]').click();assert.equal(await pressed(),'similar,screenshots');assert.equal(await count(),'6 fotos');
+ const join=page.locator('.filter-join');assert.equal((await join.innerText()).trim(),'Duplicadas o Capturas');assert.match(await facts(page,'screenshots'),/1 foto/,'each card still says what it holds');
+ await page.waitForFunction(()=>/\/6$/.test(document.querySelector('.pile-count')?.textContent.trim()??''));
+ await join.click();assert.equal((await join.innerText()).trim(),'Duplicadas y Capturas');assert.equal(await count(),'0 fotos');assert.match(await page.locator('.filter-foot').innerText(),/No hay ninguna así/);
+ await join.click();await page.locator('[data-set=similar]').click();assert.equal(await count(),'1 foto');assert.equal(await join.count(),0);
+ await page.locator('[data-set=all]').click();assert.equal(await pressed(),'all');assert.equal(await count(),'12 fotos');assert.equal(await page.locator('.filter-reset.is-on').count(),0);
+ await page.waitForFunction(()=>!JSON.parse(localStorage.getItem('cocowash-library-session-v1')??'{}').filter?.kinds);
+ // With a date half chosen: from that day on, and «Elegir fechas» alone filters nothing.
+ await page.getByRole('button',{name:/^Fecha:/}).click();await page.getByRole('button',{name:'Elegir fechas'}).click();assert.equal(await count(),'12 fotos');assert.equal(await page.locator('.filter-reset.is-on').count(),0);
+ await page.getByLabel('Año',{exact:true}).selectOption('2021');await page.getByLabel('Mes',{exact:true}).selectOption('0');await page.getByRole('button',{name:/^1 de enero de 2021$/}).click();
+ assert.equal(await count(),'6 fotos');assert.match(await page.locator('.filter-said').innerText(),/Desde el 1 de enero de 2021/);
+ await page.waitForFunction(()=>JSON.parse(localStorage.getItem('cocowash-library-session-v1')??'{}').filter?.from==='2021-01-01');
+ results.push('several at once, any or all, each touch already on');
  await context.close();
  // Nothing on the phone: no picture, never a download; the weight is not invented.
  [context,page]=await open({nativeMedia:true,cloudOffline:true},undefined,()=>{for(const a of window.appleFixture.assets)delete a.bytes;});
@@ -64,9 +81,9 @@ try{
  const check=async({language,width})=>{
   const [context,page]=await open({measured:true,language},{width,height:667},library);await sheet(page);
   // With something chosen, so «Resetear» is on screen and is measured too.
-  await page.locator('.note').nth(1).click();await page.waitForTimeout(450);
+  for(const i of [1,2,5])await page.locator('.note').nth(i).click();await page.waitForTimeout(450);
   const bad=await page.evaluate(()=>{const out=[],b=document.querySelector('.filters-panel').getBoundingClientRect();
-   for(const e of document.querySelectorAll('.tune-cell,.tune-name,.tune-now,.note,.note-text strong,.note-facts,.note-facts b,.filter-apply button:not([inert]),.sheet-tabs button')){const r=e.getBoundingClientRect();
+   for(const e of document.querySelectorAll('.tune-cell,.tune-name,.tune-now,.note,.note-text strong,.note-facts,.note-facts b,.filter-now,.filter-foot button:not([inert]),.sheet-tabs button')){const r=e.getBoundingClientRect();
     if(r.left<b.left-4||r.right>b.right+4||(!e.matches('.note')&&e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline'))out.push(`${e.className||e.tagName}:${e.innerText.slice(0,30)}`);}return out;});
   if(shots)await page.screenshot({path:`${shots}/filters-${language}-${width}.png`});
   await context.close();return bad.length?[`${language} ${width}: ${bad.join(', ')}`]:[];

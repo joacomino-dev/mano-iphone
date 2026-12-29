@@ -1,7 +1,7 @@
 import type { Ask, Base, Mode, When } from './ask.ts';
 import type { Unit } from './askWords.ts';
 import { CONCEPT_IDS, type ConceptId } from './concepts.ts';
-import type { Order, Smart } from './domain.ts';
+import type { Kind, Order } from './domain.ts';
 
 /** Apple's language model, on the phone (AskModel.swift; iOS 26 with Apple Intelligence), for the
  * words the rules left over: «nevó», «mi nene». It is asked only when something is left, it answers
@@ -30,7 +30,7 @@ export function fromReading(value: unknown, phrase: string): Ask {
     out.when = { base, mode: mode[kind] ?? 'that' } as When;
   }
   const media = one(READING.kind, raw.kind); if (media && media !== 'any') out.media = media;
-  const quick = one(READING.quick, raw.quick); if (quick && quick !== 'none') out.smart = quick as Exclude<Smart, 'all'>;
+  const quick = one(READING.quick, raw.quick); if (quick && quick !== 'none') out.kinds = [quick as Kind];
   const order = one(READING.order, raw.order); if (order && order !== 'none') out.order = order as Order;
   const ids = (list: unknown) => Array.isArray(list) ? [...new Set(list.filter((id): id is ConceptId => CONCEPT_IDS.includes(id as ConceptId)))] : [];
   const without = ids(raw.without);
@@ -50,8 +50,8 @@ export function complete(rules: Ask, model: Ask): Ask {
   if (!rules.when && model.when) add(() => { next.when = model.when; });
   for (const id of model.about) if (!named.has(id.replace('!', ''))) add(() => next.about.push(id));
   if (!rules.media && model.media) add(() => { next.media = model.media; });
-  if (!rules.smart && model.smart) add(() => { next.smart = model.smart; });
+  if (!rules.kinds?.length && model.kinds?.length) add(() => { next.kinds = model.kinds; });
   if (!rules.order && model.order) add(() => { next.order = model.order; });
-  const same = next.when === rules.when && next.media === rules.media && next.smart === rules.smart && next.order === rules.order && next.about.length === rules.about.length;
+  const same = next.when === rules.when && next.media === rules.media && next.kinds === rules.kinds && next.order === rules.order && next.about.length === rules.about.length;
   return same ? rules : { ...next, unknown: model.unknown };
 }

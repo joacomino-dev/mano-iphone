@@ -4,7 +4,7 @@
  * Japanese other only.
  * `{n}` is the number; `{amount}` is filled by the screen (i18n.ts parts). */
 type Forms = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
-export type PluralKey = 'cloudFaces' | 'foundIn' | 'doubtsLeft' | 'doubts' | 'similarPhotos' | 'photos' | 'videos' | 'files' | 'laterWaiting' | 'pendingFree' | 'pendingFreeAtLeast' | 'similarGroups' | 'sentToDeleted' | 'selected' | 'createAndAdd' | 'freedFiles' | 'groups' | 'seePhotos' | 'seeVideos' | 'seeFiles';
+export type PluralKey = 'cloudFaces' | 'foundIn' | 'doubtsLeft' | 'doubts' | 'similarPhotos' | 'photos' | 'videos' | 'files' | 'laterWaiting' | 'pendingFree' | 'pendingFreeAtLeast' | 'similarGroups' | 'sentToDeleted' | 'selected' | 'createAndAdd' | 'freedFiles' | 'groups' | 'seePhotos';
 type Table = Record<PluralKey, Forms>;
 
 const es: Table = {
@@ -15,8 +15,6 @@ const es: Table = {
   similarPhotos: { one: '{n} foto parecida', other: '{n} fotos parecidas' },
   groups: { one: '{n} grupo', other: '{n} grupos' },
   seePhotos: { one: 'Ver {n} foto', other: 'Ver {n} fotos' },
-  seeVideos: { one: 'Ver {n} vídeo', other: 'Ver {n} vídeos' },
-  seeFiles: { one: 'Ver {n} archivo', other: 'Ver {n} archivos' },
   photos: { one: '{n} foto', other: '{n} fotos' },
   videos: { one: '{n} vídeo', other: '{n} vídeos' },
   files: { one: '{n} archivo', other: '{n} archivos' },
@@ -37,8 +35,6 @@ const en: Table = {
   similarPhotos: { one: '{n} similar photo', other: '{n} similar photos' },
   groups: { one: '{n} group', other: '{n} groups' },
   seePhotos: { one: 'See {n} photo', other: 'See {n} photos' },
-  seeVideos: { one: 'See {n} video', other: 'See {n} videos' },
-  seeFiles: { one: 'See {n} file', other: 'See {n} files' },
   photos: { one: '{n} photo', other: '{n} photos' },
   videos: { one: '{n} video', other: '{n} videos' },
   files: { one: '{n} file', other: '{n} files' },
@@ -59,8 +55,6 @@ const fr: Table = {
   similarPhotos: { one: '{n} photo similaire', other: '{n} photos similaires' },
   groups: { one: '{n} groupe', other: '{n} groupes' },
   seePhotos: { one: 'Voir {n} photo', other: 'Voir {n} photos' },
-  seeVideos: { one: 'Voir {n} vidéo', other: 'Voir {n} vidéos' },
-  seeFiles: { one: 'Voir {n} fichier', other: 'Voir {n} fichiers' },
   photos: { one: '{n} photo', other: '{n} photos' },
   videos: { one: '{n} vidéo', other: '{n} vidéos' },
   files: { one: '{n} fichier', other: '{n} fichiers' },
@@ -81,8 +75,6 @@ const ar: Table = {
   similarPhotos: { zero: 'لا صور متشابهة', one: 'صورة واحدة', two: 'صورتان متشابهتان', few: '{n} صور متشابهة', many: '{n} صورة متشابهة', other: '{n} صورة متشابهة' },
   groups: { zero: 'لا مجموعات', one: 'مجموعة واحدة', two: 'مجموعتان', few: '{n} مجموعات', many: '{n} مجموعة', other: '{n} مجموعة' },
   seePhotos: { other: 'عرض الصور ({n})' },
-  seeVideos: { other: 'عرض الفيديوهات ({n})' },
-  seeFiles: { other: 'عرض الملفات ({n})' },
   photos: { zero: 'لا صور', one: 'صورة واحدة', two: 'صورتان', few: '{n} صور', many: '{n} صورة', other: '{n} صورة' },
   videos: { zero: 'لا فيديوهات', one: 'فيديو واحد', two: 'فيديوان', few: '{n} فيديوهات', many: '{n} فيديو', other: '{n} فيديو' },
   files: { zero: 'لا ملفات', one: 'ملف واحد', two: 'ملفان', few: '{n} ملفات', many: '{n} ملفًا', other: '{n} ملف' },
@@ -103,8 +95,6 @@ const ja: Table = {
   similarPhotos: { other: '似ている写真 {n}枚' },
   groups: { other: '{n}グループ' },
   seePhotos: { other: '{n}枚の写真を見る' },
-  seeVideos: { other: '{n}本の動画を見る' },
-  seeFiles: { other: '{n}件を見る' },
   photos: { other: '{n}枚の写真' },
   videos: { other: '{n}本のビデオ' },
   files: { other: '{n}件' },
@@ -125,8 +115,6 @@ const de: Table = {
   similarPhotos: { one: '{n} ähnliches Foto', other: '{n} ähnliche Fotos' },
   groups: { one: '{n} Gruppe', other: '{n} Gruppen' },
   seePhotos: { one: '{n} Foto ansehen', other: '{n} Fotos ansehen' },
-  seeVideos: { one: '{n} Video ansehen', other: '{n} Videos ansehen' },
-  seeFiles: { one: '{n} Datei ansehen', other: '{n} Dateien ansehen' },
   photos: { one: '{n} Foto', other: '{n} Fotos' },
   videos: { one: '{n} Video', other: '{n} Videos' },
   files: { one: '{n} Datei', other: '{n} Dateien' },
@@ -147,8 +135,6 @@ const it: Table = {
   similarPhotos: { one: '{n} foto simile', other: '{n} foto simili' },
   groups: { one: '{n} gruppo', other: '{n} gruppi' },
   seePhotos: { other: 'Vedi {n} foto' },
-  seeVideos: { other: 'Vedi {n} video' },
-  seeFiles: { other: 'Vedi {n} file' },
   photos: { one: '{n} foto', other: '{n} foto' },
   videos: { one: '{n} video', other: '{n} video' },
   files: { one: '{n} file', other: '{n} file' },

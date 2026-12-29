@@ -19,7 +19,7 @@ test('thirty mixed decisions survive save/reload and undo restores exact hands, 
 });
 
 test('9.8: first launch is random, any date, everything; saved filters are kept; retired People fields are dropped',()=>{
- assert.equal(initialFilter.order,'random');assert.equal(initialFilter.dateRange,'all');assert.equal(initialFilter.media,'all');assert.equal(initialFilter.smart,'all');assert.equal(initialFilter.seal,'all');
+ assert.equal(initialFilter.order,'random');assert.equal(initialFilter.dateRange,'all');assert.equal(initialFilter.media,'all');assert.equal(initialFilter.kinds,undefined);assert.equal(initialFilter.seal,'all');
  assert.equal(normalizeFilter({...initialFilter,order:'oldest'}).order,'oldest');
  const legacy=normalizeFilter({...initialFilter,person:'p',breakup:'face',censorStyle:'eyes'});
  assert.equal('person' in legacy||'breakup' in legacy||'censorStyle' in legacy,false);

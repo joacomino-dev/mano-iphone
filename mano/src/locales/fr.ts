@@ -104,9 +104,6 @@ const table: Record<string, string> = {
   'Sello {level}: {rest}': 'Tampon {level} : {rest}',
   'Incluir las que descansan': 'Inclure celles qui se reposent',
   'Las conservadas vuelven con menor frecuencia.': 'Les photos gardées reviennent moins souvent.',
-  'Elige desde y hasta para aplicar': 'Choisis du et au pour appliquer',
-  'La fecha inicial debe ir antes de la final': 'La date de début doit précéder la date de fin',
-  'Aplicar filtros': 'Appliquer les filtres',
   'No hay elementos seleccionados': 'Rien n’est sélectionné',
   'Terminar': 'Terminer',
   '{n} para eliminar': '{n} à supprimer',
@@ -686,5 +683,12 @@ const table: Record<string, string> = {
   'En {photos} tengo dudas. Respóndelas en Personas.': 'J’ai un doute sur {photos}. Répondez dans Personnes.',
   // Personas (1.4): name
   'Guardar': 'Enregistrer',
+  // Filtros (1.4): several at once, nothing to confirm
+  'Resetear': 'Réinitialiser',
+  'No hay ninguna así. Quita algún filtro.': 'Il n’y en a aucune. Retire un filtre.',
+  'Tienen que ser todo a la vez. Toca para que baste con una cosa.': 'Elles doivent être tout à la fois. Touche pour qu’une seule chose suffise.',
+  'Basta con una cosa. Toca para que sean todo a la vez.': 'Une seule chose suffit. Touche pour qu’elles soient tout à la fois.',
+  'Basta con que salga una. Toca para que salgan juntas.': 'L’une d’elles suffit. Touche pour les avoir ensemble.',
+  'Tienen que salir juntas. Toca para que baste con una.': 'Elles doivent être ensemble. Touche pour qu’une seule suffise.',
 };
 export default table;

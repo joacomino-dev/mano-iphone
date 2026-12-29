@@ -1,4 +1,4 @@
-import { initialFilter, setSummary, type Asset, type RecordState, type Smart } from './domain.ts';
+import { initialFilter, setSummary, type Asset, type Kind, type RecordState } from './domain.ts';
 
 /** «Encontré 48 duplicadas»: the invitation to the filters (user, 2026-12-23: many people never
  * opened them). Rules, so it stays an invitation and never a nuisance:
@@ -6,7 +6,7 @@ import { initialFilter, setSummary, type Asset, type RecordState, type Smart } f
  * - three times at most, two days apart, and never again once the filters were opened.
  * Pure logic; FilterInvite.tsx draws it. */
 export type InviteMemory = { shown: number; at: number; opened: boolean };
-export type Finding = { smart: Smart; count: number };
+export type Finding = { kind: Kind; count: number };
 export const INVITE_KEY = 'cocowash-filter-invite-v1', INVITE_TIMES = 3, INVITE_GAP_MS = 2 * 86_400_000, INVITE_AFTER = 4;
 /** Enough to be worth it: a few when everything was looked at, more while still looking. */
 export const WORTH = 3, WORTH_EARLY = 12;
@@ -24,9 +24,9 @@ export const mayInvite = (memory: InviteMemory, decisions: number, now = Date.no
 /** What is most worth saying, in this order: what people come to clean first. */
 export function finding(assets: Asset[], state: RecordState, done: boolean, now = Date.now()): Finding | null {
   const least = done ? WORTH : WORTH_EARLY;
-  for (const smart of ['similar', 'lowQuality', 'screenshots', 'heavy'] as const) {
-    const { count } = setSummary(assets, state, { ...initialFilter, smart }, now);
-    if (count >= least) return { smart, count };
+  for (const kind of ['similar', 'lowQuality', 'screenshots', 'heavy'] as const) {
+    const { count } = setSummary(assets, state, { ...initialFilter, kinds: [kind] }, now);
+    if (count >= least) return { kind, count };
   }
   return null;
 }

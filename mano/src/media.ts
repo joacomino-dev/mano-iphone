@@ -77,20 +77,6 @@ function keepSharp(asset: Asset, src: string) {
   while (sharp.size > 80) sharp.delete(sharp.keys().next().value!);
   for (const listener of sharpListeners) listener();
 }
-/** Warm the previews the person is about to see (e.g. while choosing filters):
- * the native disk cache then answers the stack at once. Same network rule as
- * the cards; never more than a handful. */
-let warming = 0;
-export function prewarm(assets: Asset[]) {
-  // One batch at a time, and only two when that may mean iCloud downloads.
-  if (warming) return;
-  const batch = assets.slice(0, cloudDownloads() ? 2 : 6);
-  warming = batch.length;
-  for (const asset of batch) void (async () => {
-    const local = await thumbnailInfo(asset, cardPixels(asset), false, false);
-    if (local.cloud && cloudDownloads()) await cloudPreviews.fetch(asset, 'card');
-  })().catch(error => { if (inCloudError(error) && cloudDownloads()) void cloudPreviews.fetch(asset, 'card').catch(() => {}); }).finally(() => { warming--; });
-}
 
 /* ---------- iCloud previews: one tracked download per item ---------- */
 

@@ -18,7 +18,7 @@ test('«Más tarde» keeps marks, waits at the end of the pile and undo restores
   assert.deepEqual(eligible(assets, s, initialFilter).map(a => a.id), ['b', 'c', 'a']);
   s = decide(s, ['b'], 'later', 11);
   assert.deepEqual(eligible(assets, s, initialFilter).map(a => a.id), ['c', 'a', 'b']);
-  assert.deepEqual(eligible(assets, s, { ...initialFilter, smart: 'later' }).map(a => a.id), ['a', 'b']);
+  assert.deepEqual(eligible(assets, s, { ...initialFilter, kinds: ['later'] }).map(a => a.id), ['a', 'b']);
   const kept = decide(s, ['a'], 'keep', 12);
   assert.deepEqual(kept.later, ['b'], 'a decision settles a postponed item');
   assert.deepEqual(undo(kept).later.sort(), ['a', 'b']);
@@ -49,19 +49,21 @@ test('unversioned filters fall back to the 9.8 random default; a chosen order is
   assert.equal(normalizeFilter({ order: 'nope' }).order, 'random');
   assert.equal(normalizeFilter({ order: 'random', v: 2 }).order, 'random');
   assert.equal(normalizeFilter({ order: 'newest' }).order, 'newest');
-  assert.equal(normalizeFilter({ order: 'largest', smart: 'text' }).smart, 'text');
-  assert.equal(normalizeFilter({ smart: 'nope' }).smart, 'all');
+  // A filter saved before 1.4 had one quick filter, by another name.
+  assert.deepEqual(normalizeFilter({ order: 'largest', smart: 'text' }).kinds, ['text']); assert.equal(normalizeFilter({ smart: 'all' }).kinds, undefined);
+  assert.deepEqual(normalizeFilter({ kinds: ['text', 'heavy', 'text', 'nope'], kindsAll: true }).kinds, ['heavy', 'text']);
+  assert.equal(normalizeFilter({ smart: 'nope' }).kinds, undefined); assert.equal(normalizeFilter({ kinds: ['nope'], kindsAll: true }).kindsAll, undefined);
 });
 
 test('clean-up sets: screenshots, low quality and text (faces last), counted without sorting', () => {
   const assets = [item('shot', 1, { screenshot: true }), item('blur', 2, { low: true }), item('doc', 3, { text: 1 }), item('selfie-note', 4, { text: .5 }), item('plain', 5)];
   const s = initialState();
-  assert.deepEqual(eligible(assets, s, { ...initialFilter, smart: 'screenshots' }).map(a => a.id), ['shot']);
-  assert.deepEqual(eligible(assets, s, { ...initialFilter, smart: 'lowQuality' }).map(a => a.id), ['blur']);
-  assert.deepEqual(eligible(assets, s, { ...initialFilter, smart: 'text', order: 'newest' }).map(a => a.id), ['doc', 'selfie-note']);
-  assert.equal(pileCount(assets, s, { ...initialFilter, smart: 'text' }), 2);
+  assert.deepEqual(eligible(assets, s, { ...initialFilter, kinds: ['screenshots'] }).map(a => a.id), ['shot']);
+  assert.deepEqual(eligible(assets, s, { ...initialFilter, kinds: ['lowQuality'] }).map(a => a.id), ['blur']);
+  assert.deepEqual(eligible(assets, s, { ...initialFilter, kinds: ['text'], order: 'newest' }).map(a => a.id), ['doc', 'selfie-note']);
+  assert.equal(pileCount(assets, s, { ...initialFilter, kinds: ['text'] }), 2);
   assert.equal(pileCount(assets, s, initialFilter), 5);
-  assert.equal(filterScope(assets, s, { ...initialFilter, smart: 'screenshots' }).total, 1);
+  assert.equal(filterScope(assets, s, { ...initialFilter, kinds: ['screenshots'] }).total, 1);
 });
 
 test('Vision signals become categories: documents without faces, blurred or dark photos', () => {
@@ -124,8 +126,8 @@ test('«Duplicadas y parecidas»: only groups with two photos left, never videos
   const { setSummary, liveGroups, gridMatch } = await import('../src/domain.ts');
   const p = (id, group, extra = {}) => ({ id, kind: 'photo', date: Number(id.slice(1)), width: 1, height: 1, duration: 0, group, bytes: 100, ...extra });
   const lib = [p('a1', 'g'), p('a2', 'g'), p('a3', 'h'), p('a4', 'h', { bytes: undefined }), p('a5'), p('a6', 'g', { kind: 'video' })];
-  const similar = { ...defaultFilter, smart: 'similar' };
-  assert.equal(normalizeFilter(similar).smart, 'similar');
+  const similar = { ...defaultFilter, kinds: ['similar'] };
+  assert.deepEqual(normalizeFilter(similar).kinds, ['similar']);
   assert.deepEqual(eligible(lib, initialState(), similar, 10).map(a => a.id).sort(), ['a1', 'a2', 'a3', 'a4']);
   const all = setSummary(lib, initialState(), similar, 10);
   assert.deepEqual([all.count, all.groups, all.bytes, all.unknown, all.videos], [4, 2, 300, 1, 0]);
@@ -143,12 +145,12 @@ test('«Duplicadas y parecidas»: only groups with two photos left, never videos
 });
 
 test('a post-it never says something different from the pile it opens', async () => {
-  const { setSummary, SMARTS } = await import('../src/domain.ts');
+  const { setSummary, KINDS } = await import('../src/domain.ts');
   const lib = Array.from({ length: 40 }, (_, i) => ({ id: `x${i}`, kind: i % 9 ? 'photo' : 'video', date: i * 1000, width: 1, height: 1, duration: 0, bytes: 10, group: i % 4 < 2 ? `g${i >> 2}` : undefined, low: i % 5 === 0, text: i % 6 === 0 ? 1 : 0, screenshot: i % 7 === 0 }));
   let state = decide(initialState(), ['x1', 'x8'], 'keep', 1); state = decide(state, ['x5'], 'discard', 2); state = decide(state, ['x3'], 'later', 3);
-  for (const smart of SMARTS) {
-    const filter = { ...defaultFilter, smart };
-    assert.equal(setSummary(lib, state, filter, 50_000).count, eligible(lib, state, filter, 50_000).length, smart);
+  for (const kinds of [[], ...KINDS.map(kind => [kind]), ['similar', 'heavy'], ['text', 'favorites'], KINDS]) for (const kindsAll of [false, true]) {
+    const filter = { ...defaultFilter, kinds, kindsAll };
+    assert.equal(setSummary(lib, state, filter, 50_000).count, eligible(lib, state, filter, 50_000).length, kinds.join());
   }
 });
 
@@ -156,14 +158,14 @@ test('«Resetear filtros» is off for the defaults even after they were saved', 
   const { filterChanged } = await import('../src/domain.ts');
   assert.equal(filterChanged(normalizeFilter(JSON.parse(JSON.stringify(defaultFilter)))), false);
   assert.equal(filterChanged({ ...normalizeFilter(defaultFilter), geek: true, off: true }), false);
-  for (const change of [{ smart: 'similar' }, { order: 'oldest' }, { media: 'video' }, { dateRange: '7d' }, { seal: 2 }, { includeWaiting: true }]) assert.equal(filterChanged({ ...defaultFilter, ...change }), true);
+  for (const change of [{ kinds: ['similar'] }, { order: 'oldest' }, { media: 'video' }, { dateRange: '7d' }, { seal: 2 }, { includeWaiting: true }]) assert.equal(filterChanged({ ...defaultFilter, ...change }), true);
 });
 
 test('«Vídeos pesados»: measured videos over 50 MB, heaviest first whatever the order', () => {
   const v = (id, bytes, kind = 'video') => ({ id, kind, date: 1, width: 1, height: 1, duration: 9, bytes });
   const lib = [v('a', 60e6), v('b', 40e6), v('c', 900e6), v('d', undefined), v('e', 90e6, 'photo'), v('f', 200e6)];
-  assert.deepEqual(eligible(lib, initialState(), { ...defaultFilter, smart: 'heavy' }, 10).map(a => a.id), ['c', 'f', 'a']);
-  assert.equal(normalizeFilter({ ...defaultFilter, smart: 'heavy' }).smart, 'heavy');
+  assert.deepEqual(eligible(lib, initialState(), { ...defaultFilter, kinds: ['heavy'] }, 10).map(a => a.id), ['c', 'f', 'a']);
+  assert.deepEqual(normalizeFilter({ ...defaultFilter, kinds: ['heavy'] }).kinds, ['heavy']);
 });
 
 test('filters left off with the old switch become an ordinary time-order filter', async () => {
@@ -175,4 +177,20 @@ test('filters left off with the old switch become an ordinary time-order filter'
   assert.deepEqual(eligible(lib, initialState(), moved, 10).map(a => a.id), eligible(lib, initialState(), effectiveFilter(off), 10).map(a => a.id));
   const from = { ...off, startAt: 4 }; assert.equal(withoutSwitch(from), from, '«desde esta foto» stays');
   assert.equal(withoutSwitch(defaultFilter), defaultFilter);
+});
+
+test('several quick filters: any of them, all at once, and only among the favourites', () => {
+  const lib = [
+    item('shot', 1, { screenshot: true }), item('blur', 2, { low: true }), item('both', 3, { screenshot: true, low: true, who: ['ana'] }),
+    item('doc', 4, { text: 1, who: ['ana', 'luis'] }), item('plain', 5, { who: ['luis'] }), item('loved', 6, { low: true }),
+  ];
+  const state = { ...initialState(), favorites: ['loved'], later: ['doc'] };
+  const ids = change => eligible(lib, state, { ...initialFilter, order: 'oldest', ...change }, 50_000).map(a => a.id).sort();
+  assert.deepEqual(ids({ kinds: ['screenshots', 'lowQuality'] }), ['blur', 'both', 'shot']);
+  assert.deepEqual(ids({ kinds: ['screenshots', 'lowQuality'], kindsAll: true }), ['both']);
+  assert.deepEqual(ids({ kinds: ['screenshots', 'lowQuality'], who: ['ana'] }), ['both']);
+  assert.deepEqual(ids({ kinds: ['screenshots', 'later'] }), ['both', 'doc', 'shot']);
+  assert.deepEqual(ids({ kinds: ['lowQuality', 'favorites'] }), ['loved']);
+  assert.deepEqual(ids({ kinds: ['screenshots', 'favorites'] }), []);
+  assert.deepEqual(ids({ who: ['ana', 'luis'] }), ['doc']); assert.deepEqual(ids({ who: ['ana', 'luis'], whoAny: true }), ['both', 'doc', 'plain']);
 });

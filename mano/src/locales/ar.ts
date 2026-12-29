@@ -103,9 +103,6 @@ const table: Record<string, string> = {
   'Sello {level}: {rest}': 'الختم {level}: {rest}',
   'Incluir las que descansan': 'تضمين الصور المستريحة',
   'Las conservadas vuelven con menor frecuencia.': 'الصور المحتفَظ بها تعود بوتيرة أقل.',
-  'Elige desde y hasta para aplicar': 'اختر «من» و«إلى» للتطبيق',
-  'La fecha inicial debe ir antes de la final': 'يجب أن يسبق تاريخ البداية تاريخ النهاية',
-  'Aplicar filtros': 'تطبيق الفلاتر',
   'No hay elementos seleccionados': 'لا توجد عناصر محدّدة',
   'Terminar': 'إنهاء',
   '{n} para eliminar': '{n} للحذف',
@@ -685,5 +682,12 @@ const table: Record<string, string> = {
   'En {photos} tengo dudas. Respóndelas en Personas.': 'لدي شك في {photos}. أجب عنها في الأشخاص.',
   // Personas (1.4): name
   'Guardar': 'حفظ',
+  // Filtros (1.4): several at once, nothing to confirm
+  'Resetear': 'إعادة ضبط',
+  'No hay ninguna así. Quita algún filtro.': 'لا توجد صور كهذه. أزل أحد الفلاتر.',
+  'Tienen que ser todo a la vez. Toca para que baste con una cosa.': 'يجب أن ينطبق عليها كل ذلك معًا. المس ليكفي شيء واحد.',
+  'Basta con una cosa. Toca para que sean todo a la vez.': 'يكفي شيء واحد. المس لينطبق عليها كل ذلك معًا.',
+  'Basta con que salga una. Toca para que salgan juntas.': 'يكفي ظهور شخص واحد. المس ليظهروا معًا.',
+  'Tienen que salir juntas. Toca para que baste con una.': 'يجب أن يظهروا معًا. المس ليكفي شخص واحد.',
 };
 export default table;

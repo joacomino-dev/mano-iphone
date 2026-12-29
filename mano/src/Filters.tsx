@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ArrowCounterClockwiseIcon, CaretDownIcon, CheckIcon } from '@phosphor-icons/react';
-import { favoritesTotal, filterChanged, initialFilter, setSummary, LEVELS, type Asset, type Filter, type Order, type RecordState, type SetSummary, type Smart } from './domain';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ArrowCounterClockwiseIcon, ArrowsLeftRightIcon, CaretDownIcon, CheckIcon } from '@phosphor-icons/react';
+import { favoritesTotal, filterChanged, hasKind, initialFilter, KINDS, mixed, setSummary, LEVELS, type Asset, type Filter, type Kind, type Order, type RecordState, type SetSummary, type Smart } from './domain';
 import { haptic } from './haptics';
 import { LevelStar, levelStars, sealRest, Stamp, withStars } from './Stamp';
 import { formatNumber, locale, t, tn } from './i18n';
@@ -10,7 +10,7 @@ import { Marker, Morph, Ring } from './Motion';
 import { AskBar } from './AskBar';
 import { PeopleStrip } from './PeopleBits';
 import type { Person } from './faces';
-import { rangeName, wholeMonth, wholeYear } from './filterChips';
+import { filterSaid, rangeName, wholeMonth, wholeYear } from './filterChips';
 
 /** Week days from Monday, in the app's language (narrow forms: L M X J V S D). */
 const weekDays = () => Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(locale, { weekday: 'narrow' }).format(new Date(2024, 0, 1 + i)));
@@ -36,7 +36,7 @@ export type IndexProgress = { sized: number; total: number; analyzed: number; ph
 
 /** The quick filters (user, 2026-12-22): always the same drawing for each kind, never one of
  * the person's photos: clearer, private and nothing to load. The line says what goes in it; it
- * shows for the chosen one. */
+ * shows when it is the only thing chosen. */
 const SETS: { value: Smart; title: () => string; line: () => string }[] = [
  { value: 'all', title: () => t('Un poco de todo'), line: () => t('Todo lo que te falta por revisar.') },
  { value: 'similar', title: () => t('Duplicadas'), line: () => t('Iguales o casi iguales, para elegir cuál se queda.') },
@@ -99,24 +99,37 @@ type Part = 'media' | 'date' | 'order' | 'seal';
 const PARTS: Part[] = ['media', 'date', 'order', 'seal'];
 /** What enters the pile (user, 2026-12-22). First a thin bar with type, date, order and
  * seals, each with its current value; a tap opens its choices right below. Then the
- * cards. Changes are a draft until «Aplicar filtros». */
-/** `people`: those of «Personas», once there are any; `left`, photos not looked at for them yet. */
-export function Filters({filter,assets,state,apply,index,preview,suggested,people=NOBODY,left=0}: {people?:Person[];left?:number;filter:Filter;suggested?:Smart;assets:Asset[];state:RecordState;apply:(f:Filter)=>void;index:IndexProgress;preview?:(draft:Filter)=>void}) {
- const [draft,setDraft]=useState<Filter>({...initialFilter,...filter,...(suggested?{smart:suggested}:{})});
+ * cards, as many as wanted at once. Every touch is already on (user, 2026-12-29: people chose
+ * «Borrosas» and left without «Aplicar»): the pile changes behind the sheet and the foot says what is
+ * in it. `people`: those of «Personas», once there are any; `left`, photos not looked at for them yet. */
+const APPLY_MS = 120;
+const same = (a: Filter, b: Filter) => { const key = ({ seal, order, media, includeWaiting, dateRange, from, to, kinds, kindsAll, about, who, whoAny }: Filter) => JSON.stringify([seal, order, media, !!includeWaiting, dateRange ?? 'all', from ?? '', to ?? '', kinds ?? [], !!kindsAll, about ?? [], who ?? [], !!whoAny]); return key(a) === key(b); };
+/** What is really on: «Elegir fechas» without any date yet is any date. */
+const settled = (draft: Filter): Filter => draft.dateRange === 'custom' && !draft.from && !draft.to ? { ...draft, dateRange: 'all' } : draft;
+export function Filters({filter,assets,state,apply,index,suggested,people=NOBODY,left=0}: {people?:Person[];left?:number;filter:Filter;suggested?:Kind;assets:Asset[];state:RecordState;apply:(f:Filter)=>void;index:IndexProgress}) {
+ const [draft,setDraft]=useState<Filter>({...initialFilter,...filter,...(suggested?{kinds:[suggested]}:{})});
  const [open,setOpen]=useState<Part|null>(null);
  // Reset, the phrase goes too.
  const [fresh,setFresh]=useState(0);
- const draftKey=JSON.stringify(draft);
- // While choosing, the first cards of the draft warm up in the background, so
- // «Aplicar» opens on ready previews.
- useEffect(()=>{if(!preview)return;const timer=setTimeout(()=>preview(draft),350);return()=>clearTimeout(timer);},[draftKey]);
+ // The touch shows at once and the pile follows a moment later, so several in a row are one change.
+ // Whatever closes the sheet, nothing chosen is lost.
+ const sent=useRef(filter),latest=useRef({draft,apply});latest.current={draft,apply};
+ const send=()=>{const {draft,apply}=latest.current,next=settled(draft);if(same(next,sent.current))return;sent.current=next;apply({...next,v:2});};
+ useEffect(()=>{const timer=setTimeout(send,APPLY_MS);return()=>clearTimeout(timer);},[draft]);
+ useEffect(()=>()=>send(),[]);
+ // Changed from somewhere else (the widget, «Ver sus fotos», a person who was forgotten): the sheet says
+ // what there is, and closing it at that moment must not put back what was there.
+ useEffect(()=>{if(!same(filter,sent.current)){const next={...initialFilter,...filter};sent.current=filter;latest.current.draft=next;setDraft(next);}},[filter]);
  const update=(change:Partial<Filter>)=>{haptic('selection');setDraft(d=>({...d,...change}));};
- const invalid=draft.dateRange==='custom'&&(!draft.from||!draft.to||draft.from>draft.to);
- const smart=draft.smart??'all';
- // Every card answers to the bar above and counts exactly what its button opens.
- const barKey=JSON.stringify({...draft,smart:undefined,order:undefined});
- const summaries=useMemo(()=>{const now=Date.now();return Object.fromEntries(sets().map(({value})=>[value,setSummary(assets,state,{...draft,smart:value},now)])) as Record<Smart,SetSummary>;},[assets,state,barKey]);
- const {count,videos,freeable}=summaries[smart];
+ const kinds=draft.kinds??[],only=mixed(draft).length===1&&!hasKind(draft,'favorites')?mixed(draft)[0]:undefined;
+ const choose=(value:Smart)=>update(value==='all'?{kinds:undefined,kindsAll:undefined}:{kinds:KINDS.filter(kind=>kinds.includes(kind)!==(kind===value))});
+ // Every card answers to the bar above. It counts what it holds or, looking for all of them at once,
+ // what would be left with it too.
+ const barKey=JSON.stringify({...draft,kinds:undefined,order:undefined}),kindsKey=kinds.join(),also:Kind[]=draft.kindsAll?kinds:kinds.filter(kind=>kind==='favorites');
+ const cards=useMemo(()=>{const now=Date.now();return Object.fromEntries(sets().filter(({value})=>value!=='favorites').map(({value})=>[value,setSummary(assets,state,{...draft,kinds:value==='all'?[]:[...also.filter(kind=>kind!==value),value]},now)])) as Record<Smart,SetSummary>;},[assets,state,barKey,also.join()]);
+ const loved=useMemo(()=>setSummary(assets,state,{...draft,kinds:[...kinds.filter(kind=>kind!=='favorites'),'favorites']},Date.now()),[assets,state,barKey,kindsKey]),summaries={...cards,favorites:loved};
+ const now=useMemo(()=>setSummary(assets,state,settled(draft),Date.now()),[assets,state,barKey,kindsKey]);
+ const {count,videos,freeable}=now;
  const oldest=useMemo(()=>{let first=Infinity;for(const a of assets)if(a.date>0&&a.date<first)first=a.date;return Number.isFinite(first)?new Date(first):undefined;},[assets]);
  const since=(oldest??new Date()).getFullYear();
  const visionPending=index.analyzing&&index.analyzed<index.photos;
@@ -148,28 +161,31 @@ export function Filters({filter,assets,state,apply,index,preview,suggested,peopl
        ? <li key={label} className="is-forever"><Level level={i + 1}/><span>{sealRest(i + 1)}</span><small>{withStars(stars => t('Para volver a verlas, elige «Sello {level}» arriba.',{level:stars}), i + 1)}</small></li>
        : <li key={label}><Level level={i + 1}/>{sealRest(i + 1)}</li>)}</ul></details></>,
  };
- const pick=SETS.find(s=>s.value===smart)!;
  // What is still being looked at, and how far: the cards' rings and the line above them.
  const visionDone=index.photos?index.analyzed/index.photos:undefined,sizesDone=index.total?index.sized/index.total:undefined;
  const progressOf=(value:Smart)=>value==='heavy'?sizesDone:value==='similar'?index.grouped:index.grouping?undefined:visionDone;
  const analysing=visionPending||index.grouping||sizePending;
  const analysed=Math.min(index.photos?index.analyzed:index.sized,index.photos||index.total),analysable=index.photos||index.total;
  const pendingOf=(value:Smart)=>value==='similar'?index.grouping:value==='heavy'?sizePending:(value==='lowQuality'||value==='text')&&visionPending;
- const favorites=smart==='favorites'?favoritesTotal(assets,state,draft):0,free=smart==='similar'&&count?formatBytes(freeable,locale):undefined;
+ const waits=(...values:Kind[])=>values.some(value=>kinds.includes(value)&&pendingOf(value));
+ const favorites=kinds.length===1&&kinds[0]==='favorites'?favoritesTotal(assets,state,draft):0,free=only==='similar'&&count?formatBytes(freeable,locale):undefined;
  const chosenDoubts=draft.who?.length===1?people.find(one=>one.id===draft.who![0])?.questions??0:0;
- const note=invalid?(!draft.from||!draft.to?t('Elige desde y hasta para aplicar'):t('La fecha inicial debe ir antes de la final'))
-  :smart==='similar'&&index.grouping?t('Buscando parecidas…')
-  :smart==='heavy'&&sizePending?t('Midiendo el peso: {done} de {total}.',{done:index.sized,total:index.total})
-  :pendingOf(smart)?t('Revisando tu fototeca en el iPhone: {done} de {total}. Irán apareciendo más.',{done:index.analyzed,total:index.photos})
-  :free?t('Libera unos {size} si te quedas una de cada grupo.',{size:free})
-  :chosenDoubts?t('En {photos} tengo dudas. Respóndelas en Personas.',{photos:tn('photos',chosenDoubts)})
+ // First what is still changing, then what is worth knowing of what is chosen.
+ const note=waits('similar')?t('Buscando parecidas…')
+  :waits('heavy')?t('Midiendo el peso: {done} de {total}.',{done:index.sized,total:index.total})
+  :waits('lowQuality','text')?t('Revisando tu fototeca en el iPhone: {done} de {total}. Irán apareciendo más.',{done:index.analyzed,total:index.photos})
   :draft.who?.length&&left>0?t('Quedan {n} por mirar: pueden salir más.',{n:formatNumber(left)})
-  :favorites>count?t('Tienes {n} favoritas; aquí salen las que faltan por revisar.',{n:favorites}):pick.line();
- // Says what happens next; with nothing left to review (the grid may still show some) it only applies.
- const go=invalid||!count?t('Aplicar filtros'):tn(videos===count?'seeVideos':videos?'seeFiles':'seePhotos',count);
+  :!count?t('No hay ninguna así. Quita algún filtro.')
+  :chosenDoubts?t('En {photos} tengo dudas. Respóndelas en Personas.',{photos:tn('photos',chosenDoubts)})
+  :free?t('Libera unos {size} si te quedas una de cada grupo.',{size:free})
+  :favorites>count?t('Tienes {n} favoritas; aquí salen las que faltan por revisar.',{n:favorites})
+  :!filterChanged(draft)?t('Todo lo que te falta por revisar.'):undefined;
+ const changed=filterChanged(settled(draft)),said=filterSaid(settled(draft),new Date(),oldest,people);
+ const weight=formatBytes(now.bytes,locale)?.replace(' ','\u00a0');
+ const flip=(join:'kinds'|'who')=>update(join==='kinds'?{kindsAll:draft.kindsAll?undefined:true}:{whoAny:draft.whoAny?undefined:true});
  return <div className="filters-panel">
   <AskBar key={fresh} people={people} draft={draft} change={setDraft} first={oldest} unseen={index.unseen} seeing={index.seeing}/>
-  {people.length>0&&<PeopleStrip people={people} chosen={draft.who??[]} change={who=>update({who})}/>}
+  {people.length>0&&<PeopleStrip people={people} chosen={draft.who??[]} change={who=>update({who:who.length?who:undefined})}/>}
   <section className="tune-bar" aria-label={t('Afinar')}>
    <div className="tune-cells">{bar.map(({id,label,value,on})=><button key={id} type="button" className={`tune-cell${on?' is-on':''}`} aria-label={`${label}: ${value}`} aria-expanded={open===id} aria-controls="tune-panel" onClick={()=>{haptic('selection');setOpen(current=>current===id?null:id);}}>
     <span className="tune-name">{label}</span><CaretDownIcon size={11} weight="bold" className="tune-caret" aria-hidden="true"/><span className="tune-now">{value}</span>
@@ -179,11 +195,15 @@ export function Filters({filter,assets,state,apply,index,preview,suggested,peopl
   {/* The first days the library is still being looked at (user, 2026-12-23: people opened this,
       saw it empty and left): how far it is, and that they can go on meanwhile. */}
   <Morph id={analysing?'analysis':null} className="analysis-fold"><div className="analysis" role="status"><Ring size={26} value={visionPending||index.grouping?index.share:sizePending?sizesDone:undefined}/><span><strong>{t('Analizando tus fotos')}</strong><small>{analysable&&!index.grouping?t('{done} de {total}. Puedes seguir mientras.',{done:formatNumber(analysed),total:formatNumber(analysable)}):t('Puedes seguir mientras.')}</small></span></div></Morph>
-  <div className="notes" role="group" aria-label={t('Filtros rápidos')}>{sets().map(set=><Note key={set.value} set={set} summary={summaries[set.value]} chosen={smart===set.value} measuring={sizePending} pending={pendingOf(set.value)} progress={progressOf(set.value)} choose={()=>update({smart:set.value})}/>)}</div>
-  {/* The reset sits next to «Aplicar» (1.2, user 2026-11-25: it has to be obvious) and only
-      when there is something to reset. */}
-  <div className="filter-apply"><Morph id="note"><p role="status">{note}</p></Morph>
-   <div className="filter-actions"><button type="button" className={`filter-reset${filterChanged(draft)?' is-on':''}`} inert={!filterChanged(draft)} onClick={()=>{haptic('selection');setDraft({...initialFilter});setOpen(null);setFresh(n=>n+1);}}><ArrowCounterClockwiseIcon size={17} weight="bold" aria-hidden="true"/><span>{t('Resetear filtros')}</span></button>
-   <button className="sheet-action" data-testid="apply-filters" aria-label={go===t('Aplicar filtros')?go:`${go}. ${t('Aplicar filtros')}`} disabled={invalid} onClick={()=>apply({...draft,v:2})}>{go}</button></div></div>
+  <div className="notes" role="group" aria-label={t('Filtros rápidos')}>{sets().map(set=><Note key={set.value} set={set} summary={summaries[set.value]} chosen={set.value==='all'?!kinds.length:kinds.includes(set.value)} measuring={sizePending} pending={pendingOf(set.value)} progress={progressOf(set.value)} choose={()=>choose(set.value)}/>)}</div>
+  {/* Nothing to confirm: what is on, how many there are, and the way back to everything. */}
+  <div className={`filter-foot${changed?' is-on':''}`} data-testid="filter-foot">
+   <div className="filter-now"><span className="filter-tick" aria-hidden="true"><CheckIcon size={13} weight="bold"/></span>
+    <strong role="status" data-testid="filter-count">{tn(!videos?'photos':videos===count?'videos':'files',count)}</strong>{!!count&&weight&&<span className="filter-weight">{weight}{now.unknown?'+':''}</span>}</div>
+   <button type="button" className={`filter-reset${changed?' is-on':''}`} inert={!changed} onClick={()=>{haptic('selection');setDraft({...initialFilter});setOpen(null);setFresh(n=>n+1);}}><ArrowCounterClockwiseIcon size={17} weight="bold" aria-hidden="true"/><span>{t('Resetear')}</span></button>
+   <Morph id={said.length?'said':null} className="filter-fold"><ul className="filter-said" aria-label={t('Filtros aplicados')}>{said.map(({id,label,join})=><li key={id}>{join
+     ?<button type="button" className="filter-join" data-join={join} aria-label={join==='kinds'?`${label}. ${draft.kindsAll?t('Tienen que ser todo a la vez. Toca para que baste con una cosa.'):t('Basta con una cosa. Toca para que sean todo a la vez.')}`:`${label}. ${draft.whoAny?t('Basta con que salga una. Toca para que salgan juntas.'):t('Tienen que salir juntas. Toca para que baste con una.')}`} onClick={()=>flip(join)}>{label}<ArrowsLeftRightIcon size={13} weight="bold" aria-hidden="true"/></button>
+     :<span>{label}</span>}</li>)}</ul></Morph>
+   <Morph id={note??null} className="filter-fold"><p role="status">{note}</p></Morph></div>
  </div>;
 }

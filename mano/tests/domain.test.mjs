@@ -130,7 +130,7 @@ test('legacy record validation trims history without mutating original or losing
   assert.equal(validateRecordState({...state,marks:{bad:{level:99,due:1,keptAt:0}}}),null);
 });
 // «Favoritas» set and the heart that takes items out of Favorites (decision bar, 0.8).
-const favs={...initialFilter,smart:'favorites'};
+const favs={...initialFilter,kinds: ['favorites']};
 test('favourites stay out of the general pile and are the only thing in «Favoritas»',()=>{const a=[photo('a',1),photo('f',2)];const s=decide(initialState(),['f'],'favorite',0);assert.deepEqual(eligible(a,s,initialFilter).map(x=>x.id),['a']);assert.deepEqual(eligible(a,s,favs).map(x=>x.id),['f']);assert.equal(filterScope(a,s,favs).total,1);assert.equal(filterScope(a,s,initialFilter).total,1);assert.equal(pileCount(a,s,favs),1);});
 test('unfavorite returns the item to the general pile and undo puts it back',()=>{const a=[photo('f')];const fav=decide(initialState(),['f'],'favorite',0);const out=decide(fav,['f'],'unfavorite',1);assert.deepEqual(out.favorites,[]);assert.deepEqual(eligible(a,out,initialFilter).map(x=>x.id),['f']);assert.equal(out.history.at(-1).action,'unfavorite');const back=undo(out);assert.deepEqual(back.favorites,['f']);assert.equal(eligible(a,back,initialFilter).length,0);});
 test('favourites are never queued for deletion nor un-favourited when they are not favourites',()=>{const s=decide(initialState(),['f'],'favorite',0);assert.equal(decide(s,['f'],'discard',1),s);assert.equal(decide(s,['f'],'favorite',1),s);const plain=initialState();assert.equal(decide(plain,['x'],'unfavorite',1),plain);});
@@ -143,7 +143,7 @@ test('Favoritas counts every favourite (Photos and app), never in the general pi
   let s=reconcileLibrary(initialState(),lib);            // n1, n2, v from Photos
   s=decide(s,['a1'],'favorite',0);                        // one made in the app
   s=decide(s,['n1'],'keep',0);                            // a kept favourite waits in the pile...
-  const fav={...initialFilter,smart:'favorites'};
+  const fav={...initialFilter,kinds: ['favorites']};
   assert.equal(favoritesTotal(lib,s,fav,1),4);            // ...but still counts as a favourite
   assert.equal(favoritesTotal(lib,s,{...fav,media:'photo'},1),3);
   assert.deepEqual(eligible(lib,s,initialFilter,1).map(a=>a.id),['x']);

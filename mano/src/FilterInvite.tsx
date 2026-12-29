@@ -5,7 +5,7 @@ import { MOVE } from './Motion';
 import type { Finding } from './invite';
 import { formatNumber, t } from './i18n';
 
-const LINE: Partial<Record<Finding['smart'], (n: string) => string>> = {
+const LINE: Partial<Record<Finding['kind'], (n: string) => string>> = {
   similar: n => t('Encontré {n} fotos duplicadas', { n }),
   lowQuality: n => t('Encontré {n} fotos borrosas', { n }),
   screenshots: n => t('Tienes {n} capturas de pantalla', { n }),
@@ -18,11 +18,11 @@ const STAY_MS = 8000;
 export function FilterInvite({ found, done, open, close }: { found: Finding | null; done: boolean; open: () => void; close: () => void }) {
   const reduced = useReducedMotion();
   useEffect(() => { if (!found) return; const timer = setTimeout(close, STAY_MS); return () => clearTimeout(timer); }, [found]);
-  return <div className="invite-layer"><AnimatePresence>{found && <motion.button key={found.smart} type="button" className="invite" onClick={open}
+  return <div className="invite-layer"><AnimatePresence>{found && <motion.button key={found.kind} type="button" className="invite" onClick={open}
     initial={reduced ? { opacity: 0 } : { opacity: 0, y: -14, scale: .96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={reduced ? { opacity: 0 } : { opacity: 0, y: -10, transition: { ...MOVE, duration: .2 } }} transition={MOVE}
     drag={reduced ? false : 'y'} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: .6, bottom: .08 }} onDragEnd={(_, info) => { if (info.offset.y < -18 || info.velocity.y < -200) close(); }}>
-    <img src={`/assets/filters/${found.smart}.webp`} alt="" draggable={false}/>
-    <span role="status"><strong>{LINE[found.smart]?.(formatNumber(found.count))}</strong><small>{done ? t('Míralas en Filtros') : t('Sigo mirando. Míralas en Filtros')}</small></span>
+    <img src={`/assets/filters/${found.kind}.webp`} alt="" draggable={false}/>
+    <span role="status"><strong>{LINE[found.kind]?.(formatNumber(found.count))}</strong><small>{done ? t('Míralas en Filtros') : t('Sigo mirando. Míralas en Filtros')}</small></span>
     <CaretRightIcon size={16} weight="bold" className="flip-rtl" aria-hidden="true"/>
   </motion.button>}</AnimatePresence></div>;
 }

@@ -1,6 +1,6 @@
 # «Pídelo con tus palabras»: language | phrase | what it has to mean, on Thursday 24 December 2026
 # with the oldest photo on 15 June 2010. `a..b` dates; 1h 24h 7d 30d 1y presets; m: kind of file;
-# s: quick set; o: order; seal:none; #what is in it (`|` any of them, `!` none); ?not understood; ~understood, but no filter does it.
+# s: quick sets, `|` any of them, `+` all at once; o: order; seal:none; #what is in it (`|` any of them, `!` none); ?not understood; ~understood, but no filter does it.
 es | quiero revisar las fotos de hace 5 días y que solo sean fotos donde sale mi perrito | 2026-12-19..2026-12-19 #dog
 es | fotos de hace 5 días | 2026-12-19..2026-12-19
 es | fotos de los últimos 5 días | 2026-12-19..2026-12-24
@@ -95,7 +95,12 @@ es | que no salga nadie | #!people
 es | sin perros ni gatos | #!dog #!cat
 es | capturas que no sean de comida | s:screenshots #!food
 es | fotos que no sean capturas | ~no sean capturas
-es | capturas borrosas | s:screenshots ~borrosas
+es | capturas borrosas | s:screenshots+lowQuality
+es | capturas y borrosas | s:screenshots|lowQuality
+es | capturas, documentos o favoritas | s:screenshots|text|favorites
+es | duplicadas borrosas de ayer | s:similar+lowQuality 2026-12-23..2026-12-23
+en | blurry screenshots | s:screenshots+lowQuality
+en | screenshots and receipts | s:screenshots|text
 es | fotos de comida | #food
 es | la tarta del cumpleaños | #dessert #party
 es | atardecer en la playa del verano pasado | #sunset #beach ?verano pasado

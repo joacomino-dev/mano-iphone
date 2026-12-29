@@ -103,9 +103,6 @@ const table: Record<string, string> = {
   'Sello {level}: {rest}': 'スタンプ{level}：{rest}',
   'Incluir las que descansan': 'お休み中の写真も含める',
   'Las conservadas vuelven con menor frecuencia.': '残した写真は出てくる頻度が下がります。',
-  'Elige desde y hasta para aplicar': '開始と終了を選ぶと適用できます',
-  'La fecha inicial debe ir antes de la final': '開始日は終了日より前にしてください',
-  'Aplicar filtros': 'フィルタを適用',
   'No hay elementos seleccionados': '選択されている項目はありません',
   'Terminar': '完了',
   '{n} para eliminar': '削除予定{n}件',
@@ -685,5 +682,12 @@ const table: Record<string, string> = {
   'En {photos} tengo dudas. Respóndelas en Personas.': '{photos}で迷っています。「人物」で答えてください。',
   // Personas (1.4): name
   'Guardar': '保存',
+  // Filtros (1.4): several at once, nothing to confirm
+  'Resetear': 'リセット',
+  'No hay ninguna así. Quita algún filtro.': '該当する写真はありません。フィルタを1つ外してください。',
+  'Tienen que ser todo a la vez. Toca para que baste con una cosa.': 'すべてに当てはまる写真だけです。タップすると、どれか1つでよくなります。',
+  'Basta con una cosa. Toca para que sean todo a la vez.': 'どれか1つに当てはまる写真です。タップすると、すべてに当てはまる写真だけになります。',
+  'Basta con que salga una. Toca para que salgan juntas.': 'だれか1人が写っていれば表示します。タップすると、全員がいっしょの写真だけになります。',
+  'Tienen que salir juntas. Toca para que baste con una.': '全員がいっしょの写真だけです。タップすると、だれか1人でよくなります。',
 };
 export default table;

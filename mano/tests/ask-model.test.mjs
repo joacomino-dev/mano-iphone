@@ -56,7 +56,7 @@ test('content filters: all of them at once, «o» inside one, «sin»; a photo n
   assert.equal(pileCount(assets, state, filter, now), 2); assert.equal(setSummary(assets, state, filter, now).count, 2); assert.equal(assets.filter(gridMatch(state, filter, now, assets)).length, 2); assert.equal(filterScope(assets, state, filter, now).total, 2);
   // With a quick set and a date as well.
   const shots = [photo('a', ['dog'], { screenshot: true }), photo('b', ['dog'])];
-  assert.equal(pileCount(shots, state, { ...filter, smart: 'screenshots', dateRange: '1h' }, now), 1);
+  assert.equal(pileCount(shots, state, { ...filter, kinds: ['screenshots'], dateRange: '1h' }, now), 1);
 });
 
 test('a content filter survives being saved; what is not a known one does not', () => {

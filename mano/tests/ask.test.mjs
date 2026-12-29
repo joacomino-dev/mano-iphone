@@ -32,6 +32,9 @@ test('people of Personas can be named in a phrase', () => {
   // A name that is a date is a date, part of another word is nothing, and there is no filter to leave somebody out.
   assert.equal(who('fotos de abril').who, undefined); assert.equal(who('Anabel').who, undefined); assert.equal(who('sin Luis').who, undefined);
   assert.deepEqual(askFilter(who('Luis'), new Date()).who, ['l']);
+  // «O» is either of them; «y», both.
+  assert.equal(who('Ana o Luis').whoAny, true); assert.equal(who('Ana y Luis').whoAny, undefined); assert.equal(who('photos of Ana or Luis', 'en').whoAny, true); assert.equal(who('Ana').whoAny, undefined);
+  assert.equal(askFilter(who('Ana o Luis'), new Date()).whoAny, true);
   // Two people with the same first name: the first name alone says neither.
   assert.equal(understand('fotos de Ana', 'es', [{ id: 'a', name: 'Ana García' }, { id: 'z', name: 'Ana López' }]).who, undefined);
 });

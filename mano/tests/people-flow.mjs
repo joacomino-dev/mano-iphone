@@ -59,12 +59,12 @@ const jobs=[
   await page.locator('.person-fixed').getByRole('button',{name:'Deshacer'}).click();await page.waitForFunction(()=>window.appleFixture.calls.filter(c=>c.method==='answer').length===2);
  },{known:true}],
  ['a name in a phrase is a filter with its chip',async page=>{
-  await open(page,'Filtros');await page.locator('.strip-person').waitFor();const button=page.getByTestId('apply-filters'),all=await button.innerText();await page.locator('.ask-field input').fill('fotos de ana');
+  await open(page,'Filtros');await page.locator('.strip-person').waitFor();const button=page.getByTestId('filter-count'),all=await button.innerText();await page.locator('.ask-field input').fill('fotos de ana');
   await page.locator('.ask-chip').getByText('Ana').waitFor();assert.equal(await page.locator('.strip-person').getAttribute('aria-pressed'),'true');assert.notEqual(await button.innerText(),all);
   await page.locator('.ask-chip').click();await page.waitForFunction(()=>document.querySelector('.strip-person').getAttribute('aria-pressed')==='false');assert.equal(await button.innerText(),all);
  },{known:true}],
  ['forgetting asks first, and a filter of somebody forgotten does not stay on',async page=>{
-  await open(page,'Filtros');await page.locator('.strip-person').click();await page.getByTestId('apply-filters').click();await page.locator('.mano-sheet-body').waitFor({state:'detached'});
+  await open(page,'Filtros');await page.locator('.strip-person').click();await page.locator('.native-sheet>header button').click();await page.locator('.mano-sheet-body').waitFor({state:'detached'});
   await open(page);await page.locator('[data-person]').click();await page.getByRole('button',{name:'Olvidar a esta persona'}).click();assert.equal((await calls(page,'forget')).length,0);
   await page.getByRole('button',{name:'Olvidar',exact:true}).click();await page.waitForFunction(()=>!document.querySelector('[data-person]')&&document.querySelector('.is-unknown'));
   await tab(page,'Filtros').click();await page.waitForFunction(()=>!document.querySelector('.strip-person'));await page.keyboard.press('Escape');await page.locator('.photo-card.front').waitFor();
@@ -76,7 +76,7 @@ const jobs=[
   await page.locator('.people-welcome').waitFor();assert.equal((await calls(page,'erase')).length,1);await tab(page,'Filtros').click();assert.equal(await page.locator('.strip-person').count(),0);
  },{known:true}],
  ['a face touched in the photo held large leads to who it is',async page=>{
-  await open(page,'Filtros');await page.locator('.strip-person').click();await page.getByTestId('apply-filters').click();await page.locator('.mano-sheet-body').waitFor({state:'detached'});
+  await open(page,'Filtros');await page.locator('.strip-person').click();await page.locator('.native-sheet>header button').click();await page.locator('.mano-sheet-body').waitFor({state:'detached'});
   await page.locator('.photo-card.front').getByRole('button',{name:'Anclar',exact:true}).dispatchEvent('click');await page.getByRole('button',{name:'¿Quién sale?'}).click();
   await page.locator('.face-spot.is-known').click();await page.locator('.person-page').getByText('Ana',{exact:true}).waitFor();assert.equal(await page.locator('.inspection.is-pinned').count(),0);
  },{known:true}],

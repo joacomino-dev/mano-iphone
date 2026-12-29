@@ -12,7 +12,7 @@ const tidy = (parts: string[]) => parts.map(p => p.startsWith('#') && p.includes
 /** What a phrase was understood as, written like tests/fixtures/phrases.txt. */
 export function meaning(asked: Ask): string {
   const range = asked.when ? rangeOf(asked.when, EVAL_NOW, EVAL_FIRST) : {};
-  return tidy([range.dateRange === 'custom' ? `${range.from}..${range.to}` : range.dateRange, asked.media && `m:${asked.media}`, asked.smart && `s:${asked.smart}`, asked.order && `o:${asked.order}`, asked.seal && `seal:${asked.seal}`,
+  return tidy([range.dateRange === 'custom' ? `${range.from}..${range.to}` : range.dateRange, asked.media && `m:${asked.media}`, asked.kinds?.length && `s:${asked.kinds.join(asked.kindsAll ? '+' : '|')}`, asked.order && `o:${asked.order}`, asked.seal && `seal:${asked.seal}`,
     ...asked.about.map(a => `#${a}`), ...asked.unknown.map(u => `?${u.toLowerCase()}`), ...asked.cannot.map(u => `~${u.toLowerCase()}`)].filter((p): p is string => !!p)) || '-';
 }
 export function readPhrases(text: string): Phrase[] {

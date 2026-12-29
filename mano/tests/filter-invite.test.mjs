@@ -19,7 +19,7 @@ test('whoever has opened the filters is not invited again', () => {
 });
 test('it only speaks with something to show, and asks for more while still looking', () => {
   assert.equal(finding(shots(WORTH - 1), emptyState(), true, now), null);
-  assert.deepEqual(finding(shots(WORTH), emptyState(), true, now), { smart: 'screenshots', count: WORTH });
+  assert.deepEqual(finding(shots(WORTH), emptyState(), true, now), { kind: 'screenshots', count: WORTH });
   assert.equal(finding(shots(WORTH), emptyState(), false, now), null);
-  assert.deepEqual(finding(shots(WORTH_EARLY), emptyState(), false, now), { smart: 'screenshots', count: WORTH_EARLY });
+  assert.deepEqual(finding(shots(WORTH_EARLY), emptyState(), false, now), { kind: 'screenshots', count: WORTH_EARLY });
 });

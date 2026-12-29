@@ -1,6 +1,6 @@
 import { AR_PAIRS, JA_UNITS, PACKS, type Ago, type Pack, type Unit } from './askWords.ts';
 import { CONCEPT_IDS, normalizeAbout, type ConceptId } from './concepts.ts';
-import { initialFilter, type Filter, type Order, type Smart } from './domain.ts';
+import { initialFilter, normalizeKinds, type Filter, type Kind, type Order } from './domain.ts';
 import type { Lang } from './i18n.ts';
 
 /** «Fotos de hace 5 días donde sale mi perrito» as filters (user, 2026-12-24). Everything here is
@@ -16,7 +16,7 @@ export type Base = { k: 'ago'; unit: Unit; n: number } | { k: 'date'; y?: number
  * long ago. `from`, `after`, `before`, `until`: seen from that stretch. */
 export type Mode = 'that' | 'rolling' | 'older' | 'from' | 'after' | 'before' | 'until';
 export type When = { base: Base; mode: Mode; to?: Base } | { hours: 1 | 24 };
-export type Ask = { when?: When; media?: Exclude<Filter['media'], 'all'>; smart?: Exclude<Smart, 'all'>; order?: Order; seal?: 'none'; about: string[]; who?: string[]; unknown: string[]; cannot: string[] };
+export type Ask = { when?: When; media?: Exclude<Filter['media'], 'all'>; kinds?: Kind[]; kindsAll?: boolean; order?: Order; seal?: 'none'; about: string[]; who?: string[]; whoAny?: boolean; unknown: string[]; cannot: string[] };
 
 /* ---------- Dates ---------- */
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -254,13 +254,18 @@ export function ask(text: string, lang: Lang): Ask {
   }
 
   /* Kinds of file, quick sets and order. */
-  take(pack.heavy, () => { out.smart = 'heavy'; });
-  for (const [smart, source] of Object.entries(pack.smart) as [Exclude<Smart, 'all'>, string][]) take(source, ({ start, end }) => {
-    const no = refusal(start, end);
-    // Only one quick set fits, and none can be left out: what does not fit is said.
-    if (no || out.smart && out.smart !== smart) { refused.push([no?.[0] ?? start, no ? Math.max(end, no[1]) : end]); return; }
-    out.smart = smart;
+  const kinds: { kind: Kind; start: number; end: number }[] = [];
+  take(pack.heavy, ({ start, end }) => { kinds.push({ kind: 'heavy', start, end }); });
+  for (const [kind, source] of Object.entries(pack.smart) as [Kind, string][]) take(source, ({ start, end }) => {
+    // None can be left out: what does not fit is said.
+    const no = refusal(start, end); if (no) refused.push([no[0], Math.max(end, no[1])]); else kinds.push({ kind, start, end });
   }, 'word');
+  if (kinds.length) {
+    kinds.sort((a, b) => a.start - b.start); out.kinds = normalizeKinds(kinds.map(one => one.kind));
+    // «Capturas borrosas» are both things at once; «capturas y borrosas» or «capturas, borrosas», either.
+    const joint = new RegExp(spaced ? `(?<![\\p{L}\\p{N}])(?:${pack.and}|${pack.or})(?![\\p{L}\\p{N}])` : `(?:${pack.and}|${pack.or})`, 'u');
+    if (out.kinds.length > 1 && kinds.slice(1).every((one, i) => { const last = kinds[i]; return one.kind === last.kind || !joint.test(s.slice(last.end, one.start)) && !/[,;、،/+]/.test(input.slice(from[last.end - 1] + 1, from[one.start])); })) out.kindsAll = true;
+  }
   take(pack.only, ({ end }) => /[\p{L}\p{N}\u0001\u0002]/u.test(s.slice(end)) ? false : void (out.media = 'photo'));
   take(pack.media.live, () => { out.media = 'live'; });
   // «Fotos y vídeos» is everything.
@@ -291,12 +296,12 @@ export function ask(text: string, lang: Lang): Ask {
 }
 
 const size = (a: Ask) => a.unknown.join(' ').length;
-const got = (a: Ask) => !!(a.when || a.media || a.smart || a.order || a.seal || a.about.length || a.who?.length);
+const got = (a: Ask) => !!(a.when || a.media || a.kinds?.length || a.order || a.seal || a.about.length || a.who?.length);
 /** People of «Personas» named in a phrase, and the phrase without them. The first name is enough when it is
  * only one person's. A name that is also a date («Abril») stays a date, and «sin Ana» is not a filter there is. */
 export type Named = { id: string; name: string };
-export function namesIn(text: string, people: readonly Named[], lang: Lang): { rest: string; who: string[] } {
-  const who: string[] = []; let rest = text;
+export function namesIn(text: string, people: readonly Named[], lang: Lang): { rest: string; who: string[]; any?: boolean } {
+  const who: string[] = [], spots: [number, number][] = [], whole = plain(text); let rest = text;
   const firsts = people.map(one => plain(one.name.trim().split(/\s+/)[0]).s.trim());
   const calls = people.flatMap((one, i) => { const whole = plain(one.name).s.trim(); return [[one.id, whole] as const, ...(firsts[i] !== whole && firsts.filter(other => other === firsts[i]).length === 1 ? [[one.id, firsts[i]] as const] : [])]; })
     .filter(([, name]) => name.length > 1 && !ask(name, lang).when).sort((a, b) => b[1].length - a[1].length);
@@ -304,14 +309,17 @@ export function namesIn(text: string, people: readonly Named[], lang: Lang): { r
     const { s, from } = plain(rest), spaced = !/[\u3040-\u30ff\u4e00-\u9fff]/.test(name), safe = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const m = new RegExp(spaced ? `(?<![\\p{L}\\p{N}])${safe}(?: s(?![\\p{L}\\p{N}]))?(?![\\p{L}\\p{N}])` : `${safe}(?:さん|ちゃん|くん|君)?`, 'u').exec(s); if (!m) continue;
     if (spaced && new RegExp(`(?<![\\p{L}\\p{N}])(?:${PACKS[lang].not}) *$`, 'u').test(s.slice(0, m.index))) continue;
-    if (!who.includes(id)) who.push(id);
+    if (!who.includes(id)) { who.push(id); const at = new RegExp(spaced ? `(?<![\\p{L}\\p{N}])${safe}(?![\\p{L}\\p{N}])` : safe, 'u').exec(whole.s); if (at) spots.push([at.index, at.index + at[0].length]); }
     const a = from[m.index], b = from[m.index + m[0].length] ?? rest.length; rest = `${rest.slice(0, a)} ${rest.slice(b)}`;
   }
-  return { rest: who.length ? rest.replace(/ {2,}/g, ' ').trim() : text, who };
+  // «Ana o Luis» is either; «Ana y Luis», both in the same photo.
+  spots.sort((a, b) => a[0] - b[0]);
+  const any = spots.length > 1 && spots.slice(1).some(([start], i) => new RegExp(`(?:^|[^\\p{L}\\p{N}])(?:${PACKS[lang].or})(?:[^\\p{L}\\p{N}]|$)`, 'u').test(whole.s.slice(spots[i][1], start)));
+  return { rest: who.length ? rest.replace(/ {2,}/g, ' ').trim() : text, who, ...(any ? { any } : {}) };
 }
 /** In the app's language, or in another one if that one understands it better. */
 export function understand(text: string, lang: Lang, people: readonly Named[] = []): Ask {
-  if (people.length) { const { rest, who } = namesIn(text, people, lang); if (who.length) return { ...understand(rest, lang), who }; }
+  if (people.length) { const { rest, who, any } = namesIn(text, people, lang); if (who.length) return { ...understand(rest, lang), who, ...(any ? { whoAny: true } : {}) }; }
   const first = ask(text, lang); if (!first.unknown.length) return first;
   let best = first;
   for (const other of Object.keys(PACKS) as Lang[]) if (other !== lang) { const try_ = ask(text, other); if (got(try_) && size(try_) < size(best) * .6) best = try_; }
@@ -328,6 +336,6 @@ export function warmAsk(lang: Lang, wait: (run: () => void) => void) {
 
 /** The phrase as the whole filter: nothing from before stays unsaid. Only Modo Geek is kept. */
 export function askFilter(asked: Ask, now: Date, first?: Date, geek?: boolean): Filter {
-  return { ...initialFilter, ...(geek ? { geek } : {}), ...(asked.when ? rangeOf(asked.when, now, first) : {}), ...(asked.media ? { media: asked.media } : {}), ...(asked.smart ? { smart: asked.smart } : {}),
-    ...(asked.order ? { order: asked.order } : {}), ...(asked.seal ? { seal: asked.seal } : {}), ...(asked.about.length ? { about: asked.about } : {}), ...(asked.who?.length ? { who: asked.who } : {}) };
+  return { ...initialFilter, ...(geek ? { geek } : {}), ...(asked.when ? rangeOf(asked.when, now, first) : {}), ...(asked.media ? { media: asked.media } : {}), ...(asked.kinds?.length ? { kinds: asked.kinds, ...(asked.kindsAll ? { kindsAll: true } : {}) } : {}),
+    ...(asked.order ? { order: asked.order } : {}), ...(asked.seal ? { seal: asked.seal } : {}), ...(asked.about.length ? { about: asked.about } : {}), ...(asked.who?.length ? { who: asked.who, ...(asked.whoAny ? { whoAny: true } : {}) } : {}) };
 }
