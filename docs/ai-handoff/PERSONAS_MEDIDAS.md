@@ -40,6 +40,19 @@ Son 181 caras de perfil: una pesa 0,55 puntos. Casi todas las dudas son de otra 
 
 A esto hay que sumar los perfiles que no encuentra nadie: 13 de 3.503 (0,4 %). El «momento» no entra en estas cifras: las fotos públicas no dicen cuándo se hicieron.
 
+**Con fotos enteras** (CW-CL-115, ejecución 52435860508): en vez de recortes ya preparados, el Swift de la app busca la cara en la foto, la endereza y decide. En un Mac arm64, con 79 personas y 5 ejemplos:
+
+| Preguntas | Se escapan: frente / perfil / otra época / total | Ajenas dudosas o seguras por 1.000 | Dudas por persona |
+|---|---|---|---|
+| 0 | 0,00 / 3,19 / 1,22 / 0,94 % | 18,1 | 74,5 |
+| 10 | 0,00 / 4,79 / 1,22 / 1,25 % | 5,7 | 23,5 |
+| 20 (19,3 de media) | 0,00 / 4,79 / 1,22 / 1,25 % | 1,3 | 5,3 |
+
+- **El 1 % se cumple sin preguntas (0,94 %) y no después de ellas (1,25 %).** Los perfiles siguen por encima.
+- Aparte, no encuentra ninguna cara en 21 de 2.183 perfiles (0,96 %). De frente y de otra época las encuentra todas (2.844 y 476).
+- Grupos de 5 o más caras: 206; 3 llevan a alguien ajeno (5 caras de 2.104).
+- Tiempo: 223 ms por foto en ese Mac, solo con el procesador. No dice lo que tardará un iPhone.
+
 **¿Hacen falta los dos?** SFace solo, con los límites anteriores (0,9 y −1,3) y 20 preguntas: 0,96 % se escapa y 1,9 ajenas por 1.000. Los dos juntos: 0,84 % y 0,8. En los grupos, SFace solo mezcla a 19 y los dos a 6. AuraFace aporta poco de perfil y bastante en no confundir a gente distinta.
 
 **Caras pequeñas** (perfil, 10 ajenas por 1.000): a 32 px se escapa el 6,2 %; a 24 px, el 7,8 %. AuraFace solo: 10,0 y 13,2 %. De frente, 0,14 % en los dos tamaños.

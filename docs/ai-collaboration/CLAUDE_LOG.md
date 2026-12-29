@@ -1440,3 +1440,17 @@ El usuario rechaza que se escapen los perfiles («busca una solución y haz que 
 - **Compilación**: la app entera compila para iPhone con Xcode 26.6 (ejecución 52435499981, sobre `31f281b`); IPA sin firmar.
 - **Pendiente de decidir el usuario**: YuNet (MIT) y SFace (Apache 2.0, sin decir con qué fotos se entrenó) dentro de la app.
 - **Sin probar en un iPhone**: caras reales, velocidad, batería, memoria y la regla del momento.
+
+## CW-CL-115 — Vídeos de cualquier tamaño y avisos que no tapan la foto (2026-12-29)
+El usuario pide armar la 1.4 para probarla en su iPhone, y dos arreglos: a un amigo un vídeo muy grande le decía «Es muy largo para verlo aquí» y el aviso le tapaba el vídeo. «Que se pueda ver cualquier tamaño de video ahí y que solo diga descargando video. Cualquier notificación no te tiene que tapar nunca las fotos.»
+- **Causa**: la app copiaba cada vídeo a su caché y rechazaba los de más de 512 MB.
+- **Vídeos** (`VideoStream.swift`, `PhotoLibrary.swift`): los de más de 512 MB, o los que no caben en la copia, se leen del archivo de Fotos, a trozos y sin copiarlos. Ya no existen `VIDEO_TOO_LARGE` ni `VIDEO_CACHE_FULL`.
+- **Medido en un Mac** (`video-stream.yml`, ejecución 52440201873): un vídeo inventado de 3.005 MB se reproduce 24 s, salta al 90 % y sigue, con 144 MB de memoria como máximo. Es el WebKit del Mac, no el de un iPhone.
+- **Texto único**: «Descargando vídeo… 43 %», en 7 idiomas. Fallos: «No se pudo descargar» y Reintentar.
+- **Avisos fuera de la imagen**. `CardNote.tsx` (nuevo): etiqueta de papel que cuelga del pie de la carta; en la vista grande, encima de la foto. `NoticeStrip` (antes `CenterNotice`): franja sobre la barra de progreso. `ErrorAlert`: ocupa su sitio y la carta se encoge. El anillo de iCloud va en el margen de la Polaroid. «5 fotos», «Mejor toma» y la sugerencia de Filtros también salen de la foto.
+- **Regla nueva del usuario**: ningún aviso se dibuja sobre una foto o un vídeo. La vigila `tests/notices-flow.mjs`: 53 situaciones en 390×844 y 375×667 (pila, Fototeca y vista grande).
+- Siguen encima de la imagen, porque no son avisos: controles, sellos, letras de VHS y el destello de play o pausa.
+- Evidencia: 209 unitarias, runtime 28, `tsc`, builds web y nativa, 25 flujos, Playwright 41 y web 4. La app compila para iPhone (ejecución 52440229106, sobre `c04788c`). Capturas a 390 y 375 px en español.
+- **Personas con fotos enteras**: tabla nueva en `PERSONAS_MEDIDAS.md`. Se escapa el 0,94 % sin preguntas y el 1,25 % después de 10.
+- **Sin probar en un iPhone**: nada de la 1.4, incluidos estos arreglos.
+- Impacto para Codex: `InlineVideo` acepta `noteAt` y `CloudBadge` acepta `at`, el sitio de sus notas en la vista grande. Un aviso nuevo debe usar `CardNote`, `NoticeStrip` o `ErrorAlert` y entrar en la prueba.

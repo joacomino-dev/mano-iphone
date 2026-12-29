@@ -420,8 +420,6 @@ const table: Record<string, string> = {
   "Fotos no confirmó la creación del álbum.": "写真アプリがアルバムの作成を確認できませんでした。",
   "Sin conexión con iCloud. Inténtalo con conexión.": "iCloudに接続できません。オンラインで再試行してください。",
   "No se pudo abrir el vídeo.": "ビデオを開けませんでした。",
-  "El vídeo supera 512 MB. Puedes abrirlo con el reproductor de Fotos.": "ビデオは512 MBを超えています。写真アプリのプレーヤーで開けます。",
-  "La caché de vídeos de esta sesión está llena. Termina la sesión para liberar espacio.": "このセッションのビデオキャッシュがいっぱいです。セッションを終了して空き容量を確保してください。",
   "Preparación cancelada.": "準備がキャンセルされました。",
   "El archivo del vídeo no está disponible. Comprueba iCloud y reintenta.": "ビデオファイルを利用できません。iCloudを確認して再試行してください。",
   "No se pudo guardar el vídeo para reproducirlo. Comprueba el espacio libre y reintenta.": "再生用のビデオを保存できませんでした。空き容量を確認して再試行してください。",

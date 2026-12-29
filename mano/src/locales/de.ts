@@ -416,8 +416,6 @@ const table: Record<string, string> = {
   "Fotos no confirmó la creación del álbum.": "Fotos hat die Erstellung des Albums nicht bestätigt.",
   "Sin conexión con iCloud. Inténtalo con conexión.": "Keine Verbindung zu iCloud. Versuche es erneut, wenn du online bist.",
   "No se pudo abrir el vídeo.": "Das Video konnte nicht geöffnet werden.",
-  "El vídeo supera 512 MB. Puedes abrirlo con el reproductor de Fotos.": "Das Video ist größer als 512 MB. Du kannst es im Player von Fotos öffnen.",
-  "La caché de vídeos de esta sesión está llena. Termina la sesión para liberar espacio.": "Der Video-Cache dieser Sitzung ist voll. Beende die Sitzung, um Speicher freizugeben.",
   "Preparación cancelada.": "Vorbereitung abgebrochen.",
   "El archivo del vídeo no está disponible. Comprueba iCloud y reintenta.": "Die Videodatei ist nicht verfügbar. Prüfe iCloud und versuche es erneut.",
   "No se pudo guardar el vídeo para reproducirlo. Comprueba el espacio libre y reintenta.": "Das Video konnte nicht zur Wiedergabe gespeichert werden. Prüfe den freien Speicher und versuche es erneut.",
