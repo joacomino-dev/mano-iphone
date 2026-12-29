@@ -33,7 +33,8 @@ jobs:
           mkdir -p build
           swiftc ios/App/App/SignatureIndex.swift tests/swift/main.swift -o build/signature-tests
           build/signature-tests
-          swiftc -swift-version 5 -O ios/App/App/FaceMath.swift ios/App/App/FaceStore.swift ios/App/App/FaceBook.swift tests/swift-faces/main.swift -o build/faces-tests
+          swiftc -swift-version 5 -O ios/App/App/FaceMath.swift ios/App/App/FaceVeil.swift ios/App/App/FaceStore.swift ios/App/App/FaceBook.swift tests/swift-faces/main.swift -o build/faces-tests
+          swiftc -swift-version 5 -O ios/App/App/FaceMath.swift ios/App/App/FaceVeil.swift tests/swift-faces/veil/main.swift -o build/veil-tests && ./build/veil-tests
           build/faces-tests
       - name: Build and sync native assets
         run: npm run sync:ios

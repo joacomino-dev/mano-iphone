@@ -84,6 +84,8 @@ struct FaceTable {
         for v in packed { sum += Float(v) * Float(v) }
         rows.append(contentsOf: packed); scale.append(sum > 0 ? 1 / sum.squareRoot() : 0); count += 1
     }
+    /// A row of another table, as it is.
+    mutating func append(_ other: FaceTable, _ row: Int) { rows.append(contentsOf: other.rows[row * FaceMath.size..<(row + 1) * FaceMath.size]); scale.append(other.scale[row]); count += 1 }
     func row(_ index: Int) -> [Float] {
         let k = scale[index], start = index * FaceMath.size
         return (0..<FaceMath.size).map { Float(rows[start + $0]) * k }
@@ -295,6 +297,8 @@ struct FaceCrowd {
         }
         mean = m; deviation = d
     }
+    /// The same crowd, for faces that are not in the table.
+    func apart(_ others: FaceTable) -> FaceCrowd { var c = self; c.mean = []; c.deviation = []; c.measure(others); return c }
     func figures(_ center: [Float]) -> (Float, Float) {
         guard count > 0 else { return FaceCrowd.usual }
         var one = FaceTable(); one.append(FaceMath.pack(center))
@@ -321,6 +325,8 @@ struct FaceSearch {
     }
     var yes: [Int], no: [Int]
     private(set) var scores: [Float] = [], limits: [Float] = []
+    /// What it was told and what it taught itself with, the last time it went over everything.
+    private var examples: [Int] = []
 
     init(yes: [Int], no: [Int]) { self.yes = yes; self.no = no }
 
@@ -329,18 +335,31 @@ struct FaceSearch {
         limits = clearness.map(FaceSearch.limit)
         guard !yes.isEmpty, crowd.mean.count >= table.count else { scores = [Float](repeating: -99, count: table.count); return }
         let answered = Set(yes + no)
-        var found = pass(table, crowd, yes)
+        var found = pass(table, crowd, yes); examples = yes
         // What it is certain of teaches it the rest: other ages, other angles.
         let own = found.indices.filter { found[$0] >= FaceSearch.sure + 1 && !answered.contains($0) }.sorted { found[$0] > found[$1] }.prefix(40)
-        if !own.isEmpty { found = pass(table, crowd, yes + own) }
+        if !own.isEmpty { examples = yes + own; found = pass(table, crowd, examples) }
         for i in yes { found[i] = 99 }
         for i in no { found[i] = -99 }
         scores = found
     }
-    private func pass(_ table: FaceTable, _ crowd: FaceCrowd, _ examples: [Int]) -> [Float] {
-        let k = examples.count, few = min(3, k), center = table.center(examples), (m, d) = crowd.figures(center)
+    /// The rows added since: with what it already knows, without going over the rest again.
+    mutating func grow(_ table: FaceTable, _ crowd: FaceCrowd, _ clearness: [Float]) {
+        let from = scores.count
+        guard from < table.count else { return }
+        var fresh = FaceTable(); for row in from..<table.count { fresh.append(table, row) }
+        scores += judge(fresh, table, crowd); limits += clearness[from..<table.count].map(FaceSearch.limit)
+    }
+    /// How much faces that are not in the table look like them.
+    func judge(_ others: FaceTable, _ table: FaceTable, _ crowd: FaceCrowd) -> [Float] {
+        guard !examples.isEmpty, others.count > 0 else { return [Float](repeating: -99, count: others.count) }
+        return pass(others, crowd.apart(others), examples, from: table)
+    }
+    /// Every face of `table` against the examples, that are rows of `source`.
+    private func pass(_ table: FaceTable, _ crowd: FaceCrowd, _ examples: [Int], from source: FaceTable? = nil) -> [Float] {
+        let source = source ?? table, k = examples.count, few = min(3, k), center = source.center(examples), (m, d) = crowd.figures(center)
         var z = [Float](repeating: 0, count: table.count), closest = z
-        table.products(with: examples.flatMap { table.row($0) } + center) { first, height, p in
+        table.products(with: examples.flatMap { source.row($0) } + center) { first, height, p in
             for r in 0..<height {
                 let line = p + r * (k + 1); var top = SIMD3<Float>(repeating: -2)
                 for q in 0..<k {
@@ -357,7 +376,7 @@ struct FaceSearch {
         guard !no.isEmpty else { return z }
         // A face closer to a «No» than to every «Yes» is held back: this is what tells siblings apart.
         let typical = crowd.deviation.reduce(0, +) / Float(max(1, crowd.deviation.count)), width = no.count
-        table.products(with: no.flatMap { table.row($0) }) { first, height, p in
+        table.products(with: no.flatMap { source.row($0) }) { first, height, p in
             for r in 0..<height {
                 var near: Float = -2
                 for q in 0..<width { near = max(near, p[r * width + q]) }

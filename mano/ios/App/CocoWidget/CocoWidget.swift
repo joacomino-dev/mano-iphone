@@ -1,12 +1,14 @@
 import AppIntents
 import Photos
+import Security
 import SwiftUI
 import WidgetKit
 
 /// «Revisar fotos» (user, 2026-12-22): one of the person's favourites as a Polaroid, another
 /// every hour, and four buttons that open CocoWash with the last hour, day, week or month.
 /// The photos are read here, from Photos, on the phone: nothing is copied, sent or downloaded
-/// from iCloud. Without permission, favourites, or when the option is off, Coqui poses instead.
+/// from iCloud. Without permission, favourites, or when the option is off, Coqui poses instead; also while
+/// somebody's face is covered in the app, because here nobody looks at who is in the photo.
 private enum Reach: String, CaseIterable, Identifiable {
     case hour = "1h", day = "24h", week = "7d", month = "30d"
     var id: String { rawValue }
@@ -107,8 +109,14 @@ struct PolaroidProvider: AppIntentTimelineProvider {
         return Timeline(entries: entries, policy: .after(now + Double(max(entries.count, 2)) * Self.hour))
     }
 
+    /// Left there by the app (FaceGuard.remember). Whatever is not a clear no counts as a yes; without the
+    /// shared keychain (builds that are not signed) the app has nowhere to say it.
+    private var covered: Bool {
+        let item: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "work.joaquin.cocowash.veil", kSecAttrAccount as String: "veil"]
+        return ![errSecItemNotFound, errSecMissingEntitlement].contains(SecItemCopyMatching(item as CFDictionary, nil))
+    }
     private func shows(_ options: PolaroidOptions, _ context: Context) -> Bool {
-        options.favorites && (context.family == .systemSmall || context.family == .systemMedium)
+        options.favorites && !covered && (context.family == .systemSmall || context.family == .systemMedium)
     }
 }
 

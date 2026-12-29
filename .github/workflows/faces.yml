@@ -33,10 +33,11 @@ jobs:
       - name: Storage, groups and questions
         run: |
           mkdir -p build
-          swiftc -swift-version 5 -O ios/App/App/FaceMath.swift ios/App/App/FaceStore.swift ios/App/App/FaceBook.swift tests/swift-faces/main.swift -o build/faces-tests
+          swiftc -swift-version 5 -O ios/App/App/FaceMath.swift ios/App/App/FaceVeil.swift ios/App/App/FaceStore.swift ios/App/App/FaceBook.swift tests/swift-faces/main.swift -o build/faces-tests
+          swiftc -swift-version 5 -O ios/App/App/FaceMath.swift ios/App/App/FaceVeil.swift tests/swift-faces/veil/main.swift -o build/veil-tests && ./build/veil-tests
           build/faces-tests
       - name: Swift for iOS
-        run: xcrun -sdk iphoneos swiftc -swift-version 5 -typecheck -target arm64-apple-ios17.0 ios/App/App/FaceMath.swift ios/App/App/FaceStore.swift ios/App/App/FaceBook.swift ios/App/App/FaceEye.swift ios/App/App/FaceModel.swift
+        run: xcrun -sdk iphoneos swiftc -swift-version 5 -typecheck -target arm64-apple-ios17.0 ios/App/App/FaceMath.swift ios/App/App/FaceVeil.swift ios/App/App/FaceStore.swift ios/App/App/FaceBook.swift ios/App/App/FaceEye.swift ios/App/App/FaceModel.swift ios/App/App/FaceGuard.swift
       - uses: actions/cache@v4
         with:
           path: |

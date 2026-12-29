@@ -26,6 +26,8 @@
 		A1000000000000000000A50B /* FaceEye.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000A50C /* FaceEye.swift */; };
 		A1000000000000000000A50D /* FaceModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000A50E /* FaceModel.swift */; };
 		A1000000000000000000A50F /* FacesPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000A510 /* FacesPlugin.swift */; };
+		A1000000000000000000A511 /* FaceVeil.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000A512 /* FaceVeil.swift */; };
+		A1000000000000000000A513 /* FaceGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000A514 /* FaceGuard.swift */; };
 		B20000000000000000000001 /* PhotosSmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000002 /* PhotosSmokeTests.swift */; };
 		A10000000000000000000003 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000004 /* PrivacyInfo.xcprivacy */; };
 		A10000000000000000000001 /* PhotoLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000002 /* PhotoLibrary.swift */; };
@@ -85,6 +87,8 @@
 		A1000000000000000000A50C /* FaceEye.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceEye.swift; sourceTree = "<group>"; };
 		A1000000000000000000A50E /* FaceModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceModel.swift; sourceTree = "<group>"; };
 		A1000000000000000000A510 /* FacesPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FacesPlugin.swift; sourceTree = "<group>"; };
+		A1000000000000000000A512 /* FaceVeil.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceVeil.swift; sourceTree = "<group>"; };
+		A1000000000000000000A514 /* FaceGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceGuard.swift; sourceTree = "<group>"; };
 		B20000000000000000000002 /* PhotosSmokeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotosSmokeTests.swift; sourceTree = "<group>"; };
 		B20000000000000000000003 /* ManoUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ManoUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000004 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -196,6 +200,8 @@
 				A1000000000000000000A50C /* FaceEye.swift */,
 				A1000000000000000000A50E /* FaceModel.swift */,
 				A1000000000000000000A510 /* FacesPlugin.swift */,
+				A1000000000000000000A512 /* FaceVeil.swift */,
+				A1000000000000000000A514 /* FaceGuard.swift */,
 				A1000000000000000000A5F2 /* VideoStream.swift */,
 				A10000000000000000000020 /* VideoByteRange.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
@@ -374,6 +380,8 @@
 				A1000000000000000000A50B /* FaceEye.swift in Sources */,
 				A1000000000000000000A50D /* FaceModel.swift in Sources */,
 				A1000000000000000000A50F /* FacesPlugin.swift in Sources */,
+				A1000000000000000000A511 /* FaceVeil.swift in Sources */,
+				A1000000000000000000A513 /* FaceGuard.swift in Sources */,
 				A1000000000000000000A5F1 /* VideoStream.swift in Sources */,
 				A10000000000000000000019 /* VideoByteRange.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
@@ -583,6 +591,7 @@
 			baseConfigurationReference = 958DCC722DB07C7200EA8C5F /* debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 48;
 				INFOPLIST_FILE = App/Info.plist;
@@ -607,6 +616,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 48;
 				INFOPLIST_FILE = App/Info.plist;
@@ -630,6 +640,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = CocoWidget/CocoWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 48;
 				INFOPLIST_FILE = CocoWidget/Info.plist;
@@ -649,6 +660,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = CocoWidget/CocoWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 48;
 				INFOPLIST_FILE = CocoWidget/Info.plist;

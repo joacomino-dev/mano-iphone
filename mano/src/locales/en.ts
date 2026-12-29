@@ -715,5 +715,8 @@ const table: Record<string, string> = {
   'Ahora no': 'Not now',
   // FacesAsk.tsx, shorter
   'CocoWash mira las caras de tu fototeca. Así ves las fotos de una persona o le tapas la cara.': 'CocoWash looks at the faces in your library, so you can see one person’s photos or cover their face.',
+  // FaceGuard.swift: what cannot be shown while somebody is covered
+  'No se pudo mirar quién sale en esta foto.': 'Couldn’t check who is in this photo.',
+  'Sale alguien con la cara tapada.': 'Someone whose face is covered is in it.',
 };
 export default table;

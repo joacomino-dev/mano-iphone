@@ -42,6 +42,11 @@ test "$(winfo CFBundleIdentifier)" = work.joaquin.mano.widget
 test "$(winfo CFBundleShortVersionString)" = "$version"
 test "$(winfo CFBundleVersion)" = "$build"
 test "$(codesign -dv "$widget" 2>&1 | sed -n 's/^TeamIdentifier=//p')" = "$team"
+# What the app tells the widget: that somebody's face is covered (FaceGuard.swift).
+shared="$team.work.joaquin.mano.shared"
+codesign -d --entitlements :- "$widget" > "$work/widget.plist" 2>/dev/null
+test "$(ent keychain-access-groups:0)" = "$shared"
+test "$(/usr/libexec/PlistBuddy -c 'Print :keychain-access-groups:0' "$work/widget.plist")" = "$shared"
 for flag in CocoWashTestAds CocoWashDevelopmentReset; do
   if info "$flag" >/dev/null 2>&1; then echo "REFUSED: $flag in IPA" >&2; exit 1; fi
 done

@@ -8,8 +8,10 @@ tienda), firma con el **certificado de distribución gestionado por Apple en la 
 de la API de App Store Connect, comprueba la IPA firmada con `mano/scripts/verify-appstore-ipa.sh`
 (bundle, versión/build, perfil App Store, `get-task-allow=false`, arm64, iOS 17, IDs reales de AdMob,
 sin banderas de desarrollo) y la sube. **Nunca envía a revisión.** Esto sustituye, solo en CI, la
-regla anterior de no usar `-allowProvisioningUpdates`: sin Mac no hay llavero local, y el proyecto no
-tiene archivo de entitlements, así que el perfil App Store que crea Xcode no añade capacidades.
+regla anterior de no usar `-allowProvisioningUpdates`: sin Mac no hay llavero local. Los únicos
+entitlements propios (1.4) son un grupo de llavero compartido entre la app y su widget
+(`work.joaquin.mano.shared`): no es una capacidad que se dé de alta en el portal y solo dice si hay
+alguien con la cara tapada.
 `scripts/archive-apple-release.sh` sigue siendo la vía local en un Mac.
 
 **Personas (1.4)**: la opción `personas` mete los modelos de caras dentro de la app (unos 57 MB más). Es solo para probar: sin ella,

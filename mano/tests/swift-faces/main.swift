@@ -31,12 +31,12 @@ var book = try FaceBook(support: root)
 func face(_ asset: String, _ print: [Float], x: Double = 0.4, pixels: Double = 120, clear: Double = 12) -> StoredFace {
     StoredFace(asset: asset, box: [x, 0.3, 0.2, 0.25], points: [Double](repeating: 0.5, count: 10), pixels: pixels, quality: 0.5, clear: clear, print: FaceMath.pack(print)) }
 var who: [String: String] = [:]
-func shoot(_ name: String, _ person: [Float], _ count: Int) throws { for i in 0..<count { let id = "\(name)-\(i)"; who[id] = name; try book.save(id, stamp: 1, small: false, found: [face(id, photo(of: person))]) } }
+func shoot(_ name: String, _ person: [Float], _ count: Int) throws { for i in 0..<count { let id = "\(name)-\(i)"; who[id] = name; try book.save(id, stamp: 1, found: [face(id, photo(of: person))]) } }
 try shoot("ana", ana, 30); try shoot("leo", leo, 20); try shoot("eva", eva, 12)
-for i in 0..<300 { let id = "x-\(i)"; who[id] = "x"; try book.save(id, stamp: 1, small: false, found: [face(id, somebody())]) }
-try book.save("none", stamp: 1, small: false, found: [])
+for i in 0..<300 { let id = "x-\(i)"; who[id] = "x"; try book.save(id, stamp: 1, found: [face(id, somebody())]) }
+try book.save("none", stamp: 1, found: [])
 let small = StoredFace(asset: "tiny", box: [0.1, 0.1, 0.01, 0.01], points: [], pixels: 12, quality: 0, print: [])
-try book.save("tiny", stamp: 1, small: false, found: [small])
+try book.save("tiny", stamp: 1, found: [small])
 check(book.seen.count == 364 && book.faces == 362, "looked at \(book.seen.count), faces \(book.faces)")
 
 let ideas = try book.suggestions()
@@ -64,16 +64,16 @@ check(Set(both[0].sure).isDisjoint(with: both[1].sure), "sisters are not the sam
 check(both[1].sure.filter { who[$0] == "eva" }.count >= 10, "and the second is found too: \(both[1].sure.count)")
 
 // Two faces in one photo, each with its own.
-try book.save("both", stamp: 1, small: false, found: [face("both", photo(of: ana), x: 0.1), face("both", photo(of: leo), x: 0.6)])
+try book.save("both", stamp: 1, found: [face("both", photo(of: ana), x: 0.1), face("both", photo(of: leo), x: 0.6)])
 let here = try book.here("both")
 check(here.count == 2 && here[0].person == id && here[1].person == nil && here[1].known, "who is in this photo")
 check(try book.here("tiny").first?.known == false, "too small to say")
 
 // The same moment: a face nobody could tell, while she was certainly there, is a doubt, and is not asked about.
 let party = 1_700_000_000.0
-try book.save("party", stamp: 1, small: false, taken: party, found: [face("party", photo(of: ana))])
-for (name, minutes, clear) in [("behind", 20.0, 6.0), ("later", 300, 6), ("stranger", 20, 12)] { try book.save(name, stamp: 1, small: false, taken: party + minutes * 60, found: [face(name, noise(), clear: clear)]) }
-try book.save("beside", stamp: 1, small: false, taken: party + 60, found: [face("beside", photo(of: ana), x: 0.1), face("beside", noise(), x: 0.6, clear: 6)])
+try book.save("party", stamp: 1, taken: party, found: [face("party", photo(of: ana))])
+for (name, minutes, clear) in [("behind", 20.0, 6.0), ("later", 300, 6), ("stranger", 20, 12)] { try book.save(name, stamp: 1, taken: party + minutes * 60, found: [face(name, noise(), clear: clear)]) }
+try book.save("beside", stamp: 1, taken: party + 60, found: [face("beside", photo(of: ana), x: 0.1), face("beside", noise(), x: 0.6, clear: 6)])
 let left0 = try book.question(id)?.left ?? 0, moment = try book.results()[0]
 check(moment.sure.contains("party") && moment.unsure.contains("behind") && !moment.sure.contains("behind"), "from behind, at the same party")
 check(!moment.unsure.contains("later") && !moment.unsure.contains("stranger") && !moment.unsure.contains("beside"), "not hours later, nor somebody seen clearly, nor beside her")
@@ -85,9 +85,37 @@ check(try !book.results()[0].unsure.contains("behind"), "a no is a no")
 let before = try book.results().map { Set($0.sure) }; book = try FaceBook(support: root)
 check(try book.results().map { Set($0.sure) } == before && book.people.map(\.name) == ["Ana", "Eva"] && book.people[1].contact == "contact-1", "kept on disk")
 
+// Covered: the certain ones, the doubts, and whoever was too small to tell at the same party; nobody else.
+func covered(_ asset: String) throws -> [FaceCover] { try book.covers(asset) }
+check(try book.covered().isEmpty && !book.veils, "nobody is covered until it is asked for")
+let heart = FaceVeil(.heart); try book.veil(id, heart); check(book.veils && book.people[0].veil == "heart" && book.people[1].veil == nil, "one style for each person")
+func matches() throws -> Bool { let all = try book.covered(); return try book.seen.keys.allSatisfy { try covered($0) == all[$0] ?? [] } }
+var hidden = try book.covered(); let known = try book.results()[0]
+check(Set(known.sure + known.unsure).isSubset(of: hidden.keys) && !known.sure.isEmpty, "everywhere she is, doubts included")
+check(Set(hidden.keys).isSubset(of: known.sure + known.unsure) && hidden["both"]?.count == 1 && hidden["both"]?.first?.box[0] == Double(Float(0.1)), "and only her: \(hidden.count)"); check(try matches(), "one by one, the same")
+func dot(_ asset: String, _ pixels: Double = 14) -> StoredFace { StoredFace(asset: asset, box: [0.7, 0.1, 0.01, 0.01], points: [], pixels: pixels, quality: 0, print: []) }
+try book.save("dot", stamp: 1, taken: party + 600, found: [dot("dot")]); try book.save("far-dot", stamp: 1, taken: party + 86_400, found: [dot("far-dot")])
+try book.save("with-dot", stamp: 1, taken: party + 700, found: [face("with-dot", photo(of: ana), x: 0.1), dot("with-dot")])
+check(try covered("dot").count == 1 && covered("far-dot").isEmpty && covered("with-dot").map { $0.box[0] } == [Double(Float(0.1))], "a tiny face while she was there, unless she is already in the photo")
+// Just looked at: it is known at once, without going over everything again.
+try book.save("new", stamp: 1, found: [face("new", photo(of: ana))]); check(try covered("new").count == 1 && matches(), "a photo that has just arrived")
+let tiny = try book.here("dot")[0]; check(tiny.covered && !tiny.known, "it says so"); try book.answer(id, [tiny.face], yes: false); check(try covered("dot").isEmpty, "«it is not her» also for a tiny one")
+try book.point(id, "none", [0.2, 0.2, 0.1, 0.1], pixels: 80); check(try covered("none").count == 1 && book.here("none").first?.person == id, "a face somebody pointed at")
+try book.save("none", stamp: 3, found: []); check(try covered("none").count == 1, "and it stays when the photo is looked at again")
+// Videos: by their frames.
+check(try book.hides("clip", stamp: 1) == nil, "not watched yet")
+try book.watched("clip", stamp: 1, [face("clip", somebody()), face("clip", photo(of: ana))]); try book.watched("other", stamp: 1, [face("other", somebody()), face("other", photo(of: leo))]); try book.watched("empty", stamp: 1, [])
+check(try book.hides("clip", stamp: 1) == true && book.hides("other", stamp: 1) == false && book.hides("empty", stamp: 1) == false && book.hides("clip", stamp: 2) == nil, "who comes out in a video")
+check(try book.hides("any", in: [face("any", photo(of: ana))]) && !book.hides("any", in: [face("any", photo(of: leo))]) && !book.hides("any", in: []), "while it is being watched")
+// What it was, for the next time it opens; and closed and opened, the same.
+try book.keep(["dot": "x", "new": "y"]); try book.keep(["dot": ""]); hidden = try book.covered(); book = try FaceBook(support: root)
+check(try book.covered() == hidden && matches(), "kept on disk"); check(try FaceStore(support: root).veiled() == ["new": "y"], "the summary too")
+try book.veil(evaId, FaceVeil(.pixels, head: true)); check(Set(try book.covered().values.joined().map { $0.veil.text }) == ["heart", "pixels head"], "each with their own")
+try book.veil(id, nil); try book.veil(evaId, nil); check(try book.covered().isEmpty, "and uncovered"); try book.veil(id, heart)
+
 // Edited: the same face keeps its answers. Gone: it is not counted.
 let example = book.people[0].cover!, where_ = book.spot(example)!.asset
-try book.save(where_, stamp: 2, small: false, found: [face(where_, photo(of: ana), x: 0.41)])
+try book.save(where_, stamp: 2, found: [face(where_, photo(of: ana), x: 0.41)])
 check(book.seen[where_]?.stamp == 2, "looked at again"); check(try book.results()[0].sure.contains(where_) && book.spot(example)?.asset == where_, "same face, same answer")
 let gone = try book.results()[0].sure.filter { $0 != where_ }.sorted()[0]; try book.drop([gone])
 check(try !book.results()[0].sure.contains(gone) && book.seen[gone] == nil, "a deleted photo is not counted")
@@ -100,8 +128,9 @@ let last = try book.suggestions()[0]; try book.ignore(last.face); check(try !boo
 try book.forget(id)
 let left = try book.results(); check(left.count == 1 && left[0].person.id == evaId, "only Eva remains")
 check(try book.suggestions(atLeast: 3).allSatisfy { name($0.face) != "ana" }, "and she is not proposed again")
+check(try book.covered().isEmpty && book.hides("clip", stamp: 1) == false && FaceStore(support: root).clip("clip", stamp: 1) == nil, "nor is anybody covered, nor are there numbers of videos")
 let raw = try Data(contentsOf: FaceStore.folder(support: root).appendingPathComponent("faces.db"))
 check(raw.range(of: Data("Anita".utf8)) == nil && raw.range(of: Data("Eva".utf8)) != nil, "her name is gone from the disk")
 try FaceStore.erase(support: root); check(!FileManager.default.fileExists(atPath: FaceStore.folder(support: root).path), "all erased")
 try? FileManager.default.removeItem(at: root)
-print("FACES_OK: alignment, groups, questions, answers, storage and forgetting (\(asked) questions)")
+print("FACES_OK: alignment, groups, questions, answers, covers, storage and forgetting (\(asked) questions)")

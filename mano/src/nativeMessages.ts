@@ -43,4 +43,6 @@ export const NATIVE_MESSAGES = [
   "Preparación cancelada.",
   "El archivo del vídeo no está disponible. Comprueba iCloud y reintenta.",
   "No se pudo guardar el vídeo para reproducirlo. Comprueba el espacio libre y reintenta.",
+  "No se pudo mirar quién sale en esta foto.",
+  "Sale alguien con la cara tapada.",
 ] as const;

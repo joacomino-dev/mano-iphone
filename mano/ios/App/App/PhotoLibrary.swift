@@ -238,8 +238,26 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
         }
     }
 
+    /// A photo as the app shows it, with its covers, in a file of its own; nothing of the original goes with
+    /// it, not even where it was taken. Up to 4096 px: twelve megapixels are 50 MB while it is painted.
+    private func painted(_ item: PHAsset, to file: URL, done: @escaping (Bool) -> Void) {
+        let options = PHImageRequestOptions(); options.isNetworkAccessAllowed = true; options.deliveryMode = .highQualityFormat; options.resizeMode = .exact
+        imageManager.requestImage(for: item, targetSize: CGSize(width: 4096, height: 4096), contentMode: .aspectFit, options: options) { image, info in
+            if (info?[PHImageResultIsDegradedKey] as? Bool) == true { return }
+            self.encodeQueue.async {
+                guard let upright = image.flatMap(FaceGuard.upright) else { done(false); return }
+                FaceGuard.shared.show(upright, of: item) { shown in
+                    guard let data = shown.flatMap({ UIImage(cgImage: $0.image).jpegData(compressionQuality: 0.92) }) else { done(false); return }
+                    done((try? data.write(to: file)) != nil)
+                }
+            }
+        }
+    }
+
+    /// `veiled`: a photo with its covers. Without it, the original, whoever is in it: the web side asks.
     @objc func share(_ call: CAPPluginCall) {
         guard let item = asset(call) else { call.reject("La foto o el vídeo ya no está disponible."); return }
+        if call.getBool("veiled") == true, item.mediaType == .image { shareFiles(call, [item], veiled: true); return }
         let resources = PHAssetResource.assetResources(for: item)
         let kinds: [PHAssetResourceType] = item.mediaType == .video ? [.fullSizeVideo, .video] : [.fullSizePhoto, .photo]
         guard let resource = kinds.lazy.compactMap({ kind in resources.first { $0.type == kind } }).first else {
@@ -274,6 +292,9 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
         let fetched = PHAsset.fetchAssets(withLocalIdentifiers: ids, options: nil)
         var items: [PHAsset] = []; fetched.enumerateObjects { asset, _, _ in items.append(asset) }
         guard !items.isEmpty else { call.reject("Estos elementos ya no están disponibles en Fotos."); return }
+        shareFiles(call, items, veiled: call.getBool("veiled") == true)
+    }
+    private func shareFiles(_ call: CAPPluginCall, _ items: [PHAsset], veiled: Bool) {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         do { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
         catch { call.reject("No se pudo preparar el archivo."); return }
@@ -281,6 +302,15 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
         let group = DispatchGroup(), lock = NSLock(); var files: [(Int, URL)] = []
         CocoMediaPressure.change(1)
         for (index, item) in items.enumerated() {
+            if veiled {
+                // A video cannot be painted: with somebody covered in it, it stays out.
+                if item.mediaType == .image {
+                    let file = folder.appendingPathComponent("CocoWash-\(index + 1).jpg"); group.enter()
+                    painted(item, to: file) { ok in if ok { lock.lock(); files.append((index, file)); lock.unlock() }; group.leave() }
+                    continue
+                }
+                if FaceGuard.shared.said(item) != false { continue }
+            }
             let resources = PHAssetResource.assetResources(for: item)
             let kinds: [PHAssetResourceType] = item.mediaType == .video ? [.fullSizeVideo, .video] : [.fullSizePhoto, .photo]
             guard let resource = kinds.lazy.compactMap({ kind in resources.first { $0.type == kind } }).first else { continue }
@@ -467,12 +497,18 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
         let started = Date()
         let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("ManoThumbnails", isDirectory: true)
         let fingerprint = item.localIdentifier + "-\(size)-\(item.modificationDate?.timeIntervalSince1970 ?? 0)"
-        let digest: (String) -> String = { text in SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined() + ".jpg" }
-        let path = folder.appendingPathComponent(digest(fingerprint))
-        let litePath = folder.appendingPathComponent(digest(fingerprint + "-lite"))
+        // `key`: how the faces in it are covered, if any (FaceGuard); each way is another copy.
+        func path(_ key: String, lite: Bool) -> URL {
+            let name = fingerprint + (lite ? "-lite" : "") + (key.isEmpty ? "" : "-veil-" + key)
+            return folder.appendingPathComponent(SHA256.hash(data: Data(name.utf8)).map { String(format: "%02x", $0) }.joined() + ".jpg")
+        }
         thumbnailQueue.async {
             guard self.thumbnailJobs[token] == nil else { call.reject("Esa vista previa ya se está preparando.", "PREPARATION_BUSY"); return }
-            for (file, lite) in [(path, false), (litePath, true)] where !lite || !network {
+            let veils = FaceGuard.shared.active
+            for lite in [false, true] where !lite || !network {
+                // With somebody covered, only a copy of a photo where it is known who is there.
+                guard let covers = veils ? FaceGuard.shared.known(item, side: lite ? 0 : size) : [] else { continue }
+                let file = path(FaceCover.key(covers), lite: lite)
                 if let bytes = self.videoSize(file), bytes > 0 {
                     try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: file.path)
                     if self.thumbnailBudget != cacheLimit {
@@ -510,18 +546,20 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
                         if (info?[PHImageCancelledKey] as? Bool) == true {
                             self.stopThumbnail(token, job: job, message: "Preparación cancelada.", code: "PREPARATION_CANCELLED"); return
                         }
-                        self.encodeQueue.async {
-                            let encoded = image?.jpegData(compressionQuality: 0.88)
+                        // Written and handed over; without `encoded` Photos had nothing, and without `key` it
+                        // could not be known who is in it, so it is not shown.
+                        func finish(_ encoded: Data?, _ key: String?) {
                             self.thumbnailQueue.async {
                                 // Cancelled or timed out while encoding: the call is already settled.
                                 guard self.thumbnailJobs[token] === job else { return }
+                                guard let key else { self.stopThumbnail(token, job: job, message: "No se pudo mirar quién sale en esta foto.", code: "NOT_LOOKED"); return }
                                 guard let data = encoded else {
                                     if !network && !lite { request(lite: true); return }
                                     if network { self.stopThumbnail(token, job: job, message: "No se pudo descargar la vista previa. Comprueba tu conexión a iCloud.", code: "THUMBNAIL_UNAVAILABLE") }
                                     else { self.stopThumbnail(token, job: job, message: "Esta foto está en iCloud y aún no tiene vista previa en el iPhone.", code: "IN_CLOUD") }
                                     return
                                 }
-                                let file = lite ? litePath : path
+                                let file = path(key, lite: lite)
                                 do {
                                     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                                     try data.write(to: file, options: .atomic)
@@ -537,6 +575,12 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
                                 } catch {
                                     self.stopThumbnail(token, job: job, message: "No se pudo guardar la vista previa. Libera espacio y reintenta.", code: "CACHE_WRITE_FAILED")
                                 }
+                            }
+                        }
+                        self.encodeQueue.async {
+                            guard veils, let image, let upright = FaceGuard.upright(image) else { finish(veils ? nil : image?.jpegData(compressionQuality: 0.88), ""); return }
+                            FaceGuard.shared.show(upright, of: item, cancelled: { self.thumbnailQueue.sync { self.thumbnailJobs[token] !== job } }) { shown in
+                                finish(shown.flatMap { UIImage(cgImage: $0.image).jpegData(compressionQuality: 0.88) }, shown?.key)
                             }
                         }
                     }
@@ -817,6 +861,8 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
     }
     @objc func preview(_ call: CAPPluginCall) {
         guard allowed(call), let item = asset(call) else { return }
+        // Another player, another window: only what is known to have nobody covered in it.
+        if FaceGuard.shared.active, FaceGuard.shared.said(item) != false { rejectVeiled(call); return }
         if item.mediaType == .video {
             // Fullscreen fallback: a prepared local copy starts instantly; otherwise
             // AVFoundation streams/downloads through Photos with its own buffering.
@@ -863,6 +909,7 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
         let network = call.getBool("network") ?? true
         videoQueue.async {
             guard self.videoJobs[token] == nil else { call.reject("Ese vídeo ya se está preparando.", "PREPARATION_BUSY"); return }
+            if FaceGuard.shared.said(item) == true { self.rejectVeiled(call); return }
             do {
                 try FileManager.default.createDirectory(at: self.videoFolder, withIntermediateDirectories: true)
                 // A killed app cannot run its cancellation cleanup. Remove only
@@ -874,7 +921,7 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
                 }
                 if let name = OpenVideos.shared.name(of: key), let open = OpenVideos.shared.asset(named: name), let bytes = self.videoSize(open.url) {
                     self.pinnedVideos[key] = item.localIdentifier
-                    call.resolve(["path": open.url.path, "url": self.streamURL(open: name), "mimeType": self.videoMime((name as NSString).pathExtension), "cached": true, "bytes": bytes]); return
+                    self.hand(call, item.localIdentifier, open, ["path": open.url.path, "url": self.streamURL(open: name), "mimeType": self.videoMime((name as NSString).pathExtension), "cached": true, "bytes": bytes]); return
                 }
                 for ext in ["mp4", "mov", "m4v"] {
                     let file = self.videoFolder.appendingPathComponent(key + "." + ext)
@@ -883,7 +930,7 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
                         try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: file.path)
                         devLog("COCOWASH_VIDEO_PREPARED_OK bytes=%lld cached=1", bytes)
                         if item.mediaSubtypes.contains(.photoLive) { devLog("COCOWASH_LIVE_PREPARED_OK bytes=%lld cached=1",bytes) }
-                        call.resolve(["path": file.path, "url": self.streamURL(file), "mimeType": self.videoMime(ext), "cached": true, "bytes": bytes]); return
+                        self.hand(call, item.localIdentifier, AVURLAsset(url: file), ["path": file.path, "url": self.streamURL(file), "mimeType": self.videoMime(ext), "cached": true, "bytes": bytes]); return
                     }
                 }
             } catch { call.reject("No hay espacio para preparar el vídeo.", "CACHE_WRITE_FAILED", error); return }
@@ -1075,7 +1122,7 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
         guard let bytes = OpenVideos.shared.open(source, as: name) else { return false }
         finishVideo(job)
         devLog("COCOWASH_VIDEO_OPENED_OK bytes=%lld", bytes)
-        job.call.resolve(["path": source.url.path, "url": streamURL(open: name), "mimeType": videoMime(ext), "cached": false, "bytes": bytes])
+        hand(job.call, job.assetID, source, ["path": source.url.path, "url": streamURL(open: name), "mimeType": videoMime(ext), "cached": false, "bytes": bytes])
         return true
     }
     private func videoExtension(_ url: URL) -> String { ["mp4", "mov", "m4v"].contains(url.pathExtension.lowercased()) ? url.pathExtension.lowercased() : "mov" }
@@ -1159,6 +1206,16 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
             }
         }
     }
+    /// With somebody covered, a video is handed over once it is known that they do not come out in it.
+    private let watchQueue = DispatchQueue(label: "work.joaquin.mano.video-watch", qos: .userInitiated)
+    private func hand(_ call: CAPPluginCall, _ id: String, _ video: AVURLAsset, _ data: [String: Any]) {
+        guard FaceGuard.shared.active else { call.resolve(data); return }
+        watchQueue.async {
+            guard let item = PHAsset.fetchAssets(withLocalIdentifiers: [id], options: nil).firstObject, !FaceGuard.shared.hides(item, video) else { self.rejectVeiled(call); return }
+            call.resolve(data)
+        }
+    }
+    private func rejectVeiled(_ call: CAPPluginCall) { call.reject("Sale alguien con la cara tapada.", "VEILED") }
     /// Ready to be watched: pinned until the review moves on, and no longer a job.
     private func finishVideo(_ job: PreparedVideoJob) {
         pinnedVideos[job.key] = job.assetID
@@ -1181,7 +1238,7 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
             devLog("COCOWASH_VIDEO_PREPARED_OK bytes=%lld cached=0", bytes)
             if job.resourceRequest != nil { devLog("COCOWASH_LIVE_PREPARED_OK bytes=%lld cached=0",bytes) }
             job.source = nil
-            job.call.resolve(["path": file.path, "url": streamURL(file), "mimeType": videoMime(ext), "cached": false, "bytes": bytes])
+            hand(job.call, job.assetID, AVURLAsset(url: file), ["path": file.path, "url": streamURL(file), "mimeType": videoMime(ext), "cached": false, "bytes": bytes])
         } catch { failVideo(job, error: error) }
     }
     @objc func analyze(_ call: CAPPluginCall) {
