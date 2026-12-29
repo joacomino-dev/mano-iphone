@@ -7,7 +7,7 @@ La 1.4 tiene cuatro bloques: Ver juntas, Filtros hablando, Personas y Modo ex; l
 2. **Filtros con tus palabras — hecho en código**: escribiendo o hablando (CW-CL-111, iOS 26). Reglas en 7 idiomas (152 de 160 frases en la
    primera medida), qué sale en cada foto y el modelo de Apple para lo que las reglas no saben. Falta medir en un iPhone.
 3. **Personas — hecho en código, sin iPhone** (CW-CL-113; medidas en `docs/ai-handoff/PERSONAS_MEDIDAS.md`): pestaña propia, grupos, nombre o contacto,
-   preguntas y filtro por persona. CW-CL-114: tres modelos (57 MB); de perfil se escapa entre el 2,2 y el 4,1 % según el límite; antes, 9 a 11 %. Falta el sí del usuario a dos de
+   preguntas y filtro por persona. CW-CL-114: tres modelos (57 MB); de perfil se escapa entre el 2,8 y el 4,1 % según el límite; antes, 9 a 11 %. Falta el sí del usuario a dos de
    ellos y que lo mida en su iPhone antes de construir las censuras.
 4. **Modo ex — sin empezar.**
 

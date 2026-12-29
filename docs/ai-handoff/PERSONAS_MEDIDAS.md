@@ -32,9 +32,11 @@ Una cara de perfil pesa 0,27 puntos: diferencias de una o dos caras no dicen nad
 
 | Preguntas | Se escapan: frente / perfil / otra época / total | Ajenas dudosas o seguras por 1.000 | Dudas por persona |
 |---|---|---|---|
-| 0 | 0,40 / 2,21 / 1,24 / 0,72 % | 21,5 | 84 |
-| 10 | 0,40 / 2,21 / 1,24 / 0,72 % | 8,6 | 34 |
-| 20 | 0,40 / 2,76 / 1,24 / 0,78 % | 3,3 | 13 |
+| 0 | 0,40 / 2,21 / 1,24 / 0,72 % | 18,2 | 72 |
+| 10 | 0,40 / 2,76 / 1,24 / 0,78 % | 6,9 | 27 |
+| 20 | 0,40 / 2,76 / 2,07 / 0,90 % | 2,3 | 9 |
+
+Son 181 caras de perfil: una pesa 0,55 puntos. Casi todas las dudas son de otra gente (de 72, menos de una es de la persona): preguntar sirve para descartar.
 
 A esto hay que sumar los perfiles que no encuentra nadie: 13 de 3.503 (0,4 %). El «momento» no entra en estas cifras: las fotos públicas no dicen cuándo se hicieron.
 

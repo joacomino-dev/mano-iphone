@@ -1431,7 +1431,7 @@ El usuario aprueba construirlo («Procede a implementar en la app»): AuraFace a
 El usuario rechaza que se escapen los perfiles («busca una solución y haz que funcione espectacularmente») y levanta el límite de un solo modelo. Sin prisa por publicar.
 - **Causa medida**: con la detección de Apple incluida se escapaba el 10,8 % de los perfiles, no el 7 %. Vision no encuentra uno de cada veinte y endereza mal el resto.
 - **Receta**: YuNet encuentra caras junto a Vision; SFace mira cada una seis veces junto a AuraFace; la nitidez de la cara decide hasta dónde llega la duda; y una cara irreconocible cerca de un momento en que la persona sale segura queda dudosa, sin preguntarse.
-- **Con el mismo margen de error** (10 ajenas por 1.000), de perfil se pasa del 10,8 al 4,1 %. Con los límites de la app, que dudan más, 79 personas, 5 ejemplos y 10 preguntas: se escapa el 0,72 % en total y el 2,21 % de perfil, sin contar un 0,4 % de perfiles que no encuentra nadie. Tablas en `PERSONAS_MEDIDAS.md`.
+- **Con el mismo margen de error** (10 ajenas por 1.000), de perfil se pasa del 10,8 al 4,1 %. Con los límites de la app, que dudan más, 79 personas, 5 ejemplos y 10 preguntas: se escapa el 0,78 % en total y el 2,76 % de perfil, sin contar un 0,4 % de perfiles que no encuentra nadie. Tablas en `PERSONAS_MEDIDAS.md`.
 - **Error mío corregido**: SFace se había medido con los colores al revés. Sus cifras del CW-CL-112 no valen.
 - **Descartado al medir**: `FaceGroupAnalyzer` de iOS 27 deja escapar la mitad de los perfiles.
 - **Modelos**: `convert.py` hace los tres (`FaceModels`, 57 MB). SFace a 6 bits perdía precisión y va a 8 por canal. `parity` los compara con los originales en macOS.
