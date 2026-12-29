@@ -33,8 +33,10 @@ Preparación (una vez, solo el propietario; ningún agente maneja estas claves):
 
 Ejecución: Actions → «App Store · sign and upload to TestFlight» → Run workflow con versión `1.0`
 (la de App Store Connect) y build vacío (= número de ejecución, siempre creciente). Dejar
-`archive_signing = automatic`: con `unsigned`, Apple rechazó las tres subidas intentadas («Invalid Signature» en
-GoogleMobileAds y UserMessagingPlatform); con `automatic` entraron las ocho. La build aparece en
+`archive_signing = provisional` (desde 2026-12-29): el archivo se firma sin certificado
+(`scripts/sign-archive-adhoc.sh`) y la exportación pone la firma de distribución. `automatic` pide a Apple un certificado
+de desarrollo nuevo en cada máquina de CI y la cuenta llegó al máximo (ejecución 52611945794); sin firma alguna, Apple
+rechazaba GoogleMobileAds y UserMessagingPlatform («Invalid Signature»: conservaban el requisito de Google). La build aparece en
 TestFlight tras el procesado de Apple; `ITSAppUsesNonExemptEncryption=false` evita la pregunta de
 cifrado. Las compras en sandbox requieren además el acuerdo de apps de pago activo.
 

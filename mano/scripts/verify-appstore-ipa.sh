@@ -20,6 +20,8 @@ for framework in "$app"/Frameworks/*.framework; do
   [ -e "$framework" ] || continue
   signer=$(codesign -dv "$framework" 2>&1 | sed -n 's/^TeamIdentifier=//p')
   [ "$signer" = "$team" ] || { echo "REFUSED: $(basename "$framework") signed by '$signer', not $team" >&2; exit 1; }
+  # …and satisfy its own requirement: with the vendor's left inside, Apple answers «Invalid Signature» (run 52448669863).
+  codesign --verify --strict "$framework" || { echo "REFUSED: $(basename "$framework") keeps the vendor's requirement" >&2; exit 1; }
 done
 test "$(ent get-task-allow)" = false
 test "$(prof TeamIdentifier:0)" = "$team"

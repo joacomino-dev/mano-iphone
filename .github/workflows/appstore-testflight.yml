@@ -22,10 +22,10 @@ on:
         default: ''
         required: false
       archive_signing:
-        description: 'Firma del archivo (automatic: con unsigned, Apple ha rechazado siempre la subida por la firma de Google)'
+        description: 'Firma del archivo (provisional: sin certificado; automatic pide a Apple un certificado de desarrollo nuevo cada vez)'
         type: choice
-        options: [automatic, unsigned]
-        default: automatic
+        options: [provisional, automatic]
+        default: provisional
       personas:
         description: 'Llevar dentro el modelo de Personas (solo para probar en TestFlight, nunca para revisión)'
         type: boolean
@@ -92,7 +92,7 @@ jobs:
         run: |
           mkdir -p "$OUT/logs"
           auth=(-allowProvisioningUpdates -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
-          if [ "$ARCHIVE_SIGNING" = unsigned ]; then
+          if [ "$ARCHIVE_SIGNING" = provisional ]; then
             signing=(CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=)
           else
             signing=("${auth[@]}" CODE_SIGN_STYLE=Automatic)
@@ -116,6 +116,9 @@ jobs:
           sh scripts/face-model/build.sh
           cp -R build/face-model/FaceModels "$OUT/CocoWash.xcarchive/Products/Applications/App.app/FaceModels"
           echo '- **Solo para probar**: lleva dentro los modelos de Personas. No enviar a revisión.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Provisional signature, without a certificate
+        if: inputs.archive_signing == 'provisional'
+        run: bash ../scripts/sign-archive-adhoc.sh "$OUT/CocoWash.xcarchive/Products/Applications/App.app" "$TEAM_ID" ios/App
       - name: Sign and export the IPA (cloud-managed distribution certificate)
         run: |
           for destination in export upload; do
