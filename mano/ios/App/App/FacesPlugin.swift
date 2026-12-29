@@ -148,19 +148,19 @@ final class CocoFacesPlugin: CAPPlugin, CAPBridgedPlugin, CNContactPickerDelegat
         guard let item = PHAsset.fetchAssets(withLocalIdentifiers: [id], options: nil).firstObject else { return 0 }
         let stamp = item.modificationDate?.timeIntervalSince1970 ?? 0
         guard let (image, small) = picture(item, Self.side) else {
-            try keep(id, stamp, true, []); return 0     // Only in iCloud, without even a reduced copy.
+            try keep(item, stamp, true, []); return 0     // Only in iCloud, without even a reduced copy.
         }
-        if eye == nil { guard let url = FaceModel.url() else { throw CocoaError(.fileNoSuchFile) }; eye = try FaceEye(model: url) }
+        if eye == nil { guard let url = FaceModel.url() else { throw CocoaError(.fileNoSuchFile) }; eye = try FaceEye(models: url) }
         let faces = try eye!.look(image, asset: id)
-        try keep(id, stamp, small, faces)
+        try keep(item, stamp, small, faces)
         return faces.count
     }
-    private func keep(_ id: String, _ stamp: Double, _ small: Bool, _ faces: [StoredFace]) throws {
+    private func keep(_ item: PHAsset, _ stamp: Double, _ small: Bool, _ faces: [StoredFace]) throws {
         try memory.sync {
             // Erased or stopped for good meanwhile: nothing is written after that.
             guard agreed else { return }
             if book == nil { book = try FaceBook(support: Self.support) }
-            try book!.save(id, stamp: stamp, small: small, found: faces)
+            try book!.save(item.localIdentifier, stamp: stamp, small: small, taken: item.creationDate?.timeIntervalSince1970, found: faces)
         }
     }
     /// Upright, from what is on the iPhone (never iCloud); `small`: only a reduced copy was there.

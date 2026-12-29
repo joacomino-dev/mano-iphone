@@ -1,5 +1,5 @@
 name: Personas engine
-# The part of «Personas» that only macOS can check: the converted model against the original, the storage
+# The part of «Personas» that only macOS can check: the converted models against the originals, the storage
 # and the questions with invented faces, and the Swift for iOS 26. No photos: those of the measures, all
 # public, go in faces-apple.yml.
 on:
@@ -40,15 +40,15 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: |
-            mano/build/face-model/AuraFace.mlpackage
-            mano/build/face-model/AuraFace.mlmodelc
-          key: auraface-${{ hashFiles('mano/scripts/face-model/convert.py') }}
-      - name: Model for Core ML
+            mano/build/face-model/packages
+            mano/build/face-model/FaceModels
+          key: facemodels-${{ hashFiles('mano/scripts/face-model/convert.py') }}
+      - name: Models for Core ML
         run: sh scripts/face-model/build.sh
-      - name: The converted model says the same as the original
+      - name: The converted models say the same as the originals
         run: |
           python3 -m venv build/parity && build/parity/bin/pip -q install numpy onnxruntime==1.23.2
-          test -f build/glintr100.onnx || curl -fsSL --retry 3 -o build/glintr100.onnx https://huggingface.co/fal/AuraFace-v1/resolve/main/glintr100.onnx
-          build/parity/bin/python scripts/face-model/parity.py build/glintr100.onnx build/parity.bin
-          swiftc -swift-version 5 -O ios/App/App/FaceMath.swift ios/App/App/FaceStore.swift ios/App/App/FaceEye.swift scripts/face-model/parity/main.swift -o build/parity-check
-          build/parity-check build/face-model/AuraFace.mlmodelc build/parity.bin
+          sh scripts/face-model/originals.sh build/face-model
+          build/parity/bin/python scripts/face-model/parity.py build/face-model build/parity.bin
+          swiftc -swift-version 5 -O scripts/face-model/parity/main.swift -o build/parity-check
+          build/parity-check build/face-model/FaceModels build/parity.bin

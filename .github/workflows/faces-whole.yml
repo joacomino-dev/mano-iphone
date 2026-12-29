@@ -1,0 +1,70 @@
+name: Personas · the app over whole photos
+# The code of the app, from the photo to the answer, over public photos (LFW, CPLFW, CALFW) that are erased
+# at the end; and the same with the code from before SFace and YuNet. Out come numbers without names.
+on:
+  push:
+    paths:
+      - 'mano/scripts/face-bench/whole/**'
+      - 'mano/scripts/face-bench/photos.py'
+      - '.github/workflows/faces-whole.yml'
+permissions:
+  contents: read
+concurrency:
+  group: faces-whole-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  measure:
+    if: github.event.repository.private == false
+    runs-on: xcode-27
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [now, before]
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+      # The last one with only Vision and AuraFace.
+      BEFORE: 98e56d9b13a0594cf5c948cc6a8cc8b9afb2896f
+    defaults:
+      run:
+        working-directory: mano
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: |
+            mano/build/face-model/packages
+            mano/build/face-model/FaceModels
+          key: facemodels-${{ hashFiles('mano/scripts/face-model/convert.py') }}
+      - name: Models for Core ML
+        run: sh scripts/face-model/build.sh
+      - name: Build
+        run: |
+          app=ios/App/App bench=scripts/face-bench old="$RUNNER_TEMP/old"
+          if [ "${{ matrix.what }}" = before ]; then
+            git fetch -q --depth=1 origin "$BEFORE" && mkdir -p "$old"
+            for f in FaceMath FaceStore FaceEye; do git show "$BEFORE:mano/$app/$f.swift" > "$old/$f.swift"; done
+            mkdir -p "$old/phone" && git show "$BEFORE:mano/$bench/phone/main.swift" > "$old/phone/main.swift"
+            swiftc -swift-version 5 -O -D BEFORE "$old/FaceMath.swift" "$old/FaceStore.swift" "$old/FaceEye.swift" $bench/whole/main.swift -o "$RUNNER_TEMP/whole"
+            swiftc -swift-version 5 -O "$old/FaceMath.swift" "$old/phone/main.swift" -o "$RUNNER_TEMP/phone"
+          else
+            swiftc -swift-version 5 -O $app/FaceMath.swift $app/FaceStore.swift $app/FaceEye.swift $bench/whole/main.swift -o "$RUNNER_TEMP/whole"
+            swiftc -swift-version 5 -O $app/FaceMath.swift $bench/phone/main.swift -o "$RUNNER_TEMP/phone"
+          fi
+      - name: Public photos
+        run: |
+          python -I scripts/face-bench/photos.py "${RUNNER_TEMP:?}/photos"
+          curl -fsSL --retry 8 --retry-delay 20 --parallel --parallel-max 8 -K "$RUNNER_TEMP/photos/curl.txt" || echo 'some photos did not arrive; the next step counts them'
+          ls "$RUNNER_TEMP/photos" | wc -l
+      - name: Looking, as the app does
+        run: '"$RUNNER_TEMP/whole" build/face-model/FaceModels "$RUNNER_TEMP/photos" "$RUNNER_TEMP/faces.bin"'
+      - name: Learning and asking, as the app does
+        run: |
+          if [ "${{ matrix.what }}" = before ]; then "$RUNNER_TEMP/phone" "$RUNNER_TEMP/faces.bin" 79 600 5 0,10,20 3.2 0.4
+          else "$RUNNER_TEMP/phone" "$RUNNER_TEMP/faces.bin" 79 600 5 0 tune; "$RUNNER_TEMP/phone" "$RUNNER_TEMP/faces.bin" 79 600 5 0,10,20; fi
+      - name: No photo stays
+        if: always()
+        run: rm -rf "${RUNNER_TEMP:?}/photos" "${RUNNER_TEMP:?}/faces.bin"

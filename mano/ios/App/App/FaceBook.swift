@@ -10,7 +10,11 @@ final class FaceBook {
     struct Here { var face: Int64; var box: [Double]; var person: String?; var sure: Bool; var known: Bool }
     /// Width in pixels from which it is worth showing to somebody: one they can recognise too.
     static let readable = 40.0
-    private struct Row { var id: Int64; var photo: Int; var box: [Double]; var pixels: Double; var quality: Double }
+    /// A face seen worse than this may be anybody's: if the person was there at that moment, it is asked of
+    /// the moment, not of the face.
+    static let blurred: Float = 9, moment = 90.0 * 60
+    private struct Owner { var person: Int; var verdict: FaceVerdict }
+    private struct Row { var id: Int64; var photo: Int; var box: [Double]; var pixels: Double; var quality: Double; var clear: Float }
 
     private let store: FaceStore
     private var table = FaceTable(), rows: [Row] = [], place: [Int64: Int] = [:]
@@ -21,8 +25,8 @@ final class FaceBook {
     private(set) var people: [StoredPerson] = []
     private var answers: [String: [Int64: Bool]] = [:]
     private var searches: [String: FaceSearch] = [:]
-    /// Photos looked at, with the date of their last change then.
-    private(set) var seen: [String: (stamp: Double, small: Bool)] = [:]
+    /// Photos looked at, with the date of their last change then and when they were made.
+    private(set) var seen: [String: (stamp: Double, small: Bool, taken: Double?)] = [:]
     private var stale = true
 
     init(support: URL) throws { store = try FaceStore(support: support); seen = try store.seen(); try reload() }
@@ -42,17 +46,17 @@ final class FaceBook {
         let photo = photoOf[face.asset] ?? photos.count
         if photo == photos.count { photos.append(face.asset); photoOf[face.asset] = photo }
         rowsOf[photo, default: []].append(rows.count); place[face.id] = rows.count
-        rows.append(Row(id: face.id, photo: photo, box: face.box, pixels: face.pixels, quality: face.quality)); table.append(face.print)
+        rows.append(Row(id: face.id, photo: photo, box: face.box, pixels: face.pixels, quality: face.quality, clear: Float(face.clear))); table.append(face.print)
     }
     private func fresh() throws { if stale { try reload() } }
 
     // MARK: Looking
 
     /// What was found in one photo. Faces that are too small are kept without numbers.
-    func save(_ asset: String, stamp: Double, small: Bool, found: [StoredFace]) throws {
+    func save(_ asset: String, stamp: Double, small: Bool, taken: Double? = nil, found: [StoredFace]) throws {
         let again = seen[asset] != nil
-        let saved = try store.save(asset, stamp: stamp, small: small, found: found)
-        seen[asset] = (stamp, small)
+        let saved = try store.save(asset, stamp: stamp, small: small, taken: taken, found: found)
+        seen[asset] = (stamp, small, taken)
         if again || stale { stale = true; return }
         for face in saved where face.print.count == FaceMath.size { add(face) }
         searches = [:]
@@ -92,20 +96,43 @@ final class FaceBook {
         // A yes for somebody else is a no here: this is what separates brothers and sisters.
         for (other, list) in answers where other != person { for (face, answer) in list where answer { if let row = place[face], !yes.contains(row) { no.append(row) } } }
         var search = FaceSearch(yes: yes.sorted(), no: Array(Set(no)).sorted())
-        search.run(table, crowd); searches[person] = search
+        search.run(table, crowd, rows.map { $0.clear }); searches[person] = search
         return search
     }
-    /// Whose each face is: the person it resembles most, when more than one could be.
-    private func owners() throws -> [(person: Int, verdict: FaceVerdict)?] {
+    /// Whose each face is: the person it resembles most, when more than one could be; and for the faces
+    /// nobody could tell (from behind, blurred, covered), whoever was there at that moment, as a doubt.
+    private func owners() throws -> [Owner?] {
         let found = try people.map { try search($0.id) }
-        return rows.indices.map { row in
+        var owner: [Owner?] = rows.indices.map { row in
             var best: (Int, Float)?
-            for (p, s) in found.enumerated() where s.scores[row] >= FaceSearch.unsure && s.scores[row] > (best?.1 ?? -.infinity) { best = (p, s.scores[row]) }
-            return best.map { ($0.0, found[$0.0].verdict(row)) }
+            for (p, s) in found.enumerated() where s.verdict(row) != .no && s.scores[row] > (best?.1 ?? -.infinity) { best = (p, s.scores[row]) }
+            return best.map { Owner(person: $0.0, verdict: found[$0.0].verdict(row)) }
         }
+        var there: [(at: Double, person: Int)] = []     // Who is in each moment, for certain.
+        for (photo, all) in rowsOf {
+            let sure = Set(all.compactMap { owner[$0]?.verdict == .sure ? owner[$0]!.person : nil })
+            guard !sure.isEmpty else { continue }
+            if let at = seen[photos[photo]]?.taken { there += sure.map { (at, $0) } }
+            // Nobody is twice in the same photo: beside the certain one, a doubtful one is somebody else.
+            for row in all { if let o = owner[row], o.verdict == .unsure, sure.contains(o.person) { owner[row] = nil } }
+        }
+        there.sort { ($0.at, $0.person) < ($1.at, $1.person) }
+        for row in rows.indices where owner[row] == nil && rows[row].clear < FaceBook.blurred {
+            guard let at = seen[photos[rows[row].photo]]?.taken else { continue }
+            let here = Set((rowsOf[rows[row].photo] ?? []).compactMap { owner[$0]?.person })
+            var low = 0, high = there.count; while low < high { let m = (low + high) / 2; if there[m].at < at - FaceBook.moment { low = m + 1 } else { high = m } }
+            var best: (Double, Int)?
+            while low < there.count, there[low].at <= at + FaceBook.moment {
+                let (when, p) = there[low], far = abs(when - at); low += 1
+                // Not who was already said not to be, nor who is elsewhere in this photo.
+                if far < best?.0 ?? .infinity, !here.contains(p), answers[people[p].id]?[rows[row].id] != false { best = (far, p) }
+            }
+            if let best { owner[row] = Owner(person: best.1, verdict: .unsure) }
+        }
+        return owner
     }
     /// Not worth a question: it cannot be told by eye, or that person already appears in the photo.
-    private func quiet(_ person: Int, _ owner: [(person: Int, verdict: FaceVerdict)?]) -> (Int) -> Bool {
+    private func quiet(_ person: Int, _ owner: [Owner?]) -> (Int) -> Bool {
         { row in
             guard self.rows[row].pixels >= FaceBook.readable, self.seen[self.photos[self.rows[row].photo]] != nil else { return true }
             if let o = owner[row], o.person != person { return true }
@@ -122,7 +149,7 @@ final class FaceBook {
             return Result(person: person, cover: try cover(person), sure: sure.filter(here).map { photos[$0] }, unsure: unsure.filter(here).map { photos[$0] }, questions: try doubts(index, owner))
         }
     }
-    private func doubts(_ index: Int, _ owner: [(person: Int, verdict: FaceVerdict)?]) throws -> Int {
+    private func doubts(_ index: Int, _ owner: [Owner?]) throws -> Int {
         let s = try search(people[index].id), skip = quiet(index, owner), answered = Set(s.yes + s.no)
         return rows.indices.filter { s.verdict($0) == .unsure && !answered.contains($0) && !skip($0) }.count
     }

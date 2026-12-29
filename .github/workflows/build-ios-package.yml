@@ -41,23 +41,23 @@ jobs:
         run: |
           grep -q -e '--cw-paper-texture:url(' ios/App/App/public/assets/*.css
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' build
-      # «Personas» fetches its model from Apple in the App Store; a build made to be tried carries it.
+      # «Personas» fetches its models from Apple in the App Store; a build made to be tried carries them.
       - uses: actions/cache@v4
         with:
           path: |
-            mano/build/face-model/AuraFace.mlpackage
-            mano/build/face-model/AuraFace.mlmodelc
-          key: auraface-${{ hashFiles('mano/scripts/face-model/convert.py') }}
+            mano/build/face-model/packages
+            mano/build/face-model/FaceModels
+          key: facemodels-${{ hashFiles('mano/scripts/face-model/convert.py') }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Model of Personas
+      - name: Models of Personas
         run: sh scripts/face-model/build.sh
       - name: Package for personal AltStore signing
         run: |
           mkdir -p build/package/Payload
           cp -R build/ios/Build/Products/Release-iphoneos/App.app build/package/Payload/Mano.app
-          cp -R build/face-model/AuraFace.mlmodelc build/package/Payload/Mano.app/AuraFace.mlmodelc
+          cp -R build/face-model/FaceModels build/package/Payload/Mano.app/FaceModels
           cd build/package
           ditto -c -k --keepParent Payload Mano-unsigned.ipa
       - name: Record verification boundary

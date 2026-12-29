@@ -6,7 +6,7 @@ import Accelerate
 /// «Personas»: the arithmetic on its own, with no photos, no model and no iOS. The code that ships is
 /// the code that is measured (scripts/face-bench/phone, docs/ai-handoff/PERSONAS_MEDIDAS.md).
 ///
-/// Every face is 512 numbers of length one. The product of two faces says how alike they are.
+/// Every face is 640 numbers of length one. The product of two faces says how alike they are.
 
 /// Five points of a face, in pixels from the top left corner: the eye on the left of the picture, the
 /// one on the right, the tip of the nose and the two corners of the mouth, left first.
@@ -27,7 +27,10 @@ struct FaceTransform: Equatable {
 }
 
 enum FaceMath {
-    static let size = 512
+    /// What AuraFace says of a face, what SFace says, and the two together.
+    static let largeSize = 512, smallSize = 128, size = 640
+    /// How much the large one counts. From 0.35 to 0.65 the results are the same.
+    static let largeShare: Float = 0.5
     static let side = 112
     /// Under this width, in pixels, there is not enough of a face to say whose it is (PERSONAS_MEDIDAS.md).
     static let smallest = 24.0
@@ -49,8 +52,13 @@ enum FaceMath {
         return FaceTransform(a: a, b: b, tx: to.x - a * from.x + b * from.y, ty: to.y - b * from.x - a * from.y)
     }
 
+    /// Both opinions of a face in one: comparing two of these is comparing both at once.
+    static func join(_ large: [Float], _ small: [Float]) -> [Float]? {
+        guard large.count == largeSize, small.count == smallSize, let a = unit(large), let b = unit(small) else { return nil }
+        let rest = (1 - largeShare * largeShare).squareRoot()
+        return a.map { $0 * largeShare } + b.map { $0 * rest }
+    }
     static func unit(_ values: [Float]) -> [Float]? {
-        guard values.count == size else { return nil }
         var sum: Float = 0
         for v in values { sum += v * v }
         guard sum.isFinite, sum > 1e-12 else { return nil }
@@ -242,7 +250,7 @@ struct FaceCrowd {
     private let top: Int
     private(set) var mean: [Float] = [], deviation: [Float] = []
     /// What a large library measures. A small one leans on it.
-    static let usual: (mean: Float, deviation: Float) = (0.21, 0.035)
+    static let usual: (mean: Float, deviation: Float) = (0.24, 0.045)
 
     init(_ rows: [Int], of table: FaceTable) {
         count = rows.count; queries = rows.flatMap { table.row($0) }; top = max(1, rows.count / 25)
@@ -300,15 +308,25 @@ enum FaceVerdict: Int { case no = 0, unsure = 1, sure = 2 }
 
 /// One person learnt from examples: rows known to be them and rows known not to be.
 struct FaceSearch {
-    /// Over `sure`, one stranger in ten thousand; under `unsure` (one in a hundred), not them. In between,
-    /// it asks. The same two figures held in libraries of 250 and of 5,200 faces.
-    static var sure: Float = 3.2, unsure: Float = 0.4
+    /// Over `sure`, three strangers in ten thousand, and fewer than one after ten answers. Under `limit`, not
+    /// them; in between, it asks.
+    static var sure: Float = 3.2
+    /// A face that is seen clearly and does not look like them is not them. One that is not (from the side,
+    /// in the dark, covered) says little: for that one the limit goes down, up to letting in one stranger
+    /// in ten. With that, nearly everything that escaped becomes a doubt.
+    static var clear: (limit: Float, from: Float) = (0.5, 10.5), blurred: (limit: Float, from: Float) = (-1.6, 7.5)
+    static func limit(_ clearness: Float) -> Float {
+        let t = max(0, min(1, (clearness - blurred.from) / (clear.from - blurred.from)))
+        return blurred.limit + t * (clear.limit - blurred.limit)
+    }
     var yes: [Int], no: [Int]
-    private(set) var scores: [Float] = []
+    private(set) var scores: [Float] = [], limits: [Float] = []
 
     init(yes: [Int], no: [Int]) { self.yes = yes; self.no = no }
 
-    mutating func run(_ table: FaceTable, _ crowd: FaceCrowd) {
+    /// `clearness` of each row: how clearly each face is seen (FaceEye.numbers).
+    mutating func run(_ table: FaceTable, _ crowd: FaceCrowd, _ clearness: [Float]) {
+        limits = clearness.map(FaceSearch.limit)
         guard !yes.isEmpty, crowd.mean.count >= table.count else { scores = [Float](repeating: -99, count: table.count); return }
         let answered = Set(yes + no)
         var found = pass(table, crowd, yes)
@@ -348,7 +366,7 @@ struct FaceSearch {
         }
         return z
     }
-    func verdict(_ row: Int) -> FaceVerdict { scores[row] >= FaceSearch.sure ? .sure : scores[row] >= FaceSearch.unsure ? .unsure : .no }
+    func verdict(_ row: Int) -> FaceVerdict { scores[row] >= FaceSearch.sure ? .sure : scores[row] >= limits[row] ? .unsure : .no }
 
     /// The face whose answer teaches the most: with few examples, the most alike that is not a copy of
     /// one; then the one it doubts the most. `skip`: rows that are not worth a question.
@@ -360,9 +378,9 @@ struct FaceSearch {
             table.products(with: yes.flatMap { table.row($0) }) { first, height, p in
                 for r in 0..<height { for q in 0..<yes.count where p[r * yes.count + q] > 0.93 { copies[first + r] = true } }
             }
-            if let best = free.filter({ scores[$0] >= FaceSearch.unsure && !copies[$0] }).max(by: { scores[$0] < scores[$1] }) { return best }
+            if let best = free.filter({ scores[$0] >= limits[$0] && !copies[$0] }).max(by: { scores[$0] < scores[$1] }) { return best }
         }
-        let middle = (FaceSearch.sure + FaceSearch.unsure) / 2
-        return free.filter { scores[$0] >= FaceSearch.unsure && scores[$0] < FaceSearch.sure + 0.7 }.min { abs(scores[$0] - middle) < abs(scores[$1] - middle) }
+        let middle = (FaceSearch.sure + FaceSearch.clear.limit) / 2
+        return free.filter { scores[$0] >= limits[$0] && scores[$0] < FaceSearch.sure + 0.7 }.min { abs(scores[$0] - middle) < abs(scores[$1] - middle) }
     }
 }

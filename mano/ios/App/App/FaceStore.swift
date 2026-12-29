@@ -11,6 +11,8 @@ struct StoredFace {
     /// Its width in pixels when it was looked at, and how good Vision thinks it is (0 to 1).
     var pixels: Double
     var quality: Double
+    /// How clearly it is seen by those who tell faces apart (FaceEye.numbers): from about 6, hardly, to 14.
+    var clear: Double = 0
     /// Empty once its person was forgotten: the photo keeps where the face is, not whose.
     var print: [Int8]
     /// Of the faces that look alike (FaceGroups), as it was left the last time.
@@ -53,15 +55,18 @@ final class FaceStore {
         let code = sqlite3_open_v2(folder.appendingPathComponent("faces.db").path, &db, flags, nil)
         guard code == SQLITE_OK else { sqlite3_close(db); db = nil; throw Problem(code: code) }
         sqlite3_busy_timeout(db, 2000)
+        // The first trial builds kept other numbers, which cannot be compared with these.
+        var version: Int32 = 0; try run("PRAGMA user_version") { version = sqlite3_column_int($0, 0) }
+        if version == 1 { for table in ["ignored", "answer", "person", "face", "seen"] { try run("DROP TABLE IF EXISTS \(table)") } }
         try run("PRAGMA secure_delete=ON"); try run("PRAGMA journal_mode=TRUNCATE"); try run("PRAGMA foreign_keys=ON")
-        try run("CREATE TABLE IF NOT EXISTS seen(asset TEXT PRIMARY KEY, stamp REAL NOT NULL, small INTEGER NOT NULL) WITHOUT ROWID")
-        try run("CREATE TABLE IF NOT EXISTS face(id INTEGER PRIMARY KEY AUTOINCREMENT, asset TEXT NOT NULL, box BLOB NOT NULL, points BLOB NOT NULL, pixels REAL NOT NULL, quality REAL NOT NULL, print BLOB, kin INTEGER)")
+        try run("CREATE TABLE IF NOT EXISTS seen(asset TEXT PRIMARY KEY, stamp REAL NOT NULL, small INTEGER NOT NULL, taken REAL) WITHOUT ROWID")
+        try run("CREATE TABLE IF NOT EXISTS face(id INTEGER PRIMARY KEY AUTOINCREMENT, asset TEXT NOT NULL, box BLOB NOT NULL, points BLOB NOT NULL, pixels REAL NOT NULL, quality REAL NOT NULL, clear REAL NOT NULL, print BLOB, kin INTEGER)")
         try run("CREATE INDEX IF NOT EXISTS face_asset ON face(asset)")
         try run("CREATE TABLE IF NOT EXISTS person(id TEXT PRIMARY KEY, name TEXT NOT NULL, contact TEXT, cover INTEGER, made REAL NOT NULL) WITHOUT ROWID")
         try run("CREATE TABLE IF NOT EXISTS answer(person TEXT NOT NULL REFERENCES person(id) ON DELETE CASCADE, face INTEGER NOT NULL REFERENCES face(id) ON DELETE CASCADE, yes INTEGER NOT NULL, PRIMARY KEY(person, face)) WITHOUT ROWID")
         // Suggestions the person said no to: any face of the group.
         try run("CREATE TABLE IF NOT EXISTS ignored(face INTEGER PRIMARY KEY REFERENCES face(id) ON DELETE CASCADE)")
-        try run("PRAGMA user_version=1")
+        try run("PRAGMA user_version=2")
     }
     deinit { sqlite3_close(db) }
 
@@ -115,36 +120,36 @@ final class FaceStore {
     // MARK: Photos looked at
 
     /// Photo -> when it was last changed, as of when it was looked at; `small`: only a reduced copy was
-    /// on the iPhone.
-    func seen() throws -> [String: (stamp: Double, small: Bool)] {
-        var out: [String: (stamp: Double, small: Bool)] = [:]
-        try run("SELECT asset, stamp, small FROM seen") { s in
-            if let asset = FaceStore.text(s, 0) { out[asset] = (sqlite3_column_double(s, 1), sqlite3_column_int(s, 2) != 0) }
+    /// on the iPhone; `taken`: when the photo was made, if it says so.
+    func seen() throws -> [String: (stamp: Double, small: Bool, taken: Double?)] {
+        var out: [String: (stamp: Double, small: Bool, taken: Double?)] = [:]
+        try run("SELECT asset, stamp, small, taken FROM seen") { s in
+            if let asset = FaceStore.text(s, 0) { out[asset] = (sqlite3_column_double(s, 1), sqlite3_column_int(s, 2) != 0, sqlite3_column_type(s, 3) == SQLITE_NULL ? nil : sqlite3_column_double(s, 3)) }
         }
         return out
     }
     /// What was found in one photo. Looked at again (it was edited), a face in the same place is the same
     /// face: it keeps its number and what was answered about it. Returns the faces with their numbers.
-    @discardableResult func save(_ asset: String, stamp: Double, small: Bool, found: [StoredFace]) throws -> [StoredFace] {
+    @discardableResult func save(_ asset: String, stamp: Double, small: Bool, taken: Double?, found: [StoredFace]) throws -> [StoredFace] {
         var saved: [StoredFace] = []
         try together {
             var old = try faces(of: asset)
             for face in found {
                 var face = face
                 let match = old.indices.max { FaceStore.overlap(old[$0].box, face.box) < FaceStore.overlap(old[$1].box, face.box) }
-                let values: [Value] = [.blob(FaceStore.floats(face.box)), .blob(FaceStore.floats(face.points)), .real(face.pixels), .real(face.quality),
+                let values: [Value] = [.blob(FaceStore.floats(face.box)), .blob(FaceStore.floats(face.points)), .real(face.pixels), .real(face.quality), .real(face.clear),
                                        face.print.isEmpty ? .none : .blob(face.print.map { UInt8(bitPattern: $0) })]
                 if let match, FaceStore.overlap(old[match].box, face.box) > 0.5 {
                     face.id = old.remove(at: match).id
-                    try run("UPDATE face SET box=?, points=?, pixels=?, quality=?, print=? WHERE id=?", values + [.int(face.id)])
+                    try run("UPDATE face SET box=?, points=?, pixels=?, quality=?, clear=?, print=? WHERE id=?", values + [.int(face.id)])
                 } else {
-                    try run("INSERT INTO face(box, points, pixels, quality, print, asset) VALUES(?,?,?,?,?,?)", values + [.text(asset)])
+                    try run("INSERT INTO face(box, points, pixels, quality, clear, print, asset) VALUES(?,?,?,?,?,?,?)", values + [.text(asset)])
                     face.id = sqlite3_last_insert_rowid(db)
                 }
                 saved.append(face)
             }
             for gone in old { try run("DELETE FROM face WHERE id=?", [.int(gone.id)]) }
-            try run("INSERT OR REPLACE INTO seen(asset, stamp, small) VALUES(?,?,?)", [.text(asset), .real(stamp), .int(small ? 1 : 0)])
+            try run("INSERT OR REPLACE INTO seen(asset, stamp, small, taken) VALUES(?,?,?,?)", [.text(asset), .real(stamp), .int(small ? 1 : 0), taken.map { .real($0) } ?? .none])
         }
         return saved
     }
@@ -168,11 +173,11 @@ final class FaceStore {
 
     // MARK: Faces
 
-    private static let columns = "id, asset, box, points, pixels, quality, print, kin"
+    private static let columns = "id, asset, box, points, pixels, quality, clear, print, kin"
     private static func face(_ s: OpaquePointer) -> StoredFace {
         StoredFace(id: sqlite3_column_int64(s, 0), asset: text(s, 1) ?? "", box: doubles(bytes(s, 2)), points: doubles(bytes(s, 3)),
-                   pixels: sqlite3_column_double(s, 4), quality: sqlite3_column_double(s, 5), print: bytes(s, 6).map { Int8(bitPattern: $0) },
-                   group: sqlite3_column_type(s, 7) == SQLITE_NULL ? nil : Int(sqlite3_column_int64(s, 7)))
+                   pixels: sqlite3_column_double(s, 4), quality: sqlite3_column_double(s, 5), clear: sqlite3_column_double(s, 6), print: bytes(s, 7).map { Int8(bitPattern: $0) },
+                   group: sqlite3_column_type(s, 8) == SQLITE_NULL ? nil : Int(sqlite3_column_int64(s, 8)))
     }
     func faces() throws -> [StoredFace] {
         var out: [StoredFace] = []

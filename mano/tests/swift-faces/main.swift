@@ -4,7 +4,7 @@ func check(_ value: Bool, _ message: String) { if !value { fatalError(message) }
 struct Seeded: RandomNumberGenerator { var s: UInt64; mutating func next() -> UInt64 { s &+= 0x9e3779b97f4a7c15; var z = s; z = (z ^ (z >> 30)) &* 0xbf58476d1ce4e5b9; z = (z ^ (z >> 27)) &* 0x94d049bb133111eb; return z ^ (z >> 31) } }
 var dice = Seeded(s: 42)
 func normal() -> Float { let u = Double.random(in: 1e-9..<1, using: &dice), v = Double.random(in: 0..<1, using: &dice); return Float((-2 * log(u)).squareRoot() * cos(2 * .pi * v)) }
-func noise() -> [Float] { FaceMath.unit((0..<512).map { _ in normal() })! }
+func noise() -> [Float] { FaceMath.unit((0..<FaceMath.size).map { _ in normal() })! }
 let everyone = noise()   // Real faces share something: strangers are not at right angles.
 func somebody(like other: [Float]? = nil) -> [Float] { let n = noise(); let base = other ?? everyone; let k: Float = other == nil ? 0.3 : 0.7; return FaceMath.unit(zip(n, base).map { $0 + k * $1 })! }
 func photo(of person: [Float], _ blur: Float = 0.8) -> [Float] { let n = noise(); return FaceMath.unit(zip(person, n).map { $0 + blur * $1 })! }
@@ -28,8 +28,8 @@ check(abs(two.products(with: b)[0] - product(a, b)) < 0.002, "products")
 let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
 let ana = somebody(), eva = somebody(like: ana), leo = somebody()
 var book = try FaceBook(support: root)
-func face(_ asset: String, _ print: [Float], x: Double = 0.4, pixels: Double = 120) -> StoredFace {
-    StoredFace(asset: asset, box: [x, 0.3, 0.2, 0.25], points: [Double](repeating: 0.5, count: 10), pixels: pixels, quality: 0.5, print: FaceMath.pack(print)) }
+func face(_ asset: String, _ print: [Float], x: Double = 0.4, pixels: Double = 120, clear: Double = 12) -> StoredFace {
+    StoredFace(asset: asset, box: [x, 0.3, 0.2, 0.25], points: [Double](repeating: 0.5, count: 10), pixels: pixels, quality: 0.5, clear: clear, print: FaceMath.pack(print)) }
 var who: [String: String] = [:]
 func shoot(_ name: String, _ person: [Float], _ count: Int) throws { for i in 0..<count { let id = "\(name)-\(i)"; who[id] = name; try book.save(id, stamp: 1, small: false, found: [face(id, photo(of: person))]) } }
 try shoot("ana", ana, 30); try shoot("leo", leo, 20); try shoot("eva", eva, 12)
@@ -68,6 +68,18 @@ try book.save("both", stamp: 1, small: false, found: [face("both", photo(of: ana
 let here = try book.here("both")
 check(here.count == 2 && here[0].person == id && here[1].person == nil && here[1].known, "who is in this photo")
 check(try book.here("tiny").first?.known == false, "too small to say")
+
+// The same moment: a face nobody could tell, while she was certainly there, is a doubt, and is not asked about.
+let party = 1_700_000_000.0
+try book.save("party", stamp: 1, small: false, taken: party, found: [face("party", photo(of: ana))])
+for (name, minutes, clear) in [("behind", 20.0, 6.0), ("later", 300, 6), ("stranger", 20, 12)] { try book.save(name, stamp: 1, small: false, taken: party + minutes * 60, found: [face(name, noise(), clear: clear)]) }
+try book.save("beside", stamp: 1, small: false, taken: party + 60, found: [face("beside", photo(of: ana), x: 0.1), face("beside", noise(), x: 0.6, clear: 6)])
+let left0 = try book.question(id)?.left ?? 0, moment = try book.results()[0]
+check(moment.sure.contains("party") && moment.unsure.contains("behind") && !moment.sure.contains("behind"), "from behind, at the same party")
+check(!moment.unsure.contains("later") && !moment.unsure.contains("stranger") && !moment.unsure.contains("beside"), "not hours later, nor somebody seen clearly, nor beside her")
+check(moment.questions == left0, "nor is it a question"); let behind = try book.here("behind")[0]
+check(behind.person == id && !behind.sure && behind.known, "a doubt in its photo"); try book.answer(id, [behind.face], yes: false)
+check(try !book.results()[0].unsure.contains("behind"), "a no is a no")
 
 // Closed and opened again: the same.
 let before = try book.results().map { Set($0.sure) }; book = try FaceBook(support: root)
