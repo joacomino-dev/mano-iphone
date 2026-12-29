@@ -11,6 +11,7 @@
 		E10000000000000000000003 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000004 /* Assets.xcassets */; };
 		E10000000000000000000005 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000006 /* Localizable.strings */; };
 		E10000000000000000000007 /* CocoWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = E10000000000000000000008 /* CocoWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A1000000000000000000A5F1 /* VideoStream.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000A5F2 /* VideoStream.swift */; };
 		A10000000000000000000019 /* VideoByteRange.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000020 /* VideoByteRange.swift */; };
 		D40000000000000000000001 /* native-lab-contract.json in Resources */ = {isa = PBXBuildFile; fileRef = D40000000000000000000002 /* native-lab-contract.json */; };
 		C0C000000000000000000002 /* CocoMonetization.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0C000000000000000000001 /* CocoMonetization.swift */; };
@@ -70,6 +71,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		A1000000000000000000A5F2 /* VideoStream.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoStream.swift; sourceTree = "<group>"; };
 		A10000000000000000000020 /* VideoByteRange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoByteRange.swift; sourceTree = "<group>"; };
 		D40000000000000000000002 /* native-lab-contract.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "native-lab-contract.json"; sourceTree = "<group>"; };
 		C0C000000000000000000001 /* CocoMonetization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CocoMonetization.swift; sourceTree = "<group>"; };
@@ -194,6 +196,7 @@
 				A1000000000000000000A50C /* FaceEye.swift */,
 				A1000000000000000000A50E /* FaceModel.swift */,
 				A1000000000000000000A510 /* FacesPlugin.swift */,
+				A1000000000000000000A5F2 /* VideoStream.swift */,
 				A10000000000000000000020 /* VideoByteRange.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
@@ -371,6 +374,7 @@
 				A1000000000000000000A50B /* FaceEye.swift in Sources */,
 				A1000000000000000000A50D /* FaceModel.swift in Sources */,
 				A1000000000000000000A50F /* FacesPlugin.swift in Sources */,
+				A1000000000000000000A5F1 /* VideoStream.swift in Sources */,
 				A10000000000000000000019 /* VideoByteRange.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 			);

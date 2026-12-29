@@ -20,10 +20,6 @@ func devLog(_ format: String, _ args: CVarArg...) {
     #endif
 }
 
-/// App-owned cache folder for prepared review videos (never Photos originals).
-let preparedVideoFolder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-    .appendingPathComponent("MemSwipeVideos", isDirectory: true)
-
 /// Shared, non-blocking signal that visible media is being prepared.
 enum CocoMediaPressure {
     private static let lock = NSLock()
@@ -64,75 +60,6 @@ class ManoBridgeController: CAPBridgeViewController {
     }
     // Coco Cream (0.9): dark status bar text on the light cream frame.
     override var preferredStatusBarStyle: UIStatusBarStyle { .darkContent }
-}
-
-/// Serves only finished files from `preparedVideoFolder`, in bounded chunks with
-/// correct 206 range semantics. Every WKURLSchemeTask call happens on the main
-/// thread and never after WebKit stopped the task (that raises an exception).
-final class PreparedVideoStreamHandler: NSObject, WKURLSchemeHandler {
-    static let scheme = "cocowash-media"
-    private let readQueue = DispatchQueue(label: "work.joaquin.mano.video-stream", qos: .userInitiated)
-    private var active = Set<ObjectIdentifier>()
-    private let chunk = 512 * 1024
-
-    func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
-        let id = ObjectIdentifier(task)
-        active.insert(id)
-        guard let url = task.request.url,
-              url.lastPathComponent.range(of: "^[0-9a-f]{64}\\.(mp4|mov|m4v)$", options: .regularExpression) != nil else {
-            fail(task, URLError(.badURL)); return
-        }
-        let file = preparedVideoFolder.appendingPathComponent(url.lastPathComponent)
-        let range = task.request.value(forHTTPHeaderField: "Range")
-        readQueue.async {
-            guard let size = (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize, size > 0,
-                  let handle = try? FileHandle(forReadingFrom: file) else {
-                DispatchQueue.main.async { self.fail(task, URLError(.fileDoesNotExist)) }; return
-            }
-            defer { try? handle.close() }
-            guard let parsed = VideoByteRange.parse(range, size: size) else {
-                DispatchQueue.main.async {
-                    guard self.active.contains(id) else { return }
-                    guard let response = HTTPURLResponse(url: url, statusCode: 416, httpVersion: "HTTP/1.1", headerFields: ["Content-Range": "bytes */\(size)"]) else { self.fail(task, URLError(.badServerResponse)); return }
-                    task.didReceive(response); task.didFinish(); self.active.remove(id)
-                }
-                return
-            }
-            let lower = parsed.lower, upper = parsed.upper
-            var headers = ["Content-Type": file.pathExtension == "mov" ? "video/quicktime" : "video/mp4",
-                           "Accept-Ranges": "bytes", "Content-Length": String(parsed.length), "Cache-Control": "no-cache"]
-            if parsed.partial { headers["Content-Range"] = "bytes \(lower)-\(upper)/\(size)" }
-            guard let response = HTTPURLResponse(url: url, statusCode: parsed.partial ? 206 : 200, httpVersion: "HTTP/1.1", headerFields: headers) else {
-                DispatchQueue.main.async { self.fail(task, URLError(.badServerResponse)) }; return
-            }
-            var alive = DispatchQueue.main.sync { () -> Bool in
-                guard self.active.contains(id) else { return false }
-                task.didReceive(response); return true
-            }
-            var offset = lower
-            do { try handle.seek(toOffset: UInt64(lower)) } catch { alive = false }
-            while alive && offset <= upper {
-                let data = autoreleasepool { (try? handle.read(upToCount: min(self.chunk, upper - offset + 1))) ?? Data() }
-                if data.isEmpty { break }
-                offset += data.count
-                alive = DispatchQueue.main.sync { () -> Bool in
-                    guard self.active.contains(id) else { return false }
-                    task.didReceive(data); return true
-                }
-            }
-            DispatchQueue.main.async {
-                guard self.active.contains(id) else { return }
-                self.active.remove(id)
-                if offset > upper { task.didFinish() } else { task.didFailWithError(URLError(.cannotDecodeContentData)) }
-            }
-        }
-    }
-    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) { active.remove(ObjectIdentifier(task)) }
-    private func fail(_ task: WKURLSchemeTask, _ error: Error) {
-        let id = ObjectIdentifier(task)
-        guard active.contains(id) else { return }
-        active.remove(id); task.didFailWithError(error)
-    }
 }
 
 @objc(PhotoLibraryPlugin)
@@ -227,7 +154,8 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
     private var videoJobs: [String: PreparedVideoJob] = [:]
     private var pinnedVideos: [String: String] = [:] // Cache key -> Photos identifier; never logged.
     private let videoCacheLimit: Int64 = 1024 * 1024 * 1024
-    private let videoFileLimit: Int64 = 512 * 1024 * 1024
+    /// Above this a video is not copied: it is watched from Photos' own file (OpenVideos).
+    private let videoCopyLimit: Int64 = 512 * 1024 * 1024
     private var videoFolder: URL { preparedVideoFolder }
     private var analyzing = false
     private let cancelLock = NSLock()
@@ -944,6 +872,10 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
                 for file in cachedFiles where file.lastPathComponent.hasPrefix("partial-") && !activePartials.contains(file.path) {
                     try? FileManager.default.removeItem(at: file)
                 }
+                if let name = OpenVideos.shared.name(of: key), let open = OpenVideos.shared.asset(named: name), let bytes = self.videoSize(open.url) {
+                    self.pinnedVideos[key] = item.localIdentifier
+                    call.resolve(["path": open.url.path, "url": self.streamURL(open: name), "mimeType": self.videoMime((name as NSString).pathExtension), "cached": true, "bytes": bytes]); return
+                }
                 for ext in ["mp4", "mov", "m4v"] {
                     let file = self.videoFolder.appendingPathComponent(key + "." + ext)
                     if let bytes = self.videoSize(file), bytes > 0 {
@@ -999,7 +931,7 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
                     // for its file URL is tied to that object, not to the URL string.
                     job.source = asset
                     if let local = asset as? AVURLAsset, local.url.isFileURL {
-                        self.copyVideo(local.url, job: job)
+                        self.copyVideo(local, job: job)
                     } else {
                         self.exportVideo(asset, audioMix: audioMix, job: job)
                     }
@@ -1032,7 +964,7 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
         job.resourceRequest = PHAssetResourceManager.default().requestData(for: resource, options: options, dataReceivedHandler: { [weak self, weak job] data in
             guard let self, let job, writeError == nil else { return }
             do {
-                try job.appendResource(data, limit: self.videoFileLimit)
+                try job.appendResource(data)
                 self.videoQueue.async { if self.videoJobs[job.token] === job { self.armVideoWatchdog(job) } }
             } catch {
                 writeError = error
@@ -1067,7 +999,7 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
         let ids = call.getArray("ids", String.self).map { Set($0) }
         videoQueue.async {
             let keys = self.pinnedVideos.filter { ids == nil || ids!.contains($0.value) }.map { $0.key }
-            for key in keys { self.pinnedVideos.removeValue(forKey: key) }
+            for key in keys { self.pinnedVideos.removeValue(forKey: key); OpenVideos.shared.close(key) }
             call.resolve(["released": keys.count])
         }
     }
@@ -1080,7 +1012,8 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
         return ["mp4", "mov", "m4v"].lazy.map { self.videoFolder.appendingPathComponent(key + "." + $0) }
             .first { (self.videoSize($0) ?? 0) > 0 }
     }
-    private func streamURL(_ file: URL) -> String { "\(PreparedVideoStreamHandler.scheme)://localhost/\(file.lastPathComponent)" }
+    private func streamURL(_ file: URL) -> String { streamURL(open: file.lastPathComponent) }
+    private func streamURL(open name: String) -> String { "\(PreparedVideoStreamHandler.scheme)://localhost/\(name)" }
     /// Called on videoQueue. Restarts the 90 s inactivity window for a live job.
     private func armVideoWatchdog(_ job: PreparedVideoJob) {
         job.timeout?.cancel()
@@ -1095,10 +1028,10 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
         ((try? FileManager.default.attributesOfItem(atPath: url.path)[.size]) as? NSNumber)?.int64Value
     }
     private func videoMime(_ ext: String) -> String { ext == "mov" ? "video/quicktime" : "video/mp4" }
-    private func reserveVideoSpace(_ bytes: Int64) throws {
-        guard bytes > 0 else { throw VideoPreparationFailure.unavailable }
-        guard bytes <= videoFileLimit else { throw VideoPreparationFailure.tooLarge }
-        let files = try FileManager.default.contentsOfDirectory(at: videoFolder, includingPropertiesForKeys: [.contentModificationDateKey])
+    /// Drops the oldest copies nobody is watching until `bytes` more fit. The limit is ours, not the
+    /// person's: what does not fit is still watched, it is never a reason to refuse a video.
+    private func makeVideoRoom(_ bytes: Int64) {
+        let files = ((try? FileManager.default.contentsOfDirectory(at: videoFolder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? [])
             .filter { ["mp4", "mov", "m4v"].contains($0.pathExtension) && !$0.lastPathComponent.hasPrefix("partial-") }
         var total = files.reduce(Int64(0)) { $0 + (videoSize($1) ?? 0) }
         let oldest = files.sorted {
@@ -1106,13 +1039,11 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
             ((try? $1.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast)
         }
         for file in oldest where total + bytes > videoCacheLimit {
-            let key = file.deletingPathExtension().lastPathComponent
-            guard pinnedVideos[key] == nil else { continue }
+            guard pinnedVideos[file.deletingPathExtension().lastPathComponent] == nil else { continue }
             let size = videoSize(file) ?? 0
-            try FileManager.default.removeItem(at: file)
+            guard (try? FileManager.default.removeItem(at: file)) != nil else { continue }
             total -= size
         }
-        guard total + bytes <= videoCacheLimit else { throw VideoPreparationFailure.cacheFull }
     }
     private func stopVideo(_ job: PreparedVideoJob, message: String, code: String) {
         guard videoJobs[job.token] === job else { return }
@@ -1132,25 +1063,31 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
         let message: String
         let code: String
         switch failure {
-        case .some(.tooLarge): message = "El vídeo supera 512 MB. Puedes abrirlo con el reproductor de Fotos."; code = "VIDEO_TOO_LARGE"
-        case .some(.cacheFull): message = "La caché de vídeos de esta sesión está llena. Termina la sesión para liberar espacio."; code = "VIDEO_CACHE_FULL"
         case .some(.cancelled): message = "Preparación cancelada."; code = "PREPARATION_CANCELLED"
         case .some(.unavailable): message = "El archivo del vídeo no está disponible. Comprueba iCloud y reintenta."; code = "VIDEO_UNAVAILABLE"
         default: message = "No se pudo guardar el vídeo para reproducirlo. Comprueba el espacio libre y reintenta."; code = "CACHE_WRITE_FAILED"
         }
         stopVideo(job, message: message, code: code)
     }
-    private func copyVideo(_ source: URL, job: PreparedVideoJob) {
+    /// The big ones: nothing is copied, the player reads Photos' own file. False when it cannot be read.
+    private func openVideo(_ source: AVURLAsset, job: PreparedVideoJob) -> Bool {
+        let ext = videoExtension(source.url), name = job.key + "." + ext
+        guard let bytes = OpenVideos.shared.open(source, as: name) else { return false }
+        finishVideo(job)
+        devLog("COCOWASH_VIDEO_OPENED_OK bytes=%lld", bytes)
+        job.call.resolve(["path": source.url.path, "url": streamURL(open: name), "mimeType": videoMime(ext), "cached": false, "bytes": bytes])
+        return true
+    }
+    private func videoExtension(_ url: URL) -> String { ["mp4", "mov", "m4v"].contains(url.pathExtension.lowercased()) ? url.pathExtension.lowercased() : "mov" }
+    private func copyVideo(_ original: AVURLAsset, job: PreparedVideoJob) {
         // The direct Photos AVURL is already downloaded. Copy bytes unchanged:
         // no transcoding, full-file Data allocation, or AVAsset export on this path.
-        let ext = ["mp4", "mov", "m4v"].contains(source.pathExtension.lowercased()) ? source.pathExtension.lowercased() : "mov"
+        let source = original.url, ext = videoExtension(source)
+        let total = Int64((try? source.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
+        if total > videoCopyLimit, openVideo(original, job: job) { return }
         let partial = videoFolder.appendingPathComponent("partial-" + UUID().uuidString + "." + ext)
         job.partial = partial
-        // An unreadable size is not proof of absence: commitVideo reserves the
-        // real byte count again, so only a known size is checked up front.
-        if let size = (try? source.resourceValues(forKeys: [.fileSizeKey]))?.fileSize, size > 0 {
-            do { try reserveVideoSpace(Int64(size)) } catch { failVideo(job, error: error); return }
-        }
+        makeVideoRoom(total)
         DispatchQueue.global(qos: .userInitiated).async {
             do {
                 guard !job.isCancelled else { throw VideoPreparationFailure.cancelled }
@@ -1160,11 +1097,9 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
                 let output = try FileHandle(forWritingTo: partial)
                 defer { try? output.close() }
                 var bytes: Int64 = 0
-                let total = Int64((try? source.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
                 while let data = try input.read(upToCount: 1024 * 1024), !data.isEmpty {
                     guard !job.isCancelled else { throw VideoPreparationFailure.cancelled }
                     bytes += Int64(data.count)
-                    guard bytes <= self.videoFileLimit else { throw VideoPreparationFailure.tooLarge }
                     try output.write(contentsOf: data)
                     if total > 0, bytes % (8 * 1024 * 1024) < 1024 * 1024 {
                         self.notifyListeners("mediaPreparationProgress", data: ["requestId": job.token, "phase": "prepare", "progress": Double(bytes) / Double(total)])
@@ -1175,10 +1110,11 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
             } catch {
                 try? FileManager.default.removeItem(at: partial)
                 self.videoQueue.async {
-                    // The direct file could not be read (sandbox/format): let AVFoundation
-                    // re-export it instead of failing a video Photos can still decode.
-                    if error is VideoPreparationFailure || job.isCancelled || job.source == nil { self.failVideo(job, error: error) }
-                    else if self.videoJobs[job.token] === job, let asset = job.source { job.partial = nil; self.exportVideo(asset, audioMix: nil, job: job) }
+                    guard self.videoJobs[job.token] === job, !job.isCancelled else { self.failVideo(job, error: error); return }
+                    // No room for the copy: watch the original. Not even that (sandbox/format): let
+                    // AVFoundation re-export it instead of failing a video Photos can still decode.
+                    job.partial = nil
+                    if !self.openVideo(original, job: job) { self.exportVideo(original, audioMix: nil, job: job) }
                 }
             }
         }
@@ -1199,7 +1135,6 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
         exporter.outputFileType = type
         exporter.audioMix = audioMix
         exporter.shouldOptimizeForNetworkUse = true
-        exporter.fileLengthLimit = videoFileLimit
         // Report real export progress and keep the inactivity watchdog fed while
         // AVFoundation renders (slow-motion/edited compositions can take a while).
         var reported: Float = -1
@@ -1224,20 +1159,25 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
             }
         }
     }
+    /// Ready to be watched: pinned until the review moves on, and no longer a job.
+    private func finishVideo(_ job: PreparedVideoJob) {
+        pinnedVideos[job.key] = job.assetID
+        job.timeout?.cancel()
+        videoJobs.removeValue(forKey: job.token)
+        endMediaWork()
+    }
     private func commitVideo(_ job: PreparedVideoJob, ext: String) {
         guard let partial = job.partial else { return }
         guard videoJobs[job.token] === job, !job.isCancelled else { try? FileManager.default.removeItem(at: partial); return }
         do {
             let bytes = videoSize(partial) ?? 0
-            try reserveVideoSpace(bytes)
+            guard bytes > 0 else { throw VideoPreparationFailure.unavailable }
+            makeVideoRoom(bytes)
             let file = videoFolder.appendingPathComponent(job.key + "." + ext)
             if FileManager.default.fileExists(atPath: file.path) { try FileManager.default.removeItem(at: file) }
             try FileManager.default.moveItem(at: partial, to: file)
             try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: file.path)
-            pinnedVideos[job.key] = job.assetID
-            job.timeout?.cancel()
-            videoJobs.removeValue(forKey: job.token)
-            endMediaWork()
+            finishVideo(job)
             devLog("COCOWASH_VIDEO_PREPARED_OK bytes=%lld cached=0", bytes)
             if job.resourceRequest != nil { devLog("COCOWASH_LIVE_PREPARED_OK bytes=%lld cached=0",bytes) }
             job.source = nil
@@ -1513,7 +1453,7 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
     }
 }
 
-private enum VideoPreparationFailure: Error { case tooLarge, cacheFull, cancelled, writeFailed, unavailable }
+private enum VideoPreparationFailure: Error { case cancelled, writeFailed, unavailable }
 
 private struct CachedAssetExif {
     let status: String
@@ -1551,7 +1491,6 @@ private final class PreparedVideoJob {
     private let lock = NSLock()
     private var cancellation = false
     private var resourceFile: FileHandle?
-    private var resourceBytes: Int64 = 0
     var isCancelled: Bool { lock.lock(); defer { lock.unlock() }; return cancellation }
     func cancel() { lock.lock(); cancellation = true; try? resourceFile?.close(); resourceFile = nil; lock.unlock() }
     func openResource(_ url: URL) throws {
@@ -1559,11 +1498,9 @@ private final class PreparedVideoJob {
         guard !cancellation, FileManager.default.createFile(atPath: url.path, contents: nil) else { throw VideoPreparationFailure.writeFailed }
         resourceFile = try FileHandle(forWritingTo: url)
     }
-    func appendResource(_ data: Data, limit: Int64) throws {
+    func appendResource(_ data: Data) throws {
         lock.lock(); defer { lock.unlock() }
         guard !cancellation, let resourceFile else { throw VideoPreparationFailure.cancelled }
-        resourceBytes += Int64(data.count)
-        guard resourceBytes <= limit else { throw VideoPreparationFailure.tooLarge }
         try resourceFile.write(contentsOf: data)
     }
     func closeResource() throws {

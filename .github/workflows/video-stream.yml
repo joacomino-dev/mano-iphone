@@ -1,0 +1,44 @@
+name: Big videos
+# A video of several GB, in the web view of a Mac, with the app's own server of videos: does it play, does
+# it jump near the end, how much memory does it take. The video is invented here; nobody's is used.
+on:
+  push:
+    paths:
+      - 'mano/ios/App/App/VideoStream.swift'
+      - 'mano/ios/App/App/VideoByteRange.swift'
+      - 'mano/scripts/video-bench/**'
+      - '.github/workflows/video-stream.yml'
+permissions:
+  contents: read
+concurrency:
+  group: video-stream-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  play:
+    if: github.event.repository.private == false
+    runs-on: macos-26-intel
+    timeout-minutes: 25
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    defaults:
+      run:
+        working-directory: mano
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          mkdir -p build
+          swiftc ios/App/App/VideoByteRange.swift tests/swift-range/main.swift -o build/range-tests && build/range-tests
+          swiftc -swift-version 5 -O ios/App/App/VideoByteRange.swift ios/App/App/VideoStream.swift scripts/video-bench/main.swift -o build/video-bench
+      - name: Invent a video of 3 GB
+        run: build/video-bench make build/big.mov 3
+      - name: Play it in answers of 16 MB, as the app does
+        run: build/video-bench play build/big.mov 16 25
+      - name: Play it in one answer, as before
+        if: always()
+        continue-on-error: true
+        run: build/video-bench play build/big.mov 0 25
+      - name: Answers of 4 MB
+        if: always()
+        continue-on-error: true
+        run: build/video-bench play build/big.mov 4 25
