@@ -37,4 +37,4 @@ for _ in 0..<4 {
 place.sort()
 let far = place[place.count * 99 / 100]
 print(String(format: "PARITY AuraFace %.4f (%.0f ms), SFace %.4f (%.0f ms), YuNet score %.4f, place %.2f px (%.0f ms)", worst[0], time[0] * 1000 / 12, worst[1], time[1] * 1000 / 12, score, far, time[2] * 1000 / 4))
-if worst[0] < 0.97 || worst[1] < 0.97 || score > 0.05 || far > 1.5 { exit(1) }
+if worst[0] < 0.97 || worst[1] < 0.99 || score > 0.05 || far > 1.5 { exit(1) }

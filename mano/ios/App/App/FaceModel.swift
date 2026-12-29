@@ -4,7 +4,7 @@ import BackgroundAssets
 #endif
 import System
 
-/// Where the three models of FaceEye are. They never travel inside the app of the App Store (55 MB for a
+/// Where the three models of FaceEye are. They never travel inside the app of the App Store (57 MB for a
 /// part most people may not use): Apple keeps them and the iPhone fetches them when somebody turns
 /// «Personas» on, from iOS 26.
 /// Builds made to be tried carry them inside (.github/workflows/build-ios-package.yml).

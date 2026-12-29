@@ -6,6 +6,7 @@ on:
     paths:
       - 'mano/scripts/face-bench/whole/**'
       - 'mano/scripts/face-bench/photos.py'
+      - 'mano/scripts/face-model/convert.py'
       - '.github/workflows/faces-whole.yml'
 permissions:
   contents: read

@@ -1,6 +1,54 @@
 # Personas y Modo ex — medidas y diseño (CW-CL-112, 2026-12-25)
 
-Medido en un contenedor Linux, sin iPhone. Código en `mano/scripts/face-bench/`; ni las fotos ni los modelos están en el repositorio.
+Medido en Linux y en los Mac de GitHub, **nunca en un iPhone**. Código en `mano/scripts/face-bench/`; ni las fotos ni los modelos están en el repositorio.
+
+## Ahora: dos buscan la cara, dos dicen de quién es, y el momento (CW-CL-114, 2026-12-29)
+
+El usuario no acepta que se escapen los perfiles («7 % ya es que 1 de cada 10 se te escapan»). Al medir el recorrido entero, con la detección de Apple incluida, era peor: **10,8 %** de los perfiles, no 7 %.
+
+**De dónde salían los fallos**
+- Vision no encuentra el 4,85 % de los perfiles (0,03 % de frente) y coloca mal la nariz, a unos 10 píxeles, así que la cara llega torcida al modelo.
+- AuraFace miraba una sola vez y con la cara recortada muy justa.
+- SFace se había medido con el rojo y el azul cambiados. Corregido, reconoce de perfil el 81,1 % de las parejas en vez del 73,6 % (1 error por 10.000). **Sus cifras y las de «los dos juntos» de más abajo son anteriores a esta corrección.**
+
+**La receta** (`FaceEye.swift`, `FaceMath.swift`, `FaceBook.swift`)
+1. **Encontrar**: Vision y YuNet a la vez. YuNet mira la foto entera y luego cada cara de cerca, dos veces.
+2. **Reconocer**: SFace mira la cara seis veces (tres formas de enderezarla y sus reflejos). AuraFace mira una, enderezada como mejor la vio SFace. Se guardan los dos resultados juntos, 640 números.
+3. **Nitidez**: lo larga que es la respuesta de SFace dice lo bien que se ve la cara. Con una cara clara, no parecerse basta para descartarla. Con una borrosa, tapada o de espaldas, no parecerse dice poco: la duda llega mucho más abajo.
+4. **Momento**: si la persona sale segura en una foto, las caras que nadie podría reconocer a menos de 90 minutos quedan como dudosas. No se pregunta por ellas. En la misma foto que una segura, una dudosa es otra persona.
+
+**Laboratorio** (158 personas, 5 ejemplos de frente, 4.179 caras ajenas). Se escapan, según cuántas ajenas se dejan pasar por 1.000:
+
+| | De frente, 10 | De perfil: 3 / 10 / 30 / 100 |
+|---|---|---|
+| Antes: Vision y AuraFace | 0,26 % | 11,9 / 10,8 / 9,7 / 7,8 % |
+| AuraFace con YuNet | 0,26 % | 9,5 / 7,3 / 6,2 / 3,8 % |
+| SFace, seis miradas | 0,28 % | 6,0 / 4,3 / 3,2 / 2,2 % |
+| Los dos | 0,28 % | 6,0 / 4,1 / 3,0 / 1,9 % |
+
+Una cara de perfil pesa 0,27 puntos: diferencias de una o dos caras no dicen nada.
+
+**Con el código de la app** (`FaceMath.swift`, 79 personas que no se usaron para elegir los límites, 5 ejemplos):
+
+| Preguntas | Se escapan: frente / perfil / otra época / total | Ajenas dudosas o seguras por 1.000 | Dudas por persona |
+|---|---|---|---|
+| 0 | 0,40 / 2,21 / 1,24 / 0,72 % | 21,5 | 84 |
+| 10 | 0,40 / 2,21 / 1,24 / 0,72 % | 8,6 | 34 |
+| 20 | 0,40 / 2,76 / 1,24 / 0,78 % | 3,3 | 13 |
+
+A esto hay que sumar los perfiles que no encuentra nadie: 13 de 3.503 (0,4 %). El «momento» no entra en estas cifras: las fotos públicas no dicen cuándo se hicieron.
+
+**¿Hacen falta los dos?** SFace solo, con los límites anteriores (0,9 y −1,3) y 20 preguntas: 0,96 % se escapa y 1,9 ajenas por 1.000. Los dos juntos: 0,84 % y 0,8. En los grupos, SFace solo mezcla a 19 y los dos a 6. AuraFace aporta poco de perfil y bastante en no confundir a gente distinta.
+
+**Caras pequeñas** (perfil, 10 ajenas por 1.000): a 32 px se escapa el 6,2 %; a 24 px, el 7,8 %. AuraFace solo: 10,0 y 13,2 %. De frente, 0,14 % en los dos tamaños.
+
+**Lo que no mejoró**
+- El reconocedor de Apple de iOS 27 (`FaceGroupAnalyzer`, en macOS 27): 89,5 % de frente y 42,9 % de perfil. Casi nunca confunde a nadie (0,04 %), pero deja escapar la mitad de los perfiles. Descartado como segunda opinión.
+- Que AuraFace mire también seis veces: 0,5 puntos menos de perfil (dos caras) y seis veces su coste, que es el mayor.
+
+**Licencias**: YuNet, MIT. SFace, Apache 2.0, pero su ficha no dice con qué fotos se entrenó; el artículo del que sale usa CASIA-WebFace, VGGFace2 y MS1MV2, pensadas para investigar. AuraFace, Apache 2.0 y datos comerciales según su autor.
+
+# Medidas anteriores (CW-CL-112 y 113)
 
 ## Qué se midió
 

@@ -642,7 +642,7 @@ const table: Record<string, string> = {
   'Preparando…': 'Wird vorbereitet …',
   'Activar Personas': 'Personen aktivieren',
   'Descargar de nuevo': 'Erneut laden',
-  'Descarga 49 MB una sola vez.': 'Lädt einmalig 49 MB.',
+  'Descarga 57 MB una sola vez.': 'Lädt einmalig 57 MB.',
   'No se pudo descargar. Revisa la conexión y prueba otra vez.': 'Laden nicht möglich. Prüfe die Verbindung und versuche es noch einmal.',
   'Mirando quién sale en tus fotos': 'Ich sehe nach, wer auf deinen Fotos ist',
   'No he podido seguir mirando': 'Ich konnte nicht weitersuchen',

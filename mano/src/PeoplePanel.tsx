@@ -47,7 +47,7 @@ function Welcome({ faces }: { faces: FacesView }) {
       <li><TrashIcon size={20} weight="bold"/><span>{t('Puedes borrarlo todo cuando quieras. Tus fotos no cambian.')}</span></li>
     </ul>
     <button type="button" className="sheet-action" disabled={getting} aria-busy={getting} onClick={() => { haptic('light'); void faces.enable(); }}>{getting ? <><Ring size={20} value={faces.fetching || undefined}/>{t('Preparando…')}</> : faces.state === 'missing' ? t('Descargar de nuevo') : t('Activar Personas')}</button>
-    <Morph id={faces.failed ? 'failed' : faces.download ? 'size' : null}><p className="people-fine" role="status">{faces.failed ? t('No se pudo descargar. Revisa la conexión y prueba otra vez.') : t('Descarga 49 MB una sola vez.')}</p></Morph>
+    <Morph id={faces.failed ? 'failed' : faces.download ? 'size' : null}><p className="people-fine" role="status">{faces.failed ? t('No se pudo descargar. Revisa la conexión y prueba otra vez.') : t('Descarga 57 MB una sola vez.')}</p></Morph>
     <button type="button" className="text-button" onClick={() => void openLink(privacyUrl()).catch(() => {})}>{t('Política de privacidad')}</button>
   </div>;
 }

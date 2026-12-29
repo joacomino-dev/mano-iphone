@@ -6,7 +6,7 @@ FaceFinder    YuNet (MIT). Input `picture`: 1×3×640×640, BGR, 0 to 255. Outpu
               `score` and `place`, x, y, width, height and the five points, in pixels of the picture.
 FacePrintA    AuraFace (fal/AuraFace-v1, Apache 2.0). Input `face`: 1×3×112×112, RGB, (pixel - 127.5) / 127.5.
               Output `print`: 512 numbers, not normalised. Weights in 6 bits.
-FacePrintB    SFace (OpenCV Zoo, Apache 2.0). The same input. Output `print`: 128 numbers. Weights in 6 bits.
+FacePrintB    SFace (OpenCV Zoo, Apache 2.0). The same input. Output `print`: 128 numbers. Weights in 8 bits.
 Measured: docs/ai-handoff/PERSONAS_MEDIDAS.md.
 """
 import hashlib
@@ -26,7 +26,7 @@ MODELS = {
     "FacePrintA": ("glintr100.onnx", "a7933ea5330113b01c9b60351d8f4c33003f145d8470ac5f0e52ee2effe25c60", "fal (AuraFace-v1)", "Apache 2.0",
                    "Turns an aligned 112×112 face into 512 comparable numbers. Weights reduced to 6 bits."),
     "FacePrintB": ("sface.onnx", "0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79", "OpenCV Zoo (SFace)", "Apache 2.0",
-                   "Turns an aligned 112×112 face into 128 comparable numbers. Weights reduced to 6 bits."),
+                   "Turns an aligned 112×112 face into 128 comparable numbers. Weights reduced to 8 bits."),
 }
 SIDE = 640
 
@@ -117,8 +117,12 @@ def main(source, target):
         model = ct.convert((faceprint if small else finder)(graph), convert_to="mlprogram", minimum_deployment_target=ct.target.iOS18,
                            compute_precision=ct.precision.FLOAT16, compute_units=ct.ComputeUnit.CPU_ONLY, skip_model_load=True)
         if small:
-            config = cto.OptimizationConfig(global_config=cto.OpPalettizerConfig(mode="kmeans", nbits=6, granularity="per_grouped_channel", group_size=64))
-            model = cto.palettize_weights(model, config)
+            # The large one loses nothing with 6 bits. The small one does (0.89 on its worst face, and its
+            # answers get shorter, which is what says how clearly a face is seen); with 8 for each channel, no.
+            if name == "FacePrintA":
+                model = cto.palettize_weights(model, cto.OptimizationConfig(global_config=cto.OpPalettizerConfig(mode="kmeans", nbits=6, granularity="per_grouped_channel", group_size=64)))
+            else:
+                model = cto.linear_quantize_weights(model, cto.OptimizationConfig(global_config=cto.OpLinearQuantizerConfig(mode="linear_symmetric", dtype="int8", granularity="per_channel")))
         model.author, model.license, model.short_description, model.version = author, license, about, "1"
         model.save(os.path.join(target, f"{name}.mlpackage"))
         print(name, "done", flush=True)

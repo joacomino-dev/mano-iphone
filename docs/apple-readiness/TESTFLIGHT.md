@@ -12,7 +12,7 @@ regla anterior de no usar `-allowProvisioningUpdates`: sin Mac no hay llavero lo
 tiene archivo de entitlements, así que el perfil App Store que crea Xcode no añade capacidades.
 `scripts/archive-apple-release.sh` sigue siendo la vía local en un Mac.
 
-**Personas (1.4)**: la opción `personas` mete el modelo de caras dentro de la app (unos 48 MB más). Es solo para probar: sin ella,
+**Personas (1.4)**: la opción `personas` mete los modelos de caras dentro de la app (unos 57 MB más). Es solo para probar: sin ella,
 y mientras Apple no aloje la descarga, la pestaña Personas no aparece. Una compilación así no se envía a revisión.
 
 Preparación (una vez, solo el propietario; ningún agente maneja estas claves):

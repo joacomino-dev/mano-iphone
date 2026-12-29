@@ -659,7 +659,7 @@ const table: Record<string, string> = {
   'Preparando…': 'Getting ready…',
   'Activar Personas': 'Turn on People',
   'Descargar de nuevo': 'Download again',
-  'Descarga 49 MB una sola vez.': 'Downloads 49 MB, just once.',
+  'Descarga 57 MB una sola vez.': 'Downloads 57 MB, just once.',
   'No se pudo descargar. Revisa la conexión y prueba otra vez.': 'Couldn’t download it. Check your connection and try again.',
   'Mirando quién sale en tus fotos': 'Looking at who’s in your photos',
   'No he podido seguir mirando': 'I couldn’t go on looking',

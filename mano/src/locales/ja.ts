@@ -646,7 +646,7 @@ const table: Record<string, string> = {
   'Preparando…': '準備中…',
   'Activar Personas': '人物をオンにする',
   'Descargar de nuevo': 'もう一度ダウンロード',
-  'Descarga 49 MB una sola vez.': '49MBを一度だけダウンロードします。',
+  'Descarga 57 MB una sola vez.': '57MBを一度だけダウンロードします。',
   'No se pudo descargar. Revisa la conexión y prueba otra vez.': 'ダウンロードできませんでした。接続を確認してもう一度お試しください。',
   'Mirando quién sale en tus fotos': '写真に写っている人を確認中',
   'No he podido seguir mirando': '確認を続けられませんでした',
