@@ -9,8 +9,16 @@ export async function peopleFixture() {
   return `(() => { ${output[0].code}
     const faces = CocoFacesFixture.demoFaces, cap = window.Capacitor, send = cap.nativePromise, fixture = window.appleFixture;
     cap.PluginHeaders.push({ name: 'CocoFaces', methods: [...Object.keys(faces).filter(name => name !== 'addListener').map(name => ({ name, rtype: 'promise' })), { name: 'addListener', rtype: 'callback' }, { name: 'removeListener', rtype: 'promise' }] });
-    void faces.addListener('faceModel', data => fixture.listeners?.faceModel?.(data));
-    cap.nativePromise = async (plugin, method, args) => { if (plugin !== 'CocoFaces') return send(plugin, method, args); fixture.calls.push({ plugin, method, args }); if (fixture.facesError?.[method]) throw new Error('Fixture: ' + method); return method === 'removeListener' ? undefined : faces[method](args); };
+    for (const event of ['faceModel', 'veiled']) void faces.addListener(event, data => fixture.listeners?.[event]?.(data));
+    // Whole photos of the same people, covered or not (window.peopleScenes): as FaceGuard does before anything leaves the phone.
+    const covered = async ids => { const all = await faces.hidden({ ids }); return new Set([...all.photos, ...all.videos]); };
+    const phone = async (method, args) => { fixture.calls.push({ plugin: 'PhotoLibrary', method, args });
+      if (method === 'thumbnail') return { path: CocoFacesFixture.demoScene(args.id), cloud: false };
+      if ((await covered([args.id])).size) throw Object.assign(new Error('Sale alguien con la cara tapada.'), { code: 'VEILED' });
+      return method === 'prepareVideo' ? { path: '/assets/demo-video.mp4', mimeType: 'video/mp4', cached: true, bytes: 1000000 } : {}; };
+    const media = ['thumbnail', 'prepareVideo', 'preview'];
+    if (window.peopleScenes) cap.PluginHeaders.find(one => one.name === 'PhotoLibrary').methods.push({ name: 'prepareVideo', rtype: 'promise' });
+    cap.nativePromise = async (plugin, method, args) => { if (plugin === 'PhotoLibrary' && window.peopleScenes && media.includes(method)) return phone(method, args); if (plugin !== 'CocoFaces') return send(plugin, method, args); fixture.calls.push({ plugin, method, args }); if (fixture.facesError?.[method]) throw new Error('Fixture: ' + method); return method === 'removeListener' ? undefined : faces[method](args); };
   })()`;
 }
 /** Photos enough for everybody to appear; none marked as a demonstration. */

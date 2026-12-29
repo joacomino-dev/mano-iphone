@@ -9,6 +9,7 @@ import { loadZoomPreview, localZoomPreview } from './media';
 import { MOVE } from './Motion';
 import { WHOLE, fitted, lookAt, panOf, zoomAt, type Look } from './spread';
 import { guardPhotoTextInteraction } from './textInteraction';
+import { useVeilVersion } from './veil';
 
 /** One photo of «Ver juntas», large. Going to another keeps the zoom and the point looked at, so
  * the same face or the same detail is compared shot by shot: zoomed in, the next photo takes the
@@ -17,14 +18,14 @@ import { guardPhotoTextInteraction } from './textInteraction';
 const BESIDE = 24, CLOSE = .82;
 /** The larger preview of a photo: the one looked at may come from iCloud, the ones beside it not. */
 function useSharp(asset: Asset, looked: boolean) {
-  const [src, setSrc] = useState<string>();
+  const [sharp, setSharp] = useState<{ src: string; veil: number }>(), veil = useVeilVersion(asset.id);
   useEffect(() => {
     const controller = new AbortController();
     // First the photo in front, then its neighbours.
-    const timer = window.setTimeout(() => { (looked ? loadZoomPreview(asset, controller.signal) : localZoomPreview(asset, controller.signal)).then(value => { if (value && !controller.signal.aborted) setSrc(value); }).catch(() => { /* the matrix's own size stays */ }); }, looked ? 0 : 260);
+    const timer = window.setTimeout(() => { (looked ? loadZoomPreview(asset, controller.signal) : localZoomPreview(asset, controller.signal)).then(value => { if (value && !controller.signal.aborted) setSharp({ src: value, veil }); }).catch(() => { /* the matrix's own size stays */ }); }, looked ? 0 : 260);
     return () => { window.clearTimeout(timer); controller.abort(); };
-  }, [asset.id, asset.modified, looked]);
-  return src;
+  }, [asset.id, asset.modified, looked, veil]);
+  return sharp?.veil === veil ? sharp.src : undefined;
 }
 function Plate({ asset, looked, register, children }: { asset: Asset; looked: boolean; register: (el: HTMLDivElement | null) => void; children: ReactNode }) {
   const sharp = useSharp(asset, looked);

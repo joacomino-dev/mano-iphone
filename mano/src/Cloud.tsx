@@ -5,11 +5,12 @@ import type { Asset } from './domain';
 import { cloudPreviews, type CloudState } from './media';
 import { cloudDownloads } from './preview';
 import { t } from './i18n';
+import { useVeilVersion } from './veil';
 
 /** The live iCloud state of one item's preview (media.ts `cloudPreviews`). */
 export function useCloud(asset: Asset | undefined): CloudState | undefined {
-  const id = asset?.id, modified = asset?.modified;
-  const subscribe = useCallback((listener: () => void) => asset ? cloudPreviews.subscribe(asset, listener) : () => {}, [id, modified]);
+  const id = asset?.id, modified = asset?.modified, veil = useVeilVersion(id);
+  const subscribe = useCallback((listener: () => void) => asset ? cloudPreviews.subscribe(asset, listener) : () => {}, [id, modified, veil]);
   return useSyncExternalStore(subscribe, () => asset ? cloudPreviews.state(asset) : undefined);
 }
 

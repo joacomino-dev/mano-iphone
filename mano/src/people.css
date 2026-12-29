@@ -146,3 +146,48 @@
 .sheet-tabs[data-count="4"] button{min-width:min-content;padding-inline:2px}
 @media (max-width:374px){.sheet-tabs[data-count="4"]{grid-auto-columns:auto;gap:0;padding-inline:3px}.sheet-tabs[data-count="4"] button{padding-inline:3px;font-size:.6875rem;letter-spacing:-.015em}}
 @media (prefers-reduced-motion:reduce){.person,.group-face,.ask-answer{transition:none}.face-cut>img{animation:none}}
+
+/* «Tapar su cara»: each way of covering it, on the face itself */
+.veil-mark{position:absolute;inset-inline-end:-1px;bottom:-1px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--cw-ink);color:var(--cw-paper-light);box-shadow:0 0 0 2.5px var(--cw-sheet-native,var(--cw-sheet));animation:cw-cut .2s linear}
+.veil-mark svg{width:16px;height:16px}
+.is-large .veil-mark{inset-inline-end:3px;bottom:3px;width:32px;height:32px}
+.is-large .veil-mark svg{width:20px;height:20px}
+.veil-looks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--cw-space-1)}
+.veil-look{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:0;border:0;background:transparent;color:var(--cw-ink);transition:transform var(--cw-fast) var(--cw-ease)}
+.veil-look:active{transform:scale(.96)}
+.veil-look .strip-ring{width:min(100%,60px)}
+.veil-look[aria-pressed=true] .strip-ring{box-shadow:inset 0 0 0 2.5px var(--cw-pick-edge)}
+.veil-look[aria-pressed=true] .strip-check{opacity:1;transform:none}
+.veil-name{max-width:100%;font:500 var(--cw-text-xs)/1.2 var(--cw-font);text-align:center;overflow-wrap:anywhere;hyphens:auto}
+.veil-look[aria-pressed=true] .veil-name{font-weight:600}
+.veil-fold:not(:has(.veil-more)){margin-top:calc(-1*var(--cw-space-3))}
+.veil-more{display:flex;flex-direction:column;gap:var(--cw-space-3)}
+.veil-emojis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--cw-space-1);padding:var(--cw-space-1);border-radius:16px;background:var(--cw-row);box-shadow:inset 0 0 0 1px var(--cw-line)}
+.veil-emojis button{display:grid;place-items:center;min-height:44px;padding:0;border:0;border-radius:12px;background:transparent;color:var(--cw-ink);font-size:1.625rem;line-height:1;transition:background-color var(--cw-fast) linear,transform var(--cw-fast) var(--cw-ease)}
+.veil-emojis button:active{transform:scale(.92)}
+.veil-emojis button[aria-pressed=true]{background:var(--cw-pick);box-shadow:inset 0 0 0 1.5px var(--cw-pick-edge)}
+.mano-sheet-body .veil-emojis .veil-any{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:7px;font:600 var(--cw-text-sm)/1.2 var(--cw-font)}
+.shot-wrong{display:flex;flex-direction:column;align-items:center;gap:var(--cw-space-3)}
+.shot-wrong .person-ring{width:112px}
+.shot-wrong .sheet-action{align-self:stretch}
+
+/* The photo held large: what is under a cover, and a face that is missing */
+.inspection-over{position:absolute;inset:0;pointer-events:none;transform-origin:50% 50%}
+.inspection-photo .inspection-bare{position:absolute;inset:0}
+.face-spot.is-chosen{box-shadow:0 0 0 4px var(--cw-mint),0 0 0 6px #fff,0 0 0 8px rgba(20,12,8,.4)}
+.dock-set{display:flex;align-items:center;gap:var(--cw-space-2);max-width:calc(100vw - 2*var(--cw-space-4))}
+.inspection-dock .dock-set .inspection-close{flex:0 0 auto}
+.inspection-dock .dock-set .dock-name{flex:0 1 auto;min-width:0}
+.dock-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inspection-dock .dock-set .inspection-close[aria-label]{width:var(--cw-touch);padding:0!important}
+.inspection-dock .dock-set .is-go,.inspection-dock .dock-eye[aria-pressed=true]{background:var(--cw-mint)!important;color:var(--cw-on-mint)!important}
+.inspection-dock .dock-set button:disabled{opacity:.6}
+.dock-eye{touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.dock-names{display:flex;gap:var(--cw-space-2);min-width:0;overflow-x:auto;scrollbar-width:none;border-radius:var(--cw-radius-pill)}
+.dock-names::-webkit-scrollbar{display:none}
+.inspection-dock .dock-names .dock-name{flex:none;max-width:160px}
+.point-layer{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:move;pointer-events:auto;outline:none}
+.point-oval{position:absolute;border-radius:50%;translate:-50% -50%;box-shadow:0 0 0 2.5px #fff,0 0 0 4px rgba(20,12,8,.4),0 0 0 200vmax rgba(20,12,8,.42);pointer-events:none}
+.point-layer:focus-visible .point-oval{outline:3px solid var(--cw-focus);outline-offset:6px}
+.point-size{position:absolute;display:grid;place-items:center;width:44px;height:44px;translate:-50% -50%;cursor:nwse-resize}
+.point-size::before{content:"";width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(20,12,8,.35),0 2px 6px rgba(20,12,8,.35)}

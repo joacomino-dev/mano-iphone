@@ -4,7 +4,7 @@
  * Japanese other only.
  * `{n}` is the number; `{amount}` is filled by the screen (i18n.ts parts). */
 type Forms = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
-export type PluralKey = 'cloudFaces' | 'foundIn' | 'doubtsLeft' | 'doubts' | 'similarPhotos' | 'photos' | 'videos' | 'files' | 'laterWaiting' | 'pendingFree' | 'pendingFreeAtLeast' | 'similarGroups' | 'sentToDeleted' | 'selected' | 'createAndAdd' | 'freedFiles' | 'groups' | 'seePhotos';
+export type PluralKey = 'cloudFaces' | 'foundIn' | 'doubtsLeft' | 'doubts' | 'similarPhotos' | 'photos' | 'videos' | 'files' | 'laterWaiting' | 'pendingFree' | 'pendingFreeAtLeast' | 'similarGroups' | 'sentToDeleted' | 'selected' | 'createAndAdd' | 'freedFiles' | 'groups' | 'seePhotos' | 'veiledIn';
 type Table = Record<PluralKey, Forms>;
 
 const es: Table = {
@@ -15,6 +15,7 @@ const es: Table = {
   similarPhotos: { one: '{n} foto parecida', other: '{n} fotos parecidas' },
   groups: { one: '{n} grupo', other: '{n} grupos' },
   seePhotos: { one: 'Ver {n} foto', other: 'Ver {n} fotos' },
+  veiledIn: { one: 'Se tapa en {n} foto, también si dudo. Los vídeos donde salga no se reproducen. En Fotos no cambia nada.', other: 'Se tapa en {n} fotos, también en las que dudo. Los vídeos donde salga no se reproducen. En Fotos no cambia nada.' },
   photos: { one: '{n} foto', other: '{n} fotos' },
   videos: { one: '{n} vídeo', other: '{n} vídeos' },
   files: { one: '{n} archivo', other: '{n} archivos' },
@@ -35,6 +36,7 @@ const en: Table = {
   similarPhotos: { one: '{n} similar photo', other: '{n} similar photos' },
   groups: { one: '{n} group', other: '{n} groups' },
   seePhotos: { one: 'See {n} photo', other: 'See {n} photos' },
+  veiledIn: { one: 'Covered in {n} photo, even if I’m not sure. Videos they appear in don’t play. Nothing changes in Photos.', other: 'Covered in {n} photos, including the ones I’m not sure about. Videos they appear in don’t play. Nothing changes in Photos.' },
   photos: { one: '{n} photo', other: '{n} photos' },
   videos: { one: '{n} video', other: '{n} videos' },
   files: { one: '{n} file', other: '{n} files' },
@@ -55,6 +57,7 @@ const fr: Table = {
   similarPhotos: { one: '{n} photo similaire', other: '{n} photos similaires' },
   groups: { one: '{n} groupe', other: '{n} groupes' },
   seePhotos: { one: 'Voir {n} photo', other: 'Voir {n} photos' },
+  veiledIn: { one: 'Caché sur {n} photo, même en cas de doute. Les vidéos où cette personne apparaît ne se lancent pas. Rien ne change dans Photos.', other: 'Caché sur {n} photos, y compris celles où j’ai un doute. Les vidéos où cette personne apparaît ne se lancent pas. Rien ne change dans Photos.' },
   photos: { one: '{n} photo', other: '{n} photos' },
   videos: { one: '{n} vidéo', other: '{n} vidéos' },
   files: { one: '{n} fichier', other: '{n} fichiers' },
@@ -75,6 +78,7 @@ const ar: Table = {
   similarPhotos: { zero: 'لا صور متشابهة', one: 'صورة واحدة', two: 'صورتان متشابهتان', few: '{n} صور متشابهة', many: '{n} صورة متشابهة', other: '{n} صورة متشابهة' },
   groups: { zero: 'لا مجموعات', one: 'مجموعة واحدة', two: 'مجموعتان', few: '{n} مجموعات', many: '{n} مجموعة', other: '{n} مجموعة' },
   seePhotos: { other: 'عرض الصور ({n})' },
+  veiledIn: { other: 'الوجه مغطّى في {n} من الصور، حتى التي أشكّ فيها. الفيديوهات التي يظهر فيها لا تُشغَّل. لا شيء يتغيّر في تطبيق الصور.' },
   photos: { zero: 'لا صور', one: 'صورة واحدة', two: 'صورتان', few: '{n} صور', many: '{n} صورة', other: '{n} صورة' },
   videos: { zero: 'لا فيديوهات', one: 'فيديو واحد', two: 'فيديوان', few: '{n} فيديوهات', many: '{n} فيديو', other: '{n} فيديو' },
   files: { zero: 'لا ملفات', one: 'ملف واحد', two: 'ملفان', few: '{n} ملفات', many: '{n} ملفًا', other: '{n} ملف' },
@@ -95,6 +99,7 @@ const ja: Table = {
   similarPhotos: { other: '似ている写真 {n}枚' },
   groups: { other: '{n}グループ' },
   seePhotos: { other: '{n}枚の写真を見る' },
+  veiledIn: { other: '迷っている写真も含めて{n}枚で隠しています。この人が写っているビデオは再生しません。「写真」アプリでは何も変わりません。' },
   photos: { other: '{n}枚の写真' },
   videos: { other: '{n}本のビデオ' },
   files: { other: '{n}件' },
@@ -115,6 +120,7 @@ const de: Table = {
   similarPhotos: { one: '{n} ähnliches Foto', other: '{n} ähnliche Fotos' },
   groups: { one: '{n} Gruppe', other: '{n} Gruppen' },
   seePhotos: { one: '{n} Foto ansehen', other: '{n} Fotos ansehen' },
+  veiledIn: { one: 'Auf {n} Foto verdeckt, auch wenn ich zweifle. Videos mit dieser Person werden nicht abgespielt. In „Fotos“ ändert sich nichts.', other: 'Auf {n} Fotos verdeckt, auch wo ich zweifle. Videos mit dieser Person werden nicht abgespielt. In „Fotos“ ändert sich nichts.' },
   photos: { one: '{n} Foto', other: '{n} Fotos' },
   videos: { one: '{n} Video', other: '{n} Videos' },
   files: { one: '{n} Datei', other: '{n} Dateien' },
@@ -135,6 +141,7 @@ const it: Table = {
   similarPhotos: { one: '{n} foto simile', other: '{n} foto simili' },
   groups: { one: '{n} gruppo', other: '{n} gruppi' },
   seePhotos: { other: 'Vedi {n} foto' },
+  veiledIn: { other: 'Coperto in {n} foto, anche dove ho un dubbio. I video in cui compare non si riproducono. In Foto non cambia nulla.' },
   photos: { one: '{n} foto', other: '{n} foto' },
   videos: { one: '{n} video', other: '{n} video' },
   files: { one: '{n} file', other: '{n} file' },

@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import type { Asset } from './domain';
 import { Library, isNative, thumbnailInfo, inCloudError, clearThumbnailReferences } from './library';
+import { pictureKey } from './veil';
 import { cardPixels, cloudDownloads, zoomPixels } from './preview';
 import { videoWindow } from './video-plan';
 import { t } from './i18n';
@@ -68,11 +69,11 @@ function simulateDownload(signal: AbortSignal, onProgress?: (value: number) => v
  * once with network so the next launch finds it cached on the iPhone. */
 const sharp = new Map<string, string>();
 const sharpListeners = new Set<() => void>();
-const sharpKey = (asset: Pick<Asset, 'id' | 'modified'>) => `${asset.id}:${asset.modified ?? 0}`;
-export const sharpPreview = (asset: Pick<Asset, 'id' | 'modified'>) => sharp.get(sharpKey(asset));
+export const sharpPreview = (asset: Pick<Asset, 'id' | 'modified'>) => sharp.get(pictureKey(asset));
 export function subscribeSharp(listener: () => void) { sharpListeners.add(listener); return () => { sharpListeners.delete(listener); }; }
-function keepSharp(asset: Asset, src: string) {
-  sharp.delete(sharpKey(asset)); sharp.set(sharpKey(asset), src);
+/** `key`: that of when it was asked for, in case the photo has been covered meanwhile. */
+function keepSharp(key: string, src: string) {
+  sharp.delete(key); sharp.set(key, src);
   // Only anchored items, but still bounded for very long sessions.
   while (sharp.size > 80) sharp.delete(sharp.keys().next().value!);
   for (const listener of sharpListeners) listener();
@@ -196,7 +197,7 @@ class CloudPreviews {
         break;
       }
       job.resolve(src);
-      if (job.zoom) keepSharp(asset, src);
+      if (job.zoom) keepSharp(job.key, src);
     } catch (error) {
       if (this.jobs.get(job.key) !== job || controller.signal.aborted) return;
       const code = (error as { code?: string })?.code ?? '';
@@ -245,16 +246,19 @@ export async function localZoomPreview(asset: Asset, signal: AbortSignal): Promi
 /* ---------- Video preparation ---------- */
 
 /** Internal cause; the UI turns it into one plain message and one recovery. */
-export type VideoFailure = 'download' | 'permission' | 'unavailable' | 'prepare' | 'playback' | 'cloud';
-export type VideoState = { status: 'idle' | 'queued' | 'loading' | 'ready' | 'error'; progress: number; url?: string; failure?: VideoFailure };
+export type VideoFailure = 'download' | 'permission' | 'unavailable' | 'prepare' | 'playback' | 'cloud' | 'veiled';
+export type VideoState = { status: 'idle' | 'queued' | 'loading' | 'ready' | 'error'; progress: number; url?: string; failure?: VideoFailure;
+  /** It is here, and somebody has a covered face: it is being watched to know whether they come out. */
+  looking?: boolean };
 type Job = { asset: Asset; requestId: string; cancelled: boolean };
 const idle: VideoState = { status: 'idle', progress: 0 };
-const videoKey = (asset: Asset) => `${asset.id}:${asset.modified ?? 0}`;
+const videoKey = pictureKey;
 const failureFor = (error: unknown): VideoFailure | 'busy' | 'cancelled' => {
   const code = (error as { code?: string })?.code ?? '';
   const message = error instanceof Error ? error.message : '';
   if (code === 'PREPARATION_BUSY') return 'busy';
   if (code === 'IN_CLOUD') return 'cloud';
+  if (code === 'VEILED') return 'veiled';
   if (code === 'PREPARATION_CANCELLED' || (error as Error)?.name === 'AbortError') return 'cancelled';
   if (code === 'VIDEO_DOWNLOAD_FAILED' || code === 'PREPARATION_TIMEOUT') return 'download';
   if (code === 'VIDEO_UNAVAILABLE' || /ya no está disponible/.test(message)) return 'unavailable';
@@ -265,6 +269,8 @@ export function videoFailureCopy(failure?: VideoFailure): { message: string; act
   switch (failure) {
     case 'cloud': return { message: t('Está en iCloud. Decide sin descargarlo o descárgalo para verlo.'), action: 'download' };
     case 'download': return { message: t('No se pudo descargar'), action: 'retry' };
+    // A video is not painted frame by frame: whoever is covered is safer if it does not play.
+    case 'veiled': return { message: t('Sale alguien con la cara tapada.'), action: null };
     case 'permission': return { message: t('CocoWash necesita acceso a este vídeo.'), action: 'settings' };
     case 'unavailable': return { message: t('Este vídeo ya no está en Fotos.'), action: null };
     case 'playback': return { message: t('No se puede reproducir aquí.'), action: 'fullscreen' };
@@ -306,6 +312,9 @@ export class VideoStore {
     }
     this.pump();
   }
+
+  /** Somebody's face was covered or uncovered (veil.ts): the videos it touches are asked for again. */
+  recheck() { if (!this.disposed && [...this.wanted].some(([key, asset]) => videoKey(asset) !== key)) this.want(this.candidates, this.visible); }
 
   get(asset: Asset): VideoState { return this.states.get(videoKey(asset)) ?? idle; }
 
@@ -413,6 +422,7 @@ export class VideoStore {
       if (!key || this.disposed) return;
       const value = Math.max(0, Math.min(1, phase === 'prepare' ? .85 + progress * .15 : progress * .85));
       const current = this.states.get(key);
+      if (phase === 'look') { if (current?.status === 'loading') this.set(key, { ...current, looking: true }); return; }
       if (current?.status === 'loading' && value > current.progress + .01) this.set(key, { ...current, progress: value });
     });
   }

@@ -15,6 +15,7 @@ import { flushSync } from 'react-dom';
 import type { MotionValue } from 'motion/react';
 import { frame as motionFrame, cancelFrame } from 'motion';
 import { repeatedPress } from './textInteraction';
+import { pictureKey, useVeilVersion } from './veil';
 
 /** «Fototeca» (user, 2026-11-12; docs/ai-handoff/GRID_VIEW_PLAN.md): the whole
  * library in its real order, opened on the card in hand, with each decision's
@@ -93,12 +94,13 @@ type Props = {
 };
 type Marks = { pending: Set<string>; favorites: Set<string>; later: Set<string> };
 
-const GridThumb = memo(function GridThumb({ asset, size, visible }: { asset: Asset; size: number; visible: boolean }) {
+const GridThumb = (props: { asset: Asset; size: number; visible: boolean }) => <Thumbnail key={useVeilVersion(props.asset.id)} {...props}/>;
+const Thumbnail = memo(function Thumbnail({ asset, size, visible }: { asset: Asset; size: number; visible: boolean }) {
   const [thumb, setThumb] = useState<Thumb>(), [state, setState] = useState<'loading' | 'cloud' | 'error'>('loading');
   const [retry, setRetry] = useState(0);
-  const key = `${asset.id}:${asset.modified ?? 0}:${size}`;
+  const key = `${pictureKey(asset)}:${size}`;
   useEffect(() => {
-    const identity = `${asset.id}:${asset.modified ?? 0}`, known = gridThumbs.get(identity);
+    const identity = pictureKey(asset), known = gridThumbs.get(identity);
     if (!retry && known && known.size >= size) { gridThumbs.delete(identity); gridThumbs.set(identity, known); setThumb(known.value); return; }
     const controller = new AbortController(); setState('loading');
     // Visible cells subscribe first; the four overscan rows remain mounted and
@@ -117,7 +119,7 @@ const GridThumb = memo(function GridThumb({ asset, size, visible }: { asset: Ass
     if (visible) start();
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [key, visible, retry]);
-  if (thumb) return <img src={thumb.src} alt="" draggable={false} decoding="async" onError={() => { gridThumbs.delete(`${asset.id}:${asset.modified ?? 0}`); loader.forget(`${key}:${retry}`); setThumb(undefined); if (!retry) setRetry(1); else setState('error'); }}/>;
+  if (thumb) return <img src={thumb.src} alt="" draggable={false} decoding="async" onError={() => { gridThumbs.delete(pictureKey(asset)); loader.forget(`${key}:${retry}`); setThumb(undefined); if (!retry) setRetry(1); else setState('error'); }}/>;
   return <span className={`grid-thumb-wait is-${state}`}>{state === 'cloud' ? <CloudIcon size={18}/> : state === 'error' ? <ImageBrokenIcon size={18}/> : null}</span>;
 });
 
@@ -349,7 +351,7 @@ export default function LibraryGrid({ leaving, assets, state, filter, filtersOn,
       const screen = Math.max(1, last - first - OVERSCAN * 2);
       const from = down ? first : Math.max(0, first - screen * 2), to = down ? Math.min(rows - 1, last + screen * 2) : last;
       const ids = items.slice(from * columns, (to + 1) * columns).filter(a => {
-        const known = gridThumbs.get(`${a.id}:${a.modified ?? 0}`);
+        const known = gridThumbs.get(pictureKey(a));
         return !a.demo && (!known || known.size < size);
       }).map(a => a.id).slice(0, Math.max(24, Math.min(240, Math.floor(AHEAD_BYTES / (size * size * 4)))));
       // PhotoKit need not decode a second representation of a file the grid

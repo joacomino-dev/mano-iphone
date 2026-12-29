@@ -1,28 +1,34 @@
 import { useEffect, useState, type KeyboardEvent } from 'react';
-import { CheckIcon, UserIcon } from '@phosphor-icons/react';
+import { CheckIcon, MaskHappyIcon, UserIcon } from '@phosphor-icons/react';
 import { faceCut, type Person, type Spot } from './faces';
 import { t } from './i18n';
 import { isNative } from './library';
 import { KeyboardInput, useKeyboard } from './mobile';
+import { useVeilTurn } from './veil';
+import type { Veil } from './veilStyle';
 import './people.css';
 
 /** What «Personas» shares between its page, the filters and the photo held large. */
 export const personName = (person?: Pick<Person, 'name'>) => person?.name || t('Sin nombre');
 
-/** Fetched when it is on screen; until then, and if it cannot be, a silhouette. */
-export function useCut(face: number | undefined, size: number, room: number) {
+/** Fetched when it is on screen; until then, and if it cannot be, a silhouette. `as`: faces.ts, `faceCut`. */
+export function useCut(face: number | undefined, size: number, room: number, as?: 'bare' | Veil) {
+  const turn = useVeilTurn(), veils = as ? 0 : turn;
   const [cut, setCut] = useState<{ face: number; src: string; at?: Spot; lost?: boolean }>();
   useEffect(() => {
     if (face === undefined) return; let here = true;
-    faceCut(face, size, room).then(one => { if (here) setCut({ face, ...one }); }).catch(() => { if (here) setCut({ face, src: '', lost: true }); });
+    faceCut(face, size, room, as).then(one => { if (here) setCut({ face, ...one }); }).catch(() => { if (here) setCut({ face, src: '', lost: true }); });
     return () => { here = false; };
-  }, [face, size, room]);
+  }, [face, size, room, as, veils]);
   return cut?.face === face ? cut : undefined;
 }
-export function FaceCut({ face, size = 240, room = 1.7, className = '' }: { face?: number; size?: number; room?: number; className?: string }) {
-  const cut = useCut(face, size, room);
+export function FaceCut({ face, size = 240, room = 1.7, as, className = '' }: { face?: number; size?: number; room?: number; as?: 'bare' | Veil; className?: string }) {
+  const cut = useCut(face, size, room, as);
   return <span className={`face-cut ${className}`} aria-hidden="true"><UserIcon weight="fill"/>{cut?.src && <img src={cut.src} alt="" draggable={false}/>}</span>;
 }
+
+/** On the portrait of somebody whose face is covered in the app. */
+export const VeilMark = () => <span className="veil-mark" aria-hidden="true"><MaskHappyIcon weight="fill"/></span>;
 
 /** The people one can filter by: round portraits, several at once. */
 export function PeopleStrip({ people, chosen, change }: { people: Person[]; chosen: readonly string[]; change: (who: string[]) => void }) {

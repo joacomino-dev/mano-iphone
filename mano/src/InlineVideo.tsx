@@ -181,13 +181,13 @@ export function InlineVideo({ asset, state, active = true, mode = 'card', retry,
   const copy = failure ? videoFailureCopy(failure) : null;
   const loading = !failure && (!live||!userPaused) && (state.status === 'queued' || state.status === 'loading' || state.status === 'idle');
   const progress = state.status === 'loading' ? state.progress : 0;
-  const percent = Math.round(progress * 100);
+  const percent = Math.round(progress * 100), looking = state.status === 'loading' && !!state.looking;
   const shown = live&&card?playing:playing || (frame && (time > 0||scrubbed));
   const chip = !failure && !loading && !playing && blocked;
   // One thing at a time, outside the picture: what failed, a playback to start again, or the download.
   const weight = live ? undefined : formatBytes(asset.bytes, locale);
   const note = copy ? <CardNote at={noteAt}>
-      <span className={copy.action === 'download' ? 'sr-only' : ''} role={copy.action === 'download' ? 'status' : 'alert'}>{t(copy.message)}</span>
+      <span className={copy.action === 'download' ? 'sr-only' : ''} role={copy.action === 'download' || failure === 'veiled' ? 'status' : 'alert'}>{t(copy.message)}</span>
       {copy.action === 'download' && <button onPointerDown={stop} onClick={e => { e.stopPropagation(); haptic('light'); download(); }}><CloudArrowDownIcon size={16} weight="bold"/>{weight ? t('Descargar y ver ({size})', { size: weight }) : t('Descargar y ver')}</button>}
       {(copy.action === 'retry' || (copy.action === 'fullscreen' && live)) && <button onPointerDown={stop} onClick={e => { e.stopPropagation(); setPlayError(false); retry(); }}><ArrowClockwiseIcon size={15} weight="bold"/>{t('Reintentar')}</button>}
       {copy.action === 'fullscreen' && !live && <button onPointerDown={stop} onClick={e => { e.stopPropagation(); fullscreen(); }}><CornersOutIcon size={15} weight="bold"/>{t('Pantalla completa')}</button>}
@@ -195,8 +195,8 @@ export function InlineVideo({ asset, state, active = true, mode = 'card', retry,
     </CardNote>
     : chip ? <CardNote at={noteAt}><button onPointerDown={stop} onClick={e => { e.stopPropagation(); choose(); }} aria-label={t('Reintentar la reproducción del vídeo de {length}', { length: clock(length) })}><PlayIcon weight="fill" size={15}/>{t('Reintentar reproducción')}</button></CardNote>
     : loading || (waiting && playing) ? <Deferred key="download"><CardNote at={noteAt}>
-      <CocoLoader progress={progress} size={18} label={t('Descargando vídeo')}/><span className="sr-only" role="status">{t('Descargando vídeo')}</span>
-      <span className="card-note-text" aria-hidden="true">{loading && percent ? t('Descargando vídeo… {percent} %', { percent }) : t('Descargando vídeo…')}</span></CardNote></Deferred> : null;
+      <CocoLoader progress={looking ? undefined : progress} size={18} label={looking ? t('Mirando quién sale…') : t('Descargando vídeo')}/><span className="sr-only" role="status">{looking ? t('Mirando quién sale…') : t('Descargando vídeo')}</span>
+      <span className="card-note-text" aria-hidden="true">{looking ? t('Mirando quién sale…') : loading && percent ? t('Descargando vídeo… {percent} %', { percent }) : t('Descargando vídeo…')}</span></CardNote></Deferred> : null;
 
   return <div className={`inline-media ${live?'is-live':''} ${shown ? 'is-started' : ''} ${playing ? 'is-playing' : ''} ${frame ? 'has-frame' : ''}`}>
     {children}

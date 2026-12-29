@@ -1210,8 +1210,11 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
     private let watchQueue = DispatchQueue(label: "work.joaquin.mano.video-watch", qos: .userInitiated)
     private func hand(_ call: CAPPluginCall, _ id: String, _ video: AVURLAsset, _ data: [String: Any]) {
         guard FaceGuard.shared.active else { call.resolve(data); return }
+        let token = call.getString("requestId")
         watchQueue.async {
-            guard let item = PHAsset.fetchAssets(withLocalIdentifiers: [id], options: nil).firstObject, !FaceGuard.shared.hides(item, video) else { self.rejectVeiled(call); return }
+            guard let item = PHAsset.fetchAssets(withLocalIdentifiers: [id], options: nil).firstObject else { self.rejectVeiled(call); return }
+            if let token, FaceGuard.shared.said(item) == nil { self.notifyListeners("mediaPreparationProgress", data: ["requestId": token, "phase": "look", "progress": 0]) }
+            guard !FaceGuard.shared.hides(item, video) else { self.rejectVeiled(call); return }
             call.resolve(data)
         }
     }

@@ -3,6 +3,7 @@ import type { Asset } from './domain';
 import type { Insight } from './insights';
 import { cacheBytes, cloudDownloads, previewQuality } from './preview';
 import { RequestQueue } from './requests';
+import { pictureKey } from './veil';
 export type Album = { id: string; title: string };
 export type AssetMetadata = {
   id: string; kind: Asset['kind']; filename?: string; uniformTypeIdentifier?: string;
@@ -28,9 +29,10 @@ type LibraryPlugin = {
   favorite(options: { ids: string[]; value: boolean; ignoreMissing?: boolean }): Promise<{ missing: string[] }>;
   deleteAssets(options: { ids: string[] }): Promise<{ deleted: string[] }>;
   preview(options: { id: string }): Promise<void>;
-  share(options: { id: string }): Promise<void>;
+  /** `veiled`: a copy with the faces covered as in the app (faces.ts) instead of the original; videos have none. */
+  share(options: { id: string; veiled?: boolean }): Promise<void>;
   /** Several originals in one share sheet (the Fototeca's selection), up to 50. */
-  shareMany(options: { ids: string[] }): Promise<void>;
+  shareMany(options: { ids: string[]; veiled?: boolean }): Promise<void>;
   prepareVideo(options: { id: string; requestId: string; network?: boolean }): Promise<{path:string; url?:string; mimeType:string; cached:boolean; bytes:number}>;
   cancelVideoPreparation(options: { requestId: string }): Promise<{cancelled:boolean}>;
   cancelThumbnailPreparation(options: { requestId: string }): Promise<{cancelled:boolean}>;
@@ -58,7 +60,7 @@ type LibraryPlugin = {
    * The event «ended» is for when the system closes it: a call, another app, half a minute. */
   stopDictation(options: { cancel?: boolean }): Promise<void>;
   addListener(event: 'analysisProgress', cb: (data: { done: number; total: number }) => void): Promise<{ remove(): Promise<void> }>;
-  addListener(event: 'mediaPreparationProgress', cb: (data: { requestId: string; phase?: 'download' | 'prepare'; progress: number }) => void): Promise<{ remove(): Promise<void> }>;
+  addListener(event: 'mediaPreparationProgress', cb: (data: { requestId: string; phase?: 'download' | 'prepare' | 'look'; progress: number }) => void): Promise<{ remove(): Promise<void> }>;
   /** Android only: Back closes the open sheet or anchored view (androidBack.ts). */
   /** iOS: the system is short of memory and may close the app. */
   addListener(event: 'memoryWarning', cb: () => void): Promise<{ remove(): Promise<void> }>;
@@ -99,7 +101,7 @@ export const clearThumbnailReferences = () => thumbnails.clear();
 export function thumbnailInfo(asset: Asset, size = 900, refresh = false, network = cloudDownloads(), signal?: AbortSignal, progress?: (value: number) => void, priority = false): Promise<Thumb> {
   if (asset.demo) return Promise.resolve({ src: demoPostcard(asset), cloud: !!asset.cloud && !network });
   const budget = cacheBytes(previewQuality());
-  const key = `${asset.id}:${asset.modified??0}:${size}:${network ? 'net' : 'local'}:${budget}`;
+  const key = `${pictureKey(asset)}:${size}:${network ? 'net' : 'local'}:${budget}`;
   if (refresh) thumbnails.forget(key);
   return thumbnails.request(key, async (owned, report) => {
     const requestId = `preview-${Date.now()}-${++thumbnailRequest}`;

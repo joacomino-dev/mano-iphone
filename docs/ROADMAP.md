@@ -287,13 +287,15 @@ textos con hablantes nativos, 1.0.1 para lo que salga.
   Pendiente: iPhone (viaje de las cartas, zoom, memoria con grupos grandes) y VoiceOver.
 - **R-96 · Vídeos de cualquier tamaño y avisos que nunca tapan la foto (usuario, 2026-12-29) — Hecho en código · CL.** CW-CL-115.
   Pendiente: iPhone con un vídeo de más de 512 MB (también desde iCloud) y Android en un teléfono.
-- **R-95 · Personas y Modo ex: reconocer a una persona y taparle la cara (usuario, 2026-12-24 y 2026-12-25) — En curso · CL.** CW-CL-112, CW-CL-113, CW-CL-114, CW-CL-115.
+- **R-95 · Personas y Modo ex: reconocer a una persona y taparle la cara (usuario, 2026-12-24 y 2026-12-25) — En curso · CL.** CW-CL-112, CW-CL-113, CW-CL-114, CW-CL-115, CW-CL-116, CW-CL-117.
   Medido: [informe](ai-handoff/PERSONAS_MEDIDAS.md). Personas hecho en código: motor, grupos, preguntas, contactos y filtro.
   Desde CW-CL-114, tres modelos en vez de uno: de perfil se escapa entre el 2,8 y el 4,8 % según el límite y la medida (antes, 9 a 11 %).
   Pendiente:
   - Medir en iPhone: perfil, niños, gafas, parecidos, velocidad y batería.
-  - Modo ex: tres censuras por persona, en todas las pantallas donde sale una foto.
+  - Tapar caras (hecho en código, CW-CL-117): probarlo en iPhone con fotos propias, incluidos vídeos, Live, compartir y el widget.
   - Para la App Store: descarga del modelo alojada por Apple, política de privacidad, App Privacy y notas para el revisor.
+- **R-97 · Filtros combinables que se aplican solos y caras sin activar nada (usuario, 2026-12-29) — Hecho en código · CL.** CW-CL-116.
+  Pendiente: iPhone y Android en un teléfono.
 - **R-90 · Seguir el tamaño de letra del sistema en la interfaz web (auditoría, 2026-12-22) — Pendiente · CL.**
 - **R-88 · Widget «Revisar fotos» con 1 hora / 1 día / 1 semana / 1 mes (usuario, 2026-12-22) — En curso · CL.**
   CW-CL-104 y CW-CL-106: Polaroid con favoritas y botones con relieve en iOS y Android; comprobado en simulador y enviado con la 1.3 (54). Hecha la firma del
@@ -528,4 +530,6 @@ Ya resuelto: responsable legal/contacto, mantener monetización, dos hosts de tr
 - 2026-12-25 · Claude · CW-CL-113 · R-95: Personas construido con el sí del usuario (motor en Swift, pantallas, filtro). Unitarias 209, 24 flujos y Playwright PASS con personas dibujadas; sin iPhone.
 - 2026-12-29 · Claude · CW-CL-114 · R-95: dos detectores, dos reconocedores y la regla del momento. Con el código de la app y fotos públicas se escapa el 0,78 % (perfil 2,76 %). Unitarias 209, contrato 7, motor en Linux y macOS PASS; sin iPhone.
 - 2026-12-29 · Claude · CW-CL-115 · R-96: vídeos de cualquier tamaño (3 GB medidos en un Mac) y avisos fuera de las fotos. Unitarias 209, 25 flujos y Playwright 41 PASS; compila para iPhone. R-95: medida con fotos enteras, 0,94 % sin preguntas y 1,25 % con ellas.
+- 2026-12-29 · Claude · CW-CL-116 · R-97: filtros que se suman y se ponen solos, Personas automática con una tarjeta de permiso y un solo anillo. Unitarias 213 y recorridos PASS; sin iPhone.
+- 2026-12-29 · Claude · CW-CL-117 · R-95: tapar caras con corazón, emoji, pixelado o banda. Prueba que busca caras sin tapar en todas las pantallas PASS con personas dibujadas; tapas medidas con fotos públicas; sin iPhone.
 - 2026-12-29 · Claude · CW-CL-115 · 1.4 (57) en TestFlight con los modelos de Personas dentro, solo para probar. Apple rechazó el primer intento por la firma; el segundo entró.

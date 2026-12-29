@@ -105,7 +105,7 @@ safe areas reales, permisos, Live Photos, iCloud, iPad ni rendimiento físico.
 2. Elegir iPhone en picker. Esperar fuentes e imágenes y guardar bienvenida.
    «Empezar a revisar» (antes «Iniciar sesión»), esperar preparación y guardar cartas.
 3. Abrir Filtros; capturar arriba y, adicionalmente, abajo/calendario/Geek.
-   Aplicar filtros para volver; abrir Álbum, capturar lista y formulario si procede.
+   cerrar la hoja para volver (los filtros se aplican solos); abrir Álbum, capturar lista y formulario si procede.
    Cerrar con Escape o botón de cierre antes del siguiente paso.
 4. En **demo web** pulsar Descartar (solo cola; antes «Eliminar»), Terminar (antes «Finalizar sesión»),
    capturar revisión. Recuperar el elemento y «Seguir revisando». No hace falta

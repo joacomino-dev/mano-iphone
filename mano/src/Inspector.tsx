@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent } from 'react';
 import { animate, motion, useMotionValue, usePresenceData, useReducedMotion, useSpring, useTransform, type MotionValue } from 'motion/react';
-import { PushPinIcon, UserFocusIcon, XIcon } from '@phosphor-icons/react';
+import { PushPinIcon } from '@phosphor-icons/react';
 import { Library, thumbnail, inCloudError, type AssetMetadata } from './library';
 import { InlineVideo } from './InlineVideo';
 import { loadZoomPreview, cloudPreviews, type VideoState } from './media';
@@ -11,8 +11,9 @@ import { locale, t } from './i18n';
 import type { Asset } from './domain';
 import { Stamp, type StampKind } from './Stamp';
 import { haptic } from './haptics';
-import { Faces, type FaceHere } from './faces';
+import { usePhotoFaces, type WhoIsHere } from './InspectorFaces';
 import { guardPhotoTextInteraction } from './textInteraction';
+import { pictureKey, useVeilVersion } from './veil';
 
 const GEEK_LABELS:Record<string,()=>string>={latitude:()=>t('Latitud'),longitude:()=>t('Longitud'),altitude:()=>t('Altitud'),filename:()=>t('Archivo'),width:()=>t('Ancho'),height:()=>t('Alto'),creationDate:()=>t('Capturada'),modified:()=>t('Modificada'),duration:()=>t('Duración'),kind:()=>t('Tipo'),uniformTypeIdentifier:()=>t('Formato'),cameraMake:()=>t('Fabricante'),cameraModel:()=>t('Cámara'),lensModel:()=>t('Objetivo'),fNumber:()=>t('Apertura'),exposureTime:()=>t('Exposición'),dateTimeOriginal:()=>t('Fecha EXIF'),orientation:()=>t('Orientación'),camera:()=>t('Cámara'),lens:()=>t('Objetivo'),iso:()=>'ISO',aperture:()=>t('Apertura'),shutter:()=>t('Exposición'),focalLength:()=>t('Distancia focal'),isFavorite:()=>t('Favorita'),isHidden:()=>t('Oculta')};
 export type InspectOrigin={x:number;y:number;width:number;height:number};
@@ -30,9 +31,9 @@ const stackSpring={type:'spring',stiffness:520,damping:42,mass:1} as const;
 const stackSrc=new Map<string,string>();
 const slotPose=(k:number)=>k<=0?{rotate:-2.8,y:10,scale:.965}:{rotate:3.4,y:20,scale:.935};
 function StackPhoto({asset}:{asset:Asset}){
- const [src,setSrc]=useState<string>();const policy=useSyncExternalStore(subscribePreviewPolicy,previewPolicyKey);
- useEffect(()=>{const controller=new AbortController();thumbnail(asset,cardPixels(asset),false,false,controller.signal).then(value=>{if(!controller.signal.aborted){stackSrc.set(asset.id,value);setSrc(value);}}).catch(()=>{});return()=>controller.abort();},[asset.id,asset.modified,policy]);
- return src?<img className="stack-photo" src={src} alt="" draggable={false}/>:<span className="stack-photo"/>;
+ const [shot,setShot]=useState<{src:string;veil:number}>(),veil=useVeilVersion(asset.id);const policy=useSyncExternalStore(subscribePreviewPolicy,previewPolicyKey);
+ useEffect(()=>{const controller=new AbortController();thumbnail(asset,cardPixels(asset),false,false,controller.signal).then(value=>{if(!controller.signal.aborted){stackSrc.set(pictureKey(asset),value);setShot({src:value,veil});}}).catch(()=>{});return()=>controller.abort();},[asset.id,asset.modified,policy,veil]);
+ return shot?.veil===veil?<img className="stack-photo" src={shot.src} alt="" draggable={false}/>:<span className="stack-photo"/>;
 }
 
 /** Hold = isolate in place (a 3 % lift, no zoom jump); drag down to the single
@@ -40,8 +41,6 @@ function StackPhoto({asset}:{asset:Asset}){
 /** `freeze`: the card's own <video>, whose current frame is painted under the
  * held view while its element catches up — no flash of the first frame. */
 export type InspectVideo={request?:()=>void;state:VideoState;retry:()=>void;download:()=>void;fullscreen:()=>void;openSettings:()=>void;sound?:boolean;onSound?:()=>void;freeze?:HTMLVideoElement|null};
-/** «¿Quién sale?» on the anchored photo: `name` of somebody known, `open` what to do with a face touched. */
-export type WhoIsHere={name:(id:string)=>string;open:(face:FaceHere)=>void};
 /** `decide` (opened from the Fototeca, user 2026-11-12): dragging the photo away decides
  * it like a card on the pile — right keeps, left deletes, up favourites, down later —
  * instead of closing. `next`: a single tap rotates to the next anchored photo. */
@@ -49,7 +48,11 @@ export function Inspector({asset,src,cloud=false,pinned,origin,peek,anchor,armed
  const policy=useSyncExternalStore(subscribePreviewPolicy,previewPolicyKey);
  // An iCloud-only photo (no local preview under «Ahorrar iCloud») is not an
  // error: it says so, and anchoring downloads it (loadZoomPreview below).
- const [posterError,setPosterError]=useState(false);const [posterCloud,setPosterCloud]=useState(false);const [posterRetry,setPosterRetry]=useState(0);const [poster,setPoster]=useState(src??stackSrc.get(asset.id));useEffect(()=>{let alive=true;const controller=new AbortController();if(src){setPoster(src);return;}const known=stackSrc.get(asset.id);if(known)setPoster(known);setPosterError(false);setPosterCloud(false);thumbnail(asset,cardPixels(asset),posterRetry>0,false,controller.signal).then(value=>{if(alive)setPoster(value);}).catch(e=>{if(!alive)return;if(inCloudError(e))setPosterCloud(true);else setPosterError(true);});return()=>{alive=false;controller.abort();};},[asset.id,asset.modified,src,posterRetry,policy]);
+ const [posterError,setPosterError]=useState(false);const [posterCloud,setPosterCloud]=useState(false);const [posterRetry,setPosterRetry]=useState(0);
+ // Covered in another way while it is on screen (veil.ts), the old picture stays the moment the new one takes, and goes if there is none.
+ const veil=useVeilVersion(asset.id);const kept=(value:string|undefined)=>value?{src:value,veil}:undefined;
+ const [poster,setPoster]=useState(()=>kept(src??stackSrc.get(pictureKey(asset))));const [sharp,setSharp]=useState<{src:string;veil:number}>();
+ useEffect(()=>{let alive=true;const controller=new AbortController();if(src){setPoster(kept(src));return;}const known=stackSrc.get(pictureKey(asset));if(known)setPoster(kept(known));setPosterError(false);setPosterCloud(false);thumbnail(asset,cardPixels(asset),posterRetry>0,false,controller.signal).then(value=>{if(alive)setPoster(kept(value));}).catch(e=>{if(!alive)return;const own=(old?:{src:string;veil:number})=>old?.veil===veil?old:undefined;setPoster(own);setSharp(own);if(inCloudError(e))setPosterCloud(true);else setPosterError(true);});return()=>{alive=false;controller.abort();};},[asset.id,asset.modified,src,posterRetry,policy,veil]);
  const outer=useRef<HTMLDivElement>(null);const reduced=useReducedMotion();const frame=useRef<HTMLDivElement>(null);
  // The anchored view's photo and shade get the same scoped text-selection guard as the cards.
  useEffect(()=>outer.current?guardPhotoTextInteraction(outer.current):undefined,[]);
@@ -63,8 +66,9 @@ export function Inspector({asset,src,cloud=false,pinned,origin,peek,anchor,armed
  // no reframing. The card-size poster stays if this fails. Anchoring may fetch
  // from iCloud — joining the download that holding the card already started —
  // and the card's own iCloud indicator follows it here, with real progress.
- const [sharp,setSharp]=useState('');const download=useCloud(asset.kind==='video'?undefined:asset);
- useEffect(()=>{if(!pinned||asset.kind==='video')return;const controller=new AbortController();const timer=window.setTimeout(()=>{loadZoomPreview(asset,controller.signal).then(value=>{if(!controller.signal.aborted)setSharp(value);}).catch(()=>{});},polaroid?.stack?380:0);return()=>{window.clearTimeout(timer);controller.abort();};},[pinned,asset.id,asset.modified,policy]);
+ const download=useCloud(asset.kind==='video'?undefined:asset);
+ useEffect(()=>{if(!pinned||asset.kind==='video')return;const controller=new AbortController();const timer=window.setTimeout(()=>{loadZoomPreview(asset,controller.signal).then(value=>{if(!controller.signal.aborted)setSharp(kept(value));}).catch(()=>{});},polaroid?.stack?380:0);return()=>{window.clearTimeout(timer);controller.abort();};},[pinned,asset.id,asset.modified,policy,veil]);
+ const shown=pinned&&sharp&&(sharp.veil===veil||poster?.veil!==veil)?sharp.src:poster?.src||download?.src;
  const [space,setSpace]=useState<{target:Box;origin:Box;scale:number;fit:(ratio:number)=>Box}|null>(null);
  const [meta,setMeta]=useState<AssetMetadata|null>(null);const [metaError,setMetaError]=useState('');const zoom=useMotionValue(1),panX=useMotionValue(0),panY=useMotionValue(0);
  const setPan=(p:{x:number;y:number})=>{panX.set(p.x);panY.set(p.y);};
@@ -119,9 +123,8 @@ export function Inspector({asset,src,cloud=false,pinned,origin,peek,anchor,armed
  };
  // Where the notes of this photo or video go: above it, on the dark, never over it.
  const [notes,setNotes]=useState<HTMLDivElement|null>(null);
- // The faces of this photo, each one a button over it; asked for only when wanted.
- const [here,setHere]=useState<FaceHere[]|null>(null),[seeking,setSeeking]=useState(false);
- const seek=()=>{haptic('selection');if(here){setHere(null);return;}if(seeking)return;setSeeking(true);if(zoom.get()!==1)setZoom(1);Faces.here({id:asset.id}).then(({faces})=>setHere(faces)).catch(()=>setHere([])).finally(()=>setSeeking(false));};
+ // The faces of this photo: who they are, those that are covered and the one that is missing.
+ const faces=usePhotoFaces(asset,who,pinned,()=>{if(zoom.get()!==1)setZoom(1);});
  // Double tap on the anchored media zooms in at that point; another double tap
  // zooms back out (user, 2026-11-09). Single taps keep their meaning.
  const lastTap=useRef<{t:number;x:number;y:number}|null>(null);const downAt=useRef({x:0,y:0});const tapTimer=useRef(0);
@@ -170,11 +173,11 @@ export function Inspector({asset,src,cloud=false,pinned,origin,peek,anchor,armed
    transition={{...settle,opacity:{duration:.16}}} style={{transformOrigin:`50% calc(var(--cw-card-side) + ${space.target.height/2}px)`,left:`calc(${space.target.x}px - var(--cw-card-side))`,top:`calc(${space.target.y}px - var(--cw-card-side))`,width:`calc(${space.target.width}px + 2 * var(--cw-card-side))`,height:`calc(${space.target.height}px + var(--cw-card-side) + var(--cw-caption))`}}><span className="polaroid-caption mount-caption">{polaroid.where&&<span className="caption-where">{polaroid.where}</span>}{polaroid.when&&<span className="caption-when">{polaroid.when}</span>}</span></motion.div>}<motion.div ref={frame} className="inspection-photo" tabIndex={pinned?0:-1} style={{left:space.target.x,top:space.target.y,width:space.target.width,height:space.target.height,'--inspect-ratio':asset.width/asset.height} as CSSProperties}
    initial={reduced||chained?false:atOrigin} animate={pose} exit={reduced||rotatingOut?gone:{...atOrigin,transition:settle}}
    transition={reduced?{duration:0}:settle} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={e=>{resetDismiss();up(e);}} onClick={e=>e.stopPropagation()}>
-   {video?<div className="inspection-media"><InlineVideo noteAt={notes} asset={asset} state={video.state} request={video.request} mediaStyle={{transform:mediaTransform}} mode={pinned?'full':'peek'} sound={video.sound} onSound={video.onSound} retry={video.retry} download={video.download} fullscreen={video.fullscreen} openSettings={video.openSettings}>{freeze?<canvas ref={still} className="inspection-still"/>:(poster||sharp||download?.src)?<motion.img src={pinned&&sharp?sharp:poster||download?.src} alt="" draggable={false} style={{transform:mediaTransform}}/>:null}</InlineVideo></div>
-    :poster||(pinned&&sharp)||download?.src?<motion.img src={pinned&&sharp?sharp:poster||download?.src} alt={t('Recuerdo ampliado')} draggable={false} style={{transform:mediaTransform}}/>:<span>{posterCloud?(pinned?'':t('En iCloud. Ancla para descargarla.')):posterError?t('No se pudo cargar la imagen.'):''}{posterError&&pinned&&<button onClick={()=>setPosterRetry(v=>v+1)}>{t('Reintentar')}</button>}</span>}
-   {pinned&&!sharp&&(cloud||download?.status==='downloading')&&<CloudBadge at={notes} state={download?.status==='ready'?undefined:download} lite={cloud} onRetry={()=>void cloudPreviews.retry(asset,'zoom').then(setSharp).catch(()=>{})}/>}
-   {here&&here.length>0&&<motion.div className="inspection-faces" style={{transform:mediaTransform}} initial={{opacity:0}} animate={{opacity:1}} transition={{duration:reduced?0:.2}}>{here.map(f=>{const [x,y,w,h]=f.box,r=Math.max(w*asset.width,h*asset.height)*1.25,name=f.person&&who?who.name(f.person):'';
-     return <button key={f.face} type="button" className={`face-spot${name?' is-known':''}`} style={{left:`${(x+w/2)*100}%`,top:`${(y+h/2)*100}%`,width:`${100*r/asset.width}%`}} aria-label={name||t('¿Quién es?')} onClick={e=>{e.stopPropagation();haptic('selection');who?.open(f);}}><span>{name||'?'}</span></button>;})}</motion.div>}
+   {video?<div className="inspection-media"><InlineVideo noteAt={notes} asset={asset} state={video.state} request={video.request} mediaStyle={{transform:mediaTransform}} mode={pinned?'full':'peek'} sound={video.sound} onSound={video.onSound} retry={video.retry} download={video.download} fullscreen={video.fullscreen} openSettings={video.openSettings}>{freeze?<canvas ref={still} className="inspection-still"/>:shown?<motion.img src={shown} alt="" draggable={false} style={{transform:mediaTransform}}/>:null}</InlineVideo></div>
+    :shown?<motion.img src={shown} alt={t('Recuerdo ampliado')} draggable={false} style={{transform:mediaTransform}}/>:<span>{posterCloud?(pinned?'':t('En iCloud. Ancla para descargarla.')):posterError?t('No se pudo cargar la imagen.'):''}{posterError&&pinned&&<button onClick={()=>setPosterRetry(v=>v+1)}>{t('Reintentar')}</button>}</span>}
+   {pinned&&!sharp&&(cloud||download?.status==='downloading')&&<CloudBadge at={notes} state={download?.status==='ready'?undefined:download} lite={cloud} onRetry={()=>void cloudPreviews.retry(asset,'zoom').then(value=>setSharp(kept(value))).catch(()=>{})}/>}
+   {pinned&&who&&asset.kind!=='video'&&<motion.div className="inspection-over" style={{transform:mediaTransform}}>{faces.over}</motion.div>}
+   {pinned&&faces.note(notes)}
    {swipe&&<span className={`inspection-swipe is-${swipe}`} aria-hidden="true"><Stamp kind={swipe} word/></span>}
   </motion.div>{pinned&&<div ref={setNotes} className="inspection-notes" style={{top:space.target.y-46}}/>}</motion.div></motion.div></motion.div>}
   <motion.div layout={!reduced} className={`inspection-dock ${pinned?'is-pinned':''} ${armed?'is-armed':''}`} data-inspection-hook style={{'--anchor':anchor} as CSSProperties}
@@ -182,8 +185,7 @@ export function Inspector({asset,src,cloud=false,pinned,origin,peek,anchor,armed
    {pinned?<>
     {/* Only «Cerrar» (user, 2026-11-08: «Anclada» was redundant). Tapping outside
         the photo or dragging it away also closes; zoom is a pinch. */}
-    {who&&asset.kind!=='video'&&<button className="inspection-close inspection-who" aria-pressed={!!here?.length} aria-busy={seeking} onClick={seek}><UserFocusIcon size={19} weight="bold"/><span aria-live="polite">{here&&!here.length?t('No veo caras aquí'):t('¿Quién sale?')}</span></button>}
-    <button className="inspection-close" onClick={close}><XIcon size={18} weight="bold"/>{t('Cerrar')}</button>
+    {faces.dock(close)}
    </>:<button className="dock-target" tabIndex={-1} onClick={pin}><PushPinIcon weight={armed?'fill':'regular'} size={20}/><span>{armed?t('Suelta para anclar'):t('Arrastra aquí para anclar')}</span></button>}
   </motion.div>
   {geek&&pinned&&space&&<motion.aside className="geek-panel" style={{top:space.target.y+space.target.height+12}} aria-label={t('Datos del archivo')} exit={rotatingOut?gone:{opacity:0,transition:{duration:.12}}} initial={reduced?false:{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:.2}}><strong>{t('Modo Geek')}</strong>{meta?<dl>{values.map(([key,value])=><div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>:<p role="status">{t('Consultando datos locales…')}</p>}{metaError&&<p>{metaError}</p>}{meta&&<small>{t('Solo datos disponibles localmente. Sin descargar originales.')}</small>}</motion.aside>}

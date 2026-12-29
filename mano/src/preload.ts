@@ -1,5 +1,6 @@
 import { eligible, initialFilter, type Asset, type Filter, type RecordState } from './domain.ts';
 import { upcomingFrom } from './sequence.ts';
+import { veilVersion } from './veil.ts';
 
 /** Flatten the actual upcoming hands, rather than preloading unrelated queue neighbours. */
 export function upcomingSessionAssets(assets: Asset[], state: RecordState, filter: Filter = initialFilter, now = Date.now(), seed = 1, limit = 10): Asset[] {
@@ -11,7 +12,7 @@ export type PreloadItem<T> = { id: string; status: PreloadStatus; value?: T; err
 export type PreloadSnapshot<T> = { items: PreloadItem<T>[]; total: number; ready: number; failed: number; loading: number; completed: number };
 type Entry<T> = PreloadItem<T> & { asset: Asset; key: string };
 type Task = { controller: AbortController; session: string };
-const assetKey = (asset: Asset) => JSON.stringify([asset.id, asset.modified ?? 0, asset.kind]);
+const assetKey = (asset: Asset) => JSON.stringify([asset.id, asset.modified ?? 0, asset.kind, veilVersion(asset.id)]);
 /** Prepared values kept after their card left the window: enough for the ten
  * undoable decisions plus the window; values are file references, not pixels. */
 const CACHE_LIMIT = 24;
@@ -120,6 +121,13 @@ export class AssetPreloader<T> {
     for (const task of this.active.values()) task.controller.abort();
     for (const entry of this.entries.values()) { entry.status = 'queued'; delete entry.error; }
     this.pump(); this.emit();
+  }
+
+  /** Somebody's face was covered or uncovered (veil.ts): the photos it touches are prepared again, and what
+   * was ready of them is not found any more. */
+  recheck() {
+    const assets = [...this.entries.values()];
+    if (assets.some(entry => assetKey(entry.asset) !== entry.key)) this.update(assets.map(entry => entry.asset), this.session);
   }
 
   dispose() {

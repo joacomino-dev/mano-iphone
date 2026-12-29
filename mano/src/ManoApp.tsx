@@ -50,7 +50,9 @@ import { FacesAsk, facesAsked, rememberFacesAsked } from './FacesAsk';
 import { PEOPLE_HOME, peopleBack, peopleTitle, type PeoplePage } from './peoplePages';
 import { personName } from './PeopleBits';
 import { useFaces } from './useFaces';
-import { Faces, type FaceHere } from './faces';
+import { Faces, followVeils, type FaceHere, type Spot } from './faces';
+import { ShareAsk, type ShareChoice, type ShareQuestion } from './ShareAsk';
+import { isCovering, setCovering, subscribeVeils, useVeilTurn, useVeilVersion, veilVersion } from './veil';
 
 type SheetTab = 'filters' | 'people' | 'settings' | 'support';
 import { gridSelection } from './gridSelection';
@@ -96,9 +98,11 @@ function savedGroups(items: Asset[]) {
  * `quiet`: the owner (a video card) shows the one error state; this only
  * renders the poster or a neutral placeholder, so messages never stack.
  * `pixels`: the size of its own request, when it is not drawn as a card («Ver juntas»). */
-function Photo({ asset, small=false, pool, quiet=false, pixels }: { asset: Asset; small?: boolean; pool?: AssetPreloader<PreparedMedia>|null; quiet?: boolean; pixels?: number }) {
+type PhotoProps = { asset: Asset; small?: boolean; pool?: AssetPreloader<PreparedMedia>|null; quiet?: boolean; pixels?: number };
+const Photo = (props: PhotoProps) => <Picture key={useVeilVersion(props.asset.id)} {...props}/>;
+function Picture({ asset, small=false, pool, quiet=false, pixels }: PhotoProps) {
   const policy = useSyncExternalStore(subscribePreviewPolicy, previewPolicyKey);
-  const [own, setOwn] = useState<{src:string;cloud:boolean;missing:boolean}|null>(null); const [error, setError] = useState(false); const [retry, setRetry] = useState(0);
+  const [own, setOwn] = useState<{src:string;cloud:boolean;missing:boolean}|null>(null); const [error, setError] = useState(false), [unseen, setUnseen] = useState(false); const [retry, setRetry] = useState(0);
   useSyncExternalStore(useCallback((listener:()=>void)=>pool?pool.subscribeItem(asset,listener):()=>{},[pool,asset.id,asset.modified]), ()=>pool?.version(asset)??'');
   const entry = retry===0 ? pool?.peek(asset) : undefined;
   const waiting = entry?.status==='queued'||entry?.status==='loading';
@@ -110,7 +114,7 @@ function Photo({ asset, small=false, pool, quiet=false, pixels }: { asset: Asset
   useEffect(() => { if (!needOwn) return; let alive = true; const controller=new AbortController(); setError(false);
     thumbnailInfo(asset, pixels??(small?thumbPixels():cardPixels(asset)), retry>0, false, controller.signal, undefined, true)
       .then(t => { if (!alive) return; setOwn({src:t.src,cloud:t.cloud,missing:false}); if (t.cloud&&!small&&cloudDownloads()) void cloudPreviews.fetch(asset,'card').catch(()=>{}); })
-      .catch(e => { if (!alive) return; if (inCloudError(e)) { setOwn({src:'',cloud:true,missing:true}); if (!small&&cloudDownloads()) void cloudPreviews.fetch(asset,'card').catch(()=>{}); } else setError(true); });
+      .catch(e => { if (!alive) return; if (inCloudError(e)) { setOwn({src:'',cloud:true,missing:true}); if (!small&&cloudDownloads()) void cloudPreviews.fetch(asset,'card').catch(()=>{}); } else { setUnseen((e as {code?:string})?.code==='NOT_LOOKED'); setError(true); } });
     return () => { alive = false; controller.abort(); }; }, [asset.id, asset.modified, retry, small, needOwn, policy, pixels]);
   const local = ready ?? (own ? { poster: own.src, cloud: own.cloud, missing: own.missing } : undefined);
   // «Descargar siempre»: a lite card whose download job was dropped (e.g. back
@@ -125,7 +129,7 @@ function Photo({ asset, small=false, pool, quiet=false, pixels }: { asset: Asset
   if (src&&!error) return <><img onError={()=>retry===0?setRetry(1):setError(true)} src={src} alt={alt} draggable={false}/>
     {!small&&!quiet&&!upgraded&&<CloudBadge state={cloud} lite={!!local?.cloud&&!cloud?.src} onRetry={retryCloud}/>}</>;
   if (local?.missing&&!error) return small ? <div className="photo-loading is-cloud"><CloudIcon size={22}/></div> : <CloudPlaceholder state={cloud} download={download} retry={retryCloud} quiet={quiet}/>;
-  return <div className={`photo-loading ${error?'has-error':''}`}>{error ? quiet ? null : <><ImageBrokenIcon size={26}/><span>{t('No se pudo cargar')}</span>{!small&&<button onPointerDown={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();setRetry(v=>v+1);}}><ArrowClockwiseIcon size={16} weight="bold"/>{t('Reintentar')}</button>}</> : quiet ? null : <Deferred><CocoLoader size={small?28:40}/></Deferred>}</div>;
+  return <div className={`photo-loading ${error?'has-error':''}`}>{error ? quiet ? null : <><ImageBrokenIcon size={26}/><span>{unseen ? t('No se pudo mirar quién sale en esta foto.') : t('No se pudo cargar')}</span>{!small&&<button onPointerDown={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();setRetry(v=>v+1);}}><ArrowClockwiseIcon size={16} weight="bold"/>{t('Reintentar')}</button>}</> : quiet ? null : <Deferred><CocoLoader size={small?28:40}/>{!small&&isCovering()&&<Deferred delay={500}><span role="status">{t('Mirando quién sale…')}</span></Deferred>}</Deferred>}</div>;
 }
 /** Polaroid margin: two fixed slots, place left and date right. A missing value
  * leaves its slot empty; a place still being resolved reserves its width. */
@@ -251,12 +255,12 @@ function HandCard({ id, index, follow, reduced, register, children, style, ...pr
 }
 /** Live state of one video's preparation; the card on top jumps the queue. */
 function useVideoStore(get: () => VideoStore, asset: Asset | undefined): VideoState {
-  const [state, setState] = useState<VideoState>({ status: 'idle', progress: 0 });
+  const [state, setState] = useState<VideoState>({ status: 'idle', progress: 0 }), veil = useVeilVersion(asset?.id);
   useEffect(() => {
     if (!asset || (asset.kind !== 'video'&&(asset.kind!=='live'||onAndroid()))) { setState({ status: 'idle', progress: 0 }); return; }
     const store = get(); const unsubscribe = store.subscribe(asset, setState); if(asset.kind==='video')store.ensure(asset);
     return unsubscribe;
-  }, [asset?.id, asset?.modified, asset?.kind]);
+  }, [asset?.id, asset?.modified, asset?.kind, veil]);
   return state;
 }
 export function ManoApp() {
@@ -374,6 +378,9 @@ export function ManoApp() {
   });
   const cancelWarmup=()=>{setLiveRequested(null);sessionNumber.current++;warmingNow.current=false;prepareWindow([],String(sessionNumber.current));warmWait.current?.();setWarming(false);setLoading(false);const groups=deferredGroups.current;if(groups){deferredGroups.current=null;setAssets(prev=>prev.map(a=>({...a,group:groups.get(a.id)})));}};
   useEffect(()=>{document.title=`CocoWash: ${t('Lo que importa, se queda')}`;installErrorReporting();},[]);
+  // Somebody's face covered or uncovered (veil.ts): the pictures of those photos are asked for again, here and in what is on its way.
+  useVeilTurn();
+  useEffect(()=>{const stop=followVeils(),off=subscribeVeils(()=>{preloader.current?.recheck();videos.current?.recheck();});return()=>{off();stop();};},[]);
   const appliedPolicy=useRef('');
   useEffect(()=>{saveDisplay(display);setHapticsEnabled(display.haptics);setPreviewSizing({plain:!display.photo.polaroid,quality:display.quality,cloud:display.cloud,scale:typeof window!=='undefined'?window.devicePixelRatio||2:2});
     const key=previewPolicyKey();if(appliedPolicy.current&&appliedPolicy.current!==key){resetPreviewPolicy();preloader.current?.invalidate();videos.current?.reconcilePolicy();}appliedPolicy.current=key;},[display]);
@@ -414,6 +421,7 @@ export function ManoApp() {
   const withPeople=()=>[...index.about].filter(([,seen])=>seen.includes('people')).map(([id])=>id);
   const faces=useFaces(connected&&(isNative?!demo:true),fingerprint,analyzing||warming||loading||!peopleOpen&&(index.analyzing||index.looking),peopleOpen,withPeople);
   facesFirst.current=peopleOpen&&faces.looking;
+  setCovering(faces.people.some(one=>!!one.veil));
   const assets=useMemo(()=>enrich(rawAssets,index,faces.who),[rawAssets,index.version,faces.version]);
   // Somebody forgotten stops being a filter: it would show an empty pile for ever.
   useEffect(()=>{if(!filterSetting.who?.length||!(faces.loaded||faces.state&&faces.state!=='ready'))return;const known=filterSetting.who.filter(id=>faces.people.some(one=>one.id===id));if(known.length!==filterSetting.who.length)setFilter(f=>({...f,who:known.length?known:undefined}));},[filterSetting.who,faces.loaded,faces.people,faces.state]);
@@ -432,7 +440,7 @@ export function ManoApp() {
   // Fully in: the pile underneath leaves the accessibility tree and the tab order.
   const [gridIn,setGridIn]=useState(false);
   // The tile's thumbnail for a photo opened from the grid: its image from the first frame.
-  const gridPoster=useRef<{id?:string;src:string}|null>(null);
+  const gridPoster=useRef<{id:string;veil:number;src:string}|null>(null);
   const handFade=useTransform(gridProgress,[0,.5],[1,0]),exitRoom=useTransform(gridProgress,[0,1],[0,44]),exitShow=useTransform(gridProgress,[.2,.75],[0,1]),exitScale=useTransform(gridProgress,[.2,.75],[.5,1]);
   // Selected in the grid, kept while moving between modes; a decision on the cards ends it.
   // It lives outside React and on disk (gridSelection.ts): the grid listens to it, this does not.
@@ -604,19 +612,28 @@ export function ManoApp() {
   const [videoSound,setVideoSound]=useState(false);
   const shareBusy=useRef(false);
   const [sharing,setSharing]=useState(false);
+  // What is shared leaves CocoWash: with somebody covered in it, it is asked which of the two goes.
+  const [shareAsk,setShareAsk]=useState<ShareQuestion|null>(null);
+  const whichToShare=async(ids:string[]):Promise<ShareChoice>=>{
+    if(faces.state!=='ready'&&faces.state!=='missing')return 'original';
+    const {photos,videos}=await Faces.hidden({ids});if(!photos.length&&!videos.length)return 'original';
+    return new Promise(resolve=>setShareAsk({photos:photos.length,videos:videos.length,rest:ids.length-photos.length-videos.length,answer:choice=>{setShareAsk(null);resolve(choice);}}));
+  };
   const shareActive=async (asset:Asset)=>{
     if(shareBusy.current)return;
-    shareBusy.current=true;setSharing(true);setSpoken(t('Preparando archivo para compartir'));
+    shareBusy.current=true;
     try {
-      await Library.share({id:asset.id});
+      const which=await whichToShare([asset.id]);if(!which)return;
+      setSharing(true);setSpoken(t('Preparando archivo para compartir'));
+      await Library.share({id:asset.id,...(which==='veiled'?{veiled:true}:{})});
     } catch {
       setNotice(t('No se pudo compartir el archivo. Comprueba la conexión e inténtalo de nuevo.'));
     } finally { shareBusy.current=false;setSharing(false); }
   };
   const shareMany=async(ids:string[])=>{
     if(shareBusy.current)return;if(ids.length===1){const one=byId.get(ids[0]);if(one)await shareActive(one);return;}
-    shareBusy.current=true;setSharing(true);setSpoken(t('Preparando archivo para compartir'));
-    try{await Library.shareMany({ids});}catch{setNotice(t('No se pudo compartir el archivo. Comprueba la conexión e inténtalo de nuevo.'));}finally{shareBusy.current=false;setSharing(false);}
+    shareBusy.current=true;
+    try{const which=await whichToShare(ids);if(!which)return;setSharing(true);setSpoken(t('Preparando archivo para compartir'));await Library.shareMany({ids,...(which==='veiled'?{veiled:true}:{})});}catch{setNotice(t('No se pudo compartir el archivo. Comprueba la conexión e inténtalo de nuevo.'));}finally{shareBusy.current=false;setSharing(false);}
   };
   // The front video card: a quick tap pauses/plays it; holding it hands its frame to the held view.
   const videoControl=useRef<VideoControl|null>(null);const heldVideo=useRef<HTMLVideoElement|null>(null);
@@ -1007,7 +1024,9 @@ export function ManoApp() {
   const seePerson=(id:string)=>{resumeContext.current=undefined;setFilter(f=>({...initialFilter,geek:f.geek,order:'newest',includeWaiting:true,who:[id]}));setSelected([]);setLock(NO_HAND);setSheet(null);setPeoplePage(PEOPLE_HOME);haptic('light');setSpoken(t('Filtros aplicados'));};
   // A face touched in a photo: the page of who it is or, if it is nobody yet, all those that look like it.
   const openFace=async(face:FaceHere)=>{const page:PeoplePage=face.person?{at:'person',id:face.person}:{at:'group',faces:await Faces.around({face:face.face}).then(({faces})=>faces.length?faces:[face.face]).catch(()=>[face.face]),touched:true};closeInspect();setPeoplePage(page);setSheetTab('people');setSheet('filters');};
-  const whoIsHere={name:(id:string)=>personName(faces.people.find(one=>one.id===id)),open:(face:FaceHere)=>void openFace(face)};
+  const whoIsHere={name:(id:string)=>personName(faces.people.find(one=>one.id===id)),open:(face:FaceHere)=>void openFace(face),covered:faces.people.filter(one=>one.veil).map(one=>({id:one.id,name:personName(one)})),
+    say:async(face:FaceHere,yes:boolean)=>{if(!face.person)return;await Faces.answer({person:face.person,faces:[face.face],yes});await faces.refresh();},
+    point:async(person:string,id:string,box:Spot)=>{await Faces.point({person,id,box});await faces.refresh();}};
   // The name stays while the bar goes back to the three parts, instead of changing as it fades.
   const detailName=useRef('');if(settingsDeep)detailName.current=SETTINGS_TITLE[settingsPage]();else if(peopleDeep)detailName.current=peopleTitle(peoplePage,'id' in peoplePage?personName(faces.people.find(one=>one.id===peoplePage.id)):'');
   const sheetBar=useRef<HTMLDivElement>(null);
@@ -1033,6 +1052,7 @@ export function ManoApp() {
     {screen}
     {/* Before Apple's tracking alert: CocoWash's explainer, one «Continuar» (Monetization.tsx). */}
     <FacesAsk open={askFaces} answer={answerFaces}/>
+    <ShareAsk ask={shareAsk}/>
     <TrackingAsk open={money.askingTracking} onContinue={money.continueTracking}/>
     <p className="sr-only" role="status" aria-live="polite">{spoken}</p>
     <FilterInvite found={found} done={!looking} open={()=>{haptic('selection');setSheetTab('filters');openFilters(found?.kind);}} close={()=>setFound(null)}/>
@@ -1040,8 +1060,8 @@ export function ManoApp() {
     {gridOpen&&<Suspense fallback={null}><LibraryGrid leaving={gridLeaving} assets={assets} state={state} filter={filterSetting} filtersOn={!filterSetting.off} cardFrom={gridCard.current} top={gridTop} progress={gridProgress} scrub={gridScrub} release={gridRelease} cardTarget={cardTarget} fingers={gridFingers} tools={gridTools.current}
       share={ids=>void shareMany(ids)} reviewFrom={asset=>{resumeContext.current=undefined;setFilter(f=>({...timeOrder(f),off:true,startAt:asset.date,startId:asset.id}));setSelected([]);setLock(NO_HAND);gridUnmount();setNotice(t('En orden desde esta foto'));}} current={hand[0]?.id} busy={busy} close={gridExit} decide={(action,ids)=>act(action,ids)} undo={()=>void undoLast()} notice={setNotice}
       album={onAndroid()?undefined:ids=>void openAlbums(ids)} albumDone={gridAlbumDone} enterFrom={gridEnter.current}
-      openSet={(list,from,src)=>{gridPoster.current=src?{id:list[0]?.id,src}:null;rotating.current=false;heldVideo.current=null;inspectOrigin.current=from;resetPeek();setInspectSet(list.length>1?list:null);setInspectFromGrid(true);setPinnedInspect(true);setInspect(list[0]);haptic('rigid');}}
-      open={(asset,from,src)=>{gridPoster.current=src?{id:asset.id,src}:null;rotating.current=false;heldVideo.current=null;inspectOrigin.current=from;resetPeek();setInspectFromGrid(true);setPinnedInspect(true);setInspect(asset);haptic('rigid');}}
+      openSet={(list,from,src)=>{gridPoster.current=src?{id:list[0].id,veil:veilVersion(list[0].id),src}:null;rotating.current=false;heldVideo.current=null;inspectOrigin.current=from;resetPeek();setInspectSet(list.length>1?list:null);setInspectFromGrid(true);setPinnedInspect(true);setInspect(list[0]);haptic('rigid');}}
+      open={(asset,from,src)=>{gridPoster.current=src?{id:asset.id,veil:veilVersion(asset.id),src}:null;rotating.current=false;heldVideo.current=null;inspectOrigin.current=from;resetPeek();setInspectFromGrid(true);setPinnedInspect(true);setInspect(asset);haptic('rigid');}}
       ad={gridAds&&money.placement==='grid'?within=><AdSlot where="grid" money={money} within={within}/>:undefined}/></Suspense>}
     {together&&groupLaid.length>1&&<SpreadView assets={groupLaid} best={together.best} marked={together.marked} busy={busy} close={closeTogether} decide={actTogether}
       photo={(asset,pixels)=><Photo asset={asset} pool={preloader.current} pixels={pixels}/>}/>}
@@ -1049,7 +1069,7 @@ export function ManoApp() {
         the counter stays, and is itself a button for keyboard and screen readers. */}
     {inspect&&inspectSet&&inspectSet.length>1&&<button type="button" className="inspect-set" onClick={()=>rotateSet(1)} aria-label={t('Siguiente')}><span aria-live="polite">{t('{n} de {total}',{n:formatNumber(inspectSet.findIndex(a=>a.id===inspect.id)+1),total:formatNumber(inspectSet.length)})}</span></button>}
     <NoticeStrip notice={notice}/>
-    <AnimatePresence custom={rotating.current}>{inspect&&<InspectorBoundary key={inspect.id} close={closeInspect}><Suspense fallback={<div className="inspection is-pinned" aria-busy="true"><div className="inspection-shade"/><CocoLoader size={44}/></div>}><Inspector who={faces.state==='ready'&&isNative===!demo?whoIsHere:undefined} asset={inspect} src={sharpPreview(inspect)??(preloader.current?.get(inspect)?.poster||(gridPoster.current?.id===inspect.id?gridPoster.current.src:undefined))} cloud={!!preloader.current?.peek(inspect)?.value?.cloud} pinned={pinnedInspect} origin={inspectOrigin.current} peek={{x:peekX,y:peekY}} anchor={anchor} armed={overHook} geek={!!filter.geek} polaroid={anchoredCaption&&inspect?.kind!=='video'?{where:anchoredCaption.where,when:anchoredCaption.when,stack:stackOrder.length>1?{behind:stackOrder.slice(1,3),was:stackWas}:undefined}:undefined} close={closeInspect} decide={inspectFromGrid&&pinnedInspect?decideAnchored:undefined} next={inspectFromGrid&&inspectSet&&inspectSet.length>1?()=>rotateSet(1):undefined} pin={()=>{setPinnedInspect(true);haptic('rigid');}}
+    <AnimatePresence custom={rotating.current}>{inspect&&<InspectorBoundary key={inspect.id} close={closeInspect}><Suspense fallback={<div className="inspection is-pinned" aria-busy="true"><div className="inspection-shade"/><CocoLoader size={44}/></div>}><Inspector who={faces.state==='ready'&&isNative===!demo?whoIsHere:undefined} asset={inspect} src={sharpPreview(inspect)??(preloader.current?.get(inspect)?.poster||(gridPoster.current?.id===inspect.id&&gridPoster.current.veil===veilVersion(inspect.id)?gridPoster.current.src:undefined))} cloud={!!preloader.current?.peek(inspect)?.value?.cloud} pinned={pinnedInspect} origin={inspectOrigin.current} peek={{x:peekX,y:peekY}} anchor={anchor} armed={overHook} geek={!!filter.geek} polaroid={anchoredCaption&&inspect?.kind!=='video'?{where:anchoredCaption.where,when:anchoredCaption.when,stack:stackOrder.length>1?{behind:stackOrder.slice(1,3),was:stackWas}:undefined}:undefined} close={closeInspect} decide={inspectFromGrid&&pinnedInspect?decideAnchored:undefined} next={inspectFromGrid&&inspectSet&&inspectSet.length>1?()=>rotateSet(1):undefined} pin={()=>{setPinnedInspect(true);haptic('rigid');}}
       video={(inspect.kind==='video'&&inspect.id===active?.id)||(inspect.kind==='live'&&!onAndroid())?{state:inspect.kind==='live'?inspectedLive:frontVideo,request:()=>requestLive(inspect),retry:()=>getVideos().retry(motionAsset(inspect)),download:()=>{requestLive(inspect);getVideos().download(motionAsset(inspect));},fullscreen:()=>{if(inspect.kind==='video')void play(inspect);},openSettings,sound:videoSound,onSound:()=>setVideoSound(v=>!v),freeze:inspect.kind==='video'?heldVideo.current:undefined}:undefined}/></Suspense></InspectorBoundary>}</AnimatePresence>
     <Sheet open={sheet==='filters'} close={()=>setSheet(null)} title={sheetTab==='filters'?t('Filtros'):sheetTab==='people'?t('Personas'):sheetTab==='support'?t('Adiós anuncios'):SETTINGS_TITLE[settingsPage]()} description={sheetTab==='filters'?t('Elige qué fotos entran en la pila.'):sheetTab==='people'?t('Encuentra a alguien en todas tus fotos'):sheetTab==='support'?t('Quita los anuncios o invita un café a quien la hace.'):t('Elige cómo se ven tus recuerdos.')} error={visibleError} returnTo="filter-trigger">
       {/* One bar that never moves (user, 2026-12-23): the three parts of the sheet or, inside a page

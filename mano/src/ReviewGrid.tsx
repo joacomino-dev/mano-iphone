@@ -8,16 +8,17 @@ import { thumbPixels, previewPolicyKey, subscribePreviewPolicy } from './preview
 import { CocoLoader, Deferred } from './Loader';
 import { ReviewLoader, reviewRows, reviewHeight } from './review';
 import { t } from './i18n';
+import { pictureKey, useVeilVersion } from './veil';
 
 function ReviewPhoto(props: { asset: Asset; loader: ReviewLoader<Thumb>; open: boolean }) {
-  return <UnprotectedReviewPhoto {...props}/>;
+  return <UnprotectedReviewPhoto key={useVeilVersion(props.asset.id)} {...props}/>;
 }
 function UnprotectedReviewPhoto({ asset, loader, open }: { asset: Asset; loader: ReviewLoader<Thumb>; open: boolean }) {
   const policy = useSyncExternalStore(subscribePreviewPolicy, previewPolicyKey);
   const [thumb, setThumb] = useState<Thumb>();
   const [error, setError] = useState(false), [cloud, setCloud] = useState(false), [retry, setRetry] = useState(0);
   const sharp = useSyncExternalStore(subscribeSharp, () => sharpPreview(asset));
-  const size = thumbPixels(), key = `${asset.id}:${asset.modified ?? 0}:${size}:${policy}`;
+  const size = thumbPixels(), key = `${pictureKey(asset)}:${size}:${policy}`;
   const src = (retry === 0 ? sharp : undefined) || thumb?.src;
   useEffect(() => {
     if (!open || (sharp && retry === 0)) return;

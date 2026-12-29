@@ -24,7 +24,7 @@ const settled=page=>page.waitForFunction(()=>{const b=document.querySelector('.a
 const swipe=async(page,dx)=>{await settled(page);const box=await page.locator('.ask-card').boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;await page.mouse.move(x,y);await page.mouse.down();for(let i=1;i<=8;i++){await page.mouse.move(x+dx*i/8,y);await page.waitForTimeout(12);}await page.mouse.up();};
 const jobs=[
  ['one card asks, once; a yes and it goes on by itself, with one ring for everything',async page=>{
-  const card=page.locator('.faces-ask');await card.waitFor();assert.deepEqual([...new Set((await calls(page)).length?await page.evaluate(()=>window.appleFixture.calls.filter(c=>c.plugin==='CocoFaces').map(c=>c.method)):[])],['status'],'nothing is looked at before the yes');
+  const card=page.locator('.faces-ask');await card.waitFor();assert.deepEqual([...new Set((await calls(page)).length?await page.evaluate(()=>window.appleFixture.calls.filter(c=>c.plugin==='CocoFaces'&&c.method!=='removeListener').map(c=>c.method)):[])],['status'],'nothing is looked at before the yes');
   await card.getByRole('button',{name:'Buscar caras'}).click();await card.waitFor({state:'detached'});
   // Nobody opens Personas: it looks for them anyway, and the ring on «Filtros» stands for it.
   await page.waitForFunction(()=>window.appleFixture.calls.some(c=>c.method==='scan'));await page.locator('#filter-trigger .is-analysing').waitFor();
@@ -43,7 +43,7 @@ const jobs=[
  },{ask:true,before:()=>{const send=window.Capacitor.nativePromise;let first=true;window.Capacitor.nativePromise=async(plugin,method,args)=>{if(plugin==='CocoFaces'&&method==='status'&&first){first=false;return {state:'missing',download:true};}return send(plugin,method,args);};}}],
  ['nothing is looked at before the yes; then it starts, says how far it is and finds who repeats',async page=>{
   await open(page);await page.locator('.people-welcome').waitFor();
-  assert.deepEqual([...new Set((await page.evaluate(()=>window.appleFixture.calls.filter(c=>c.plugin==='CocoFaces').map(c=>c.method))))],['status'],'only whether it can');
+  assert.deepEqual([...new Set((await page.evaluate(()=>window.appleFixture.calls.filter(c=>c.plugin==='CocoFaces'&&c.method!=='removeListener').map(c=>c.method))))],['status'],'only whether it can');
   await page.getByRole('button',{name:'Activar Personas'}).click();await page.getByText('Mirando quién sale en tus fotos').waitFor();
   await page.locator('.is-unknown .person').first().waitFor({timeout:12000});assert.ok((await calls(page,'scan')).every(a=>a.count<=12),'short steps');
  }],
@@ -97,7 +97,7 @@ const jobs=[
  ['a face touched in the photo held large leads to who it is',async page=>{
   await open(page,'Filtros');await page.locator('.strip-person').click();await page.locator('.native-sheet>header button').click();await page.locator('.mano-sheet-body').waitFor({state:'detached'});
   await page.locator('.photo-card.front').getByRole('button',{name:'Anclar',exact:true}).dispatchEvent('click');await page.getByRole('button',{name:'¿Quién sale?'}).click();
-  await page.locator('.face-spot.is-known').click();await page.locator('.person-page').getByText('Ana',{exact:true}).waitFor();assert.equal(await page.locator('.inspection.is-pinned').count(),0);
+  await page.locator('.face-spot.is-known').click();await page.getByRole('button',{name:'Su perfil'}).click();await page.locator('.person-page').getByText('Ana',{exact:true}).waitFor();assert.equal(await page.locator('.inspection.is-pinned').count(),0);
  },{known:true}],
 ];
 const queue=[...jobs];await Promise.all(Array.from({length:3},async()=>{for(let job;job=queue.shift();)await run(...job);}));

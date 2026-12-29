@@ -138,6 +138,23 @@ Mismas huellas, pero decidiendo con el Swift que va en el teléfono (`mano/scrip
 - Grupos: 3 de 80 mezclan a otra persona; 1,10 grupos por persona; el principal reúne el 90,5 % de sus caras.
 - **El perfil sigue sin cumplir el 1 %.** El total cumple con 40 personas y no con 70.
 
+## Las tapas (CW-CL-117): 180 caras tapadas, 45 personas
+
+Con el código de la app (`FaceVeil.swift`). «Encontrada»: YuNet sigue viendo una cara. SFace y AuraFace: aciertan quién es entre las 45. Al azar, 2,2 %.
+
+| Tapa | Encontrada | SFace | AuraFace | Tiempo |
+|---|---|---|---|---|
+| Sin tapar | 100 % | 99,4 % | 98,3 % | — |
+| Corazón | 0,0 % | 1,7 % | 2,8 % | 1,9 ms |
+| Emoji | 0,0 % | 2,2 % | 2,8 % | 2,8 ms |
+| Pixelado | 0,0 % | 1,7 % | 1,7 % | 0,4 ms |
+| Pixelado, con el pelo | 0,0 % | 3,3 % | 4,4 % | — |
+| Banda | 92,2 % | 75,6 % | 82,2 % | — |
+
+- **La banda no esconde a nadie.** La app lo avisa al elegirla.
+- El pixelado no guarda la cara: los cuadros llevan tonos generados.
+- Medido con modelos, en Linux. Un conocido puede reconocer a alguien por la ropa o el lugar.
+
 ## Diseño propuesto
 
 1. **Motor**: AuraFace a 6 bits en Core ML. Descarga al activar Personas, con Background Assets alojado por Apple: incluido en la cuenta de desarrollador, desde **iOS 26**. En iOS 27, `FaceGroupAnalyzer` como segunda opinión si las medidas mejoran.

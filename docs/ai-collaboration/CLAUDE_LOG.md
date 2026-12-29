@@ -1456,3 +1456,23 @@ El usuario pide armar la 1.4 para probarla en su iPhone, y dos arreglos: a un am
 - Impacto para Codex: `InlineVideo` acepta `noteAt` y `CloudBadge` acepta `at`, el sitio de sus notas en la vista grande. Un aviso nuevo debe usar `CardNote`, `NoticeStrip` o `ErrorAlert` y entrar en la prueba.
 - **Subida a TestFlight** (el usuario, 2026-12-29: «Súbela a main y de ahí a donde debas»): `main` pasa a `caf5d5b`. El primer intento de la 1.4 (57) (ejecución 52448669863) lo rechazó Apple: la opción `personas` obligaba a archivar sin firma, y así las librerías de Google no llegan bien firmadas. Ahora `personas` va con firma automática, y la comprobación de la IPA exige que los tres modelos estén dentro. **Segundo intento aceptado por Apple** (ejecución 52450312777, sobre `5f8f8d4`). Sin enviar a revisión; con los modelos dentro, esta compilación no debe enviarse.
 - En `main` pasan también Android, los 25 flujos de navegador con Edge, el motor de caras y las dos compilaciones de comprobación (`caf5d5b`).
+
+## CW-CL-116 — Filtros que se ponen solos y se combinan; Personas sin pedir nada (2026-12-29)
+El usuario probó la 1.4 (57): «la detección de caras funciona súper bien». Pide filtros combinables («capturas de pantalla, borrosas y con Joaquín»), sin botón de confirmar, caras analizadas sin tener que activarlas y una sola barra de progreso.
+- **Filtros**: se eligen varios tipos a la vez (se suman) y se cruzan con personas, fechas y sellos. Cada toque se aplica en el acto; desaparece «Aplicar filtros», que la gente no pulsaba. El recuento va arriba.
+- **Personas automática**: al abrir la app se descargan los modelos y se empieza a mirar. Se conserva una tarjeta, una sola vez («Buscar caras» o «Ahora no»), porque el contrato de desarrollador de Apple (3.3.3(K)) exige un sí claro antes de analizar caras. Quien ya las había activado no la ve.
+- **Un anillo para todo**: el de «Filtros» suma tamaños, contenido, parecidas y caras; la ficha de dentro dice qué falta.
+- Evidencia: unitarias, builds, recorridos `filters-flow` y `people-flow`. Sin probar en iPhone.
+
+## CW-CL-117 — Tapar caras: corazón, emoji, pixelado o banda (2026-12-29)
+El usuario: «Falta el tema de que se censure la cara con una banda, corazón o pixelar… Debería poder censurar fácilmente a las personas. Igual viendo sus perfiles».
+- **Dónde**: en la página de cada persona, «Tapar su cara». Cinco círculos con la cara ya tapada de cada forma; un toque y queda puesto. 12 emojis o uno distinto en cada foto; solo la cara o también el pelo.
+- **Cómo**: la imagen sale tapada de Swift (`FaceGuard.swift`, `FaceVeil.swift`); a la web nunca llega la original. Las dudosas también se tapan. Una foto sin analizar no se enseña hasta mirarla («Mirando quién sale…»). Un vídeo o Live donde sale no se reproduce. El original en Fotos no cambia.
+- **Cachés** (`src/veil.ts`): cada foto lleva un número de versión de tapado que entra en la clave de todas las imágenes guardadas. Al cambiar, la imagen anterior no se puede volver a encontrar.
+- **Vista grande** (`InspectorFaces.tsx`): botón de ojo que enseña la cara mientras se mantiene pulsado (6 s como máximo; se tapa al salir de la app). «¿Quién sale?» → tocar una cara conocida: «No es Ana» o «Su perfil». «Falta una cara»: un óvalo que se mueve y se agranda.
+- **Compartir** (`ShareAsk.tsx`): si sale alguien tapado, pregunta si va la copia tapada o la original. Los vídeos no se pueden tapar: van como están o se quedan fuera.
+- **Widget**: Coqui mientras haya alguien tapado.
+- **Medido** (180 tapas con fotos públicas, `PERSONAS_MEDIDAS.md`): con corazón, emoji o pixelado ningún detector encuentra la cara, y los reconocedores aciertan entre el 1,7 y el 2,8 %, como al azar (2,2 %). **La banda no esconde a nadie**: la reconocen entre el 76 y el 82 %. La app lo dice al elegirla.
+- **Prueba nueva** `tests/veil-flow.mjs`: las fotos dibujadas llevan escrito a quién se le ve la cara, y un vigilante lee cada imagen de la pantalla en cada fotograma. Recorre perfil, Personas, Filtros, pila, cartas de detrás, Ver juntas, cuadrícula, vuelo, vista grande, varias ancladas, vídeo, Live y revisión.
+- **Sin probar en un iPhone.** La app entera compila para iPhone.
+- Impacto para Codex: una imagen nueva de una foto debe pedirse con `thumbnail`/`thumbnailInfo`, guardarse con `pictureKey(asset)` y remontarse con `useVeilVersion(id)`. Si no, puede quedarse a la vista una cara que ya se tapó.
