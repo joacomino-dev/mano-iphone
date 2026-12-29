@@ -285,9 +285,11 @@ textos con hablantes nativos, 1.0.1 para lo que salga.
 - **R-93 · Retoques tras probar la 55: parpadeo, deslizar entre menús, cupones y Capturas (usuario, 2026-12-23) — Hecho en código · CL.** CW-CL-108.
 - **R-94 · «Ver juntas»: la pila entera en una matriz (usuario, 2026-12-24) — Hecho en código · CL.** CW-CL-109.
   Pendiente: iPhone (viaje de las cartas, zoom, memoria con grupos grandes) y VoiceOver.
-- **R-95 · Personas y Modo ex: reconocer a una persona y taparle la cara (usuario, 2026-12-24 y 2026-12-25) — En curso · CL.** CW-CL-112, CW-CL-113.
+- **R-95 · Personas y Modo ex: reconocer a una persona y taparle la cara (usuario, 2026-12-24 y 2026-12-25) — En curso · CL.** CW-CL-112, CW-CL-113, CW-CL-114.
   Medido: [informe](ai-handoff/PERSONAS_MEDIDAS.md). Personas hecho en código: motor, grupos, preguntas, contactos y filtro.
+  Desde CW-CL-114, tres modelos en vez de uno: de perfil se escapa entre el 2,2 y el 4,1 % según el límite (antes, 9 a 11 %).
   Pendiente:
+  - El sí del usuario a YuNet y SFace dentro de la app.
   - Medir en iPhone: perfil, niños, gafas, parecidos, velocidad y batería.
   - Modo ex: tres censuras por persona, en todas las pantallas donde sale una foto.
   - Para la App Store: descarga del modelo alojada por Apple, política de privacidad, App Privacy y notas para el revisor.
@@ -523,3 +525,4 @@ Ya resuelto: responsable legal/contacto, mantener monetización, dos hosts de tr
 - 2026-12-24 · Claude · CW-CL-110 · R-89: filtros con tus palabras, escribiendo. Reglas: 152 de 160 frases apartadas en la primera medida. Unitarias 206 y flujos PASS; Swift sin compilar.
 - 2026-12-25 · Claude · CW-CL-111 · R-89: botón de micrófono, aprobado por el usuario. Flujos PASS con el dictado simulado; Swift compila para iPhone.
 - 2026-12-25 · Claude · CW-CL-113 · R-95: Personas construido con el sí del usuario (motor en Swift, pantallas, filtro). Unitarias 209, 24 flujos y Playwright PASS con personas dibujadas; sin iPhone.
+- 2026-12-29 · Claude · CW-CL-114 · R-95: dos detectores, dos reconocedores y la regla del momento. Con el código de la app y fotos públicas se escapa el 0,72 % (perfil 2,21 %). Unitarias 209, contrato 7, motor en Linux y macOS PASS; sin iPhone.

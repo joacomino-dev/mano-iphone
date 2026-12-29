@@ -1426,3 +1426,17 @@ El usuario aprueba construirlo («Procede a implementar en la app»): AuraFace a
 - La IPA de prueba lleva el modelo dentro. En la App Store hace falta al cerrar la versión: extensión de Background Assets, App Group y subir el modelo a Apple. Hasta entonces, en una compilación normal Personas no aparece.
 - Impacto para Codex: `Asset.who`, `Filter.who`, `enrich(assets, index, people)`; `useLibraryIndex` espera mientras Personas está abierta y mirando.
 - Pendiente al cerrar: política de privacidad (caras y contactos), App Privacy, notas para el revisor y la línea 28 de `check-release.mjs`.
+
+## CW-CL-114 — Personas: menos caras que se escapan (2026-12-29)
+El usuario rechaza que se escapen los perfiles («busca una solución y haz que funcione espectacularmente») y levanta el límite de un solo modelo. Sin prisa por publicar.
+- **Causa medida**: con la detección de Apple incluida se escapaba el 10,8 % de los perfiles, no el 7 %. Vision no encuentra uno de cada veinte y endereza mal el resto.
+- **Receta**: YuNet encuentra caras junto a Vision; SFace mira cada una seis veces junto a AuraFace; la nitidez de la cara decide hasta dónde llega la duda; y una cara irreconocible cerca de un momento en que la persona sale segura queda dudosa, sin preguntarse.
+- **Con el mismo margen de error** (10 ajenas por 1.000), de perfil se pasa del 10,8 al 4,1 %. Con los límites de la app, que dudan más, 79 personas, 5 ejemplos y 10 preguntas: se escapa el 0,72 % en total y el 2,21 % de perfil, sin contar un 0,4 % de perfiles que no encuentra nadie. Tablas en `PERSONAS_MEDIDAS.md`.
+- **Error mío corregido**: SFace se había medido con los colores al revés. Sus cifras del CW-CL-112 no valen.
+- **Descartado al medir**: `FaceGroupAnalyzer` de iOS 27 deja escapar la mitad de los perfiles.
+- **Modelos**: `convert.py` hace los tres (`FaceModels`, 57 MB). SFace a 6 bits perdía precisión y va a 8 por canal. `parity` los compara con los originales en macOS.
+- **Datos**: la base pasa a la versión 2 (`clear`, `taken`, 640 números) y vacía la de las compilaciones de prueba anteriores.
+- **Flujos nuevos**: `faces-apple.yml` y `faces-whole.yml` miden en macOS con fotos públicas que se borran al terminar; solo dejan números.
+- **Compilación**: la app entera compila para iPhone con Xcode 26.6 (ejecución 52435499981, sobre `31f281b`); IPA sin firmar.
+- **Pendiente de decidir el usuario**: YuNet (MIT) y SFace (Apache 2.0, sin decir con qué fotos se entrenó) dentro de la app.
+- **Sin probar en un iPhone**: caras reales, velocidad, batería, memoria y la regla del momento.
