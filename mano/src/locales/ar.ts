@@ -689,5 +689,18 @@ const table: Record<string, string> = {
   'Basta con una cosa. Toca para que sean todo a la vez.': 'يكفي شيء واحد. المس لينطبق عليها كل ذلك معًا.',
   'Basta con que salga una. Toca para que salgan juntas.': 'يكفي ظهور شخص واحد. المس ليظهروا معًا.',
   'Tienen que salir juntas. Toca para que baste con una.': 'يجب أن يظهروا معًا. المس ليكفي شخص واحد.',
+  // The one ring (analysis.ts) and faces looked for by themselves (FacesAsk.tsx)
+  'Analizando tus fotos: {n} %': 'جارٍ تحليل صورك: {n}%',
+  'Buscando parecidas: {done} de {total}.': 'البحث عن الصور المتشابهة: {done} من {total}.',
+  'Buscando borrosas y capturas: {done} de {total}.': 'البحث عن الصور المهزوزة ولقطات الشاشة: {done} من {total}.',
+  'Mirando qué hay en ellas: {done} de {total}.': 'معرفة ما يظهر فيها: {done} من {total}.',
+  'Buscando caras: {done} de {total}.': 'البحث عن الوجوه: {done} من {total}.',
+  'Ahorro de batería activado. Sigo cuando lo quites.': 'نمط الطاقة المنخفضة مفعّل. سأتابع عند إيقافه.',
+  'Falta descargar el buscador de caras. Lo intento otra vez en un rato.': 'لم يُنزَّل باحث الوجوه بعد. سأحاول مجددًا بعد قليل.',
+  'Descargando el buscador de caras: {n} %.': 'تنزيل باحث الوجوه: {n}%.',
+  'Buscar caras': 'البحث عن الوجوه',
+  'Ahora no': 'ليس الآن',
+  // FacesAsk.tsx, shorter
+  'CocoWash mira las caras de tu fototeca. Así ves las fotos de una persona o le tapas la cara.': 'ينظر CocoWash إلى الوجوه في مكتبتك لترى صور شخص ما أو تغطي وجهه.',
 };
 export default table;

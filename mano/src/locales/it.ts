@@ -685,5 +685,18 @@ const table: Record<string, string> = {
   'Basta con una cosa. Toca para que sean todo a la vez.': 'Basta una cosa. Tocca perché siano tutto insieme.',
   'Basta con que salga una. Toca para que salgan juntas.': 'Basta che ci sia una. Tocca per averle insieme.',
   'Tienen que salir juntas. Toca para que baste con una.': 'Devono esserci insieme. Tocca perché ne basti una.',
+  // The one ring (analysis.ts) and faces looked for by themselves (FacesAsk.tsx)
+  'Analizando tus fotos: {n} %': 'Analizzo le tue foto: {n}%',
+  'Buscando parecidas: {done} de {total}.': 'Cerco quelle simili: {done} di {total}.',
+  'Buscando borrosas y capturas: {done} de {total}.': 'Cerco sfocate e screenshot: {done} di {total}.',
+  'Mirando qué hay en ellas: {done} de {total}.': 'Guardo cosa c’è dentro: {done} di {total}.',
+  'Buscando caras: {done} de {total}.': 'Cerco i volti: {done} di {total}.',
+  'Ahorro de batería activado. Sigo cuando lo quites.': 'Il risparmio energetico è attivo. Continuo quando lo disattivi.',
+  'Falta descargar el buscador de caras. Lo intento otra vez en un rato.': 'Manca da scaricare la ricerca dei volti. Riprovo tra un po’.',
+  'Descargando el buscador de caras: {n} %.': 'Scarico la ricerca dei volti: {n}%.',
+  'Buscar caras': 'Cerca i volti',
+  'Ahora no': 'Non ora',
+  // FacesAsk.tsx, shorter
+  'CocoWash mira las caras de tu fototeca. Así ves las fotos de una persona o le tapas la cara.': 'CocoWash guarda i volti nella tua libreria: vedi le foto di una persona o le copri il viso.',
 };
 export default table;

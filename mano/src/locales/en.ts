@@ -702,5 +702,18 @@ const table: Record<string, string> = {
   'Basta con una cosa. Toca para que sean todo a la vez.': 'One thing is enough. Tap so that they are all of it at once.',
   'Basta con que salga una. Toca para que salgan juntas.': 'Any of them is enough. Tap to have them together.',
   'Tienen que salir juntas. Toca para que baste con una.': 'They have to be together. Tap so that any of them is enough.',
+  // The one ring (analysis.ts) and faces looked for by themselves (FacesAsk.tsx)
+  'Analizando tus fotos: {n} %': 'Looking through your photos: {n}%',
+  'Buscando parecidas: {done} de {total}.': 'Finding similar ones: {done} of {total}.',
+  'Buscando borrosas y capturas: {done} de {total}.': 'Finding blurry ones and screenshots: {done} of {total}.',
+  'Mirando qué hay en ellas: {done} de {total}.': 'Seeing what is in them: {done} of {total}.',
+  'Buscando caras: {done} de {total}.': 'Finding faces: {done} of {total}.',
+  'Ahorro de batería activado. Sigo cuando lo quites.': 'Low Power Mode is on. I’ll go on when you turn it off.',
+  'Falta descargar el buscador de caras. Lo intento otra vez en un rato.': 'The face finder still has to be downloaded. I’ll try again in a while.',
+  'Descargando el buscador de caras: {n} %.': 'Downloading the face finder: {n}%.',
+  'Buscar caras': 'Find faces',
+  'Ahora no': 'Not now',
+  // FacesAsk.tsx, shorter
+  'CocoWash mira las caras de tu fototeca. Así ves las fotos de una persona o le tapas la cara.': 'CocoWash looks at the faces in your library, so you can see one person’s photos or cover their face.',
 };
 export default table;

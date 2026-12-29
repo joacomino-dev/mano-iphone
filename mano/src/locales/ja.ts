@@ -689,5 +689,18 @@ const table: Record<string, string> = {
   'Basta con una cosa. Toca para que sean todo a la vez.': 'どれか1つに当てはまる写真です。タップすると、すべてに当てはまる写真だけになります。',
   'Basta con que salga una. Toca para que salgan juntas.': 'だれか1人が写っていれば表示します。タップすると、全員がいっしょの写真だけになります。',
   'Tienen que salir juntas. Toca para que baste con una.': '全員がいっしょの写真だけです。タップすると、だれか1人でよくなります。',
+  // The one ring (analysis.ts) and faces looked for by themselves (FacesAsk.tsx)
+  'Analizando tus fotos: {n} %': '写真を確認中：{n}%',
+  'Buscando parecidas: {done} de {total}.': '似た写真を検索中：{total}枚中{done}枚。',
+  'Buscando borrosas y capturas: {done} de {total}.': 'ぼやけた写真とスクリーンショットを検索中：{total}枚中{done}枚。',
+  'Mirando qué hay en ellas: {done} de {total}.': '写っているものを確認中：{total}枚中{done}枚。',
+  'Buscando caras: {done} de {total}.': '顔を検索中：{total}枚中{done}枚。',
+  'Ahorro de batería activado. Sigo cuando lo quites.': '低電力モードがオンです。オフにすると続けます。',
+  'Falta descargar el buscador de caras. Lo intento otra vez en un rato.': '顔検索のダウンロードがまだです。しばらくしてからもう一度試します。',
+  'Descargando el buscador de caras: {n} %.': '顔検索をダウンロード中：{n}%。',
+  'Buscar caras': '顔を探す',
+  'Ahora no': '今はしない',
+  // FacesAsk.tsx, shorter
+  'CocoWash mira las caras de tu fototeca. Así ves las fotos de una persona o le tapas la cara.': 'CocoWashがライブラリの顔を確認し、その人の写真を見たり、顔を隠したりできるようにします。',
 };
 export default table;

@@ -44,12 +44,14 @@ final class CocoFacesPlugin: CAPPlugin, CAPBridgedPlugin, CNContactPickerDelegat
     }
     private func set(_ change: () -> Void) { lock.lock(); change(); lock.unlock() }
     /// Why it is not a good moment to go on looking.
-    private func pause() -> String? {
+    private func pause(_ eager: Bool) -> String? {
         lock.lock(); defer { lock.unlock() }
         if stopped { return "stopped" }
         if away { return "background" }
         if tight { return "memory" }
-        return ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue ? "heat" : nil
+        if ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue { return "heat" }
+        // It goes on by itself, so it does not spend what somebody asked the iPhone to save.
+        return !eager && ProcessInfo.processInfo.isLowPowerModeEnabled ? "power" : nil
     }
 
     private var agreed: Bool { UserDefaults.standard.bool(forKey: Self.consent) }
@@ -77,10 +79,11 @@ final class CocoFacesPlugin: CAPPlugin, CAPBridgedPlugin, CNContactPickerDelegat
         }
     }
     @objc func enable(_ call: CAPPluginCall) {
+        // The yes is remembered first: without a connection now, the web side asks for the models again later.
+        UserDefaults.standard.set(true, forKey: Self.consent)
         Task {
             do {
                 _ = try await FaceModel.fetch { [weak self] done in self?.notifyListeners("faceModel", data: ["progress": done]) }
-                UserDefaults.standard.set(true, forKey: Self.consent)
                 call.resolve(["state": self.state()])
             } catch { call.reject("No se pudo descargar lo que Personas necesita.", "MODEL", error) }
         }
@@ -120,12 +123,12 @@ final class CocoFacesPlugin: CAPPlugin, CAPBridgedPlugin, CNContactPickerDelegat
     /// The next few photos. Short on purpose: the web side asks again, or not.
     @objc func scan(_ call: CAPPluginCall) {
         guard agreed else { call.reject("Personas está desactivado.", "OFF"); return }
-        let count = min(60, max(1, call.getInt("count") ?? 12))
+        let count = min(60, max(1, call.getInt("count") ?? 12)), eager = call.getBool("eager") ?? false
         set { stopped = false; tight = false }
         sight.async {
             var done = 0, found = 0, reason: String?
             while done < count {
-                reason = self.pause(); if reason != nil { break }
+                reason = self.pause(eager); if reason != nil { break }
                 // What is on screen goes first.
                 if CocoMediaPressure.busy { Thread.sleep(forTimeInterval: 0.05); continue }
                 guard let next = self.memory.sync(execute: { self.waiting.popLast() }) else { break }

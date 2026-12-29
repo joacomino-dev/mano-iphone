@@ -45,6 +45,8 @@ import { DecisionBar } from './DecisionBar';
 import { Wordmark, PileProgress, FiltersButton } from './Chrome';
 import { Marker, Pages } from './Motion';
 import { SETTINGS_TITLE, type SettingsPage } from './settingsPages';
+import { analysisOf, steady } from './analysis';
+import { FacesAsk, facesAsked, rememberFacesAsked } from './FacesAsk';
 import { PEOPLE_HOME, peopleBack, peopleTitle, type PeoplePage } from './peoplePages';
 import { personName } from './PeopleBits';
 import { useFaces } from './useFaces';
@@ -406,6 +408,7 @@ export function ManoApp() {
     if(previous&&previous.list.length===rawAssets.length&&previous.list.every((a,i)=>a.id===rawAssets[i].id&&a.modified===rawAssets[i].modified)){fingerprintOf.current={list:rawAssets,value:previous.value};return previous.value;}
     const value=libraryFingerprint(rawAssets);fingerprintOf.current={list:rawAssets,value};return value;},[rawAssets]);
   // «Personas» (useFaces.ts): with its page open it goes first and the rest of the looking waits; otherwise, last.
+  const [askFaces,setAskFaces]=useState(false);
   const peopleOpen=sheet==='filters'&&sheetTab==='people',facesFirst=useRef(false);
   const index=useLibraryIndex(rawAssets,fingerprint,!demo&&connected,analyzing||warming||loading||facesFirst.current);
   const withPeople=()=>[...index.about].filter(([,seen])=>seen.includes('people')).map(([id])=>id);
@@ -555,7 +558,7 @@ export function ManoApp() {
   const openFilters=(kind?:Kind)=>{money.clear();setError('');setSettingsPage('home');setPeoplePage(PEOPLE_HOME);setSuggested(kind);setFound(null);const memory=readInvite();if(!memory.opened)saveInvite({...memory,opened:true});setSheet('filters');};
   const active=hand[0]; const targetIds=selected.filter(id=>hand.some(a=>a.id===id)); const targets=targetIds.length?targetIds:active?[active.id]:[];const albumTargets=albumIds??targets;
   // Ads (Monetization.tsx): only while cleaning, never over a sheet, the inspector or the splash.
-  const money=useMonetization(isNative,session&&!!active&&!sheet&&!inspect&&!splash&&!together,testMode,showDone||sheet==='review',DEVELOPER&&adsOff);
+  const money=useMonetization(isNative,session&&!!active&&!askFaces&&!sheet&&!inspect&&!splash&&!together,testMode,showDone||sheet==='review',DEVELOPER&&adsOff);
   const deckAd=(money.placement==='deck'||money.house==='deck')&&!sheet&&!inspect&&!splash&&!together;
   // 1.2: every letter (Google's or CocoWash's own) carries the way to remove them.
   const openSupport=()=>{haptic('selection');money.clear();setError('');setSheetTab('support');setSheet('filters');};
@@ -891,11 +894,21 @@ export function ManoApp() {
   const lastDecision=state.history.at(-1);
   // How far the analysis is, for the ring on «Filtros»; and once there is something to show, the
   // invitation to look at it (invite.ts), only with the pile at rest.
-  const looking=index.pending.vision||analyzing,grouped=analyzing&&progress.total?progress.done/progress.total:0;
-  // Two passes over the library, duplicates first: one ring that never stands still at zero.
-  const twoPasses=useRef(false);if(analyzing)twoPasses.current=true;else if(!looking)twoPasses.current=false;
-  const seenShare=index.photos?index.analyzed/index.photos:0,lookingShare=twoPasses.current?(analyzing?grouped/2:.5+seenShare/2):index.photos?seenShare:undefined;
-  const resting=session&&!splash&&onboarded&&!sheet&&!inspect&&!gridOpen&&!together&&!deckAd&&!error&&!money.askingTracking&&!!hand[0];
+  const looking=index.pending.vision||analyzing;
+  // One ring for all of it (user, 2026-12-29), faces included: analysis.ts.
+  const facesOwed=faces.state==='missing'||faces.state==='ready'&&!faces.broken,everything=rawAssets.length;
+  const analysis=analysisOf(connected?[
+    {name:'alike',left:analyzing?index.photos-(progress.total?progress.done/progress.total*index.photos:0):0,total:index.photos},
+    {name:'weights',left:index.pending.sizes?everything-index.sized:0,total:everything},
+    {name:'clean',left:index.pending.vision?index.photos-index.analyzed:0,total:index.photos},
+    {name:'contents',left:index.pending.contents?index.untold:0,total:onAndroid()?0:everything},
+    {name:'faces',left:!facesOwed?0:faces.planned?faces.left:everything,total:facesOwed?everything:0},
+  ]:[],facesFirst.current?'faces':undefined);
+  const ringShown=useRef(0);ringShown.current=steady(ringShown.current,analysis);
+  const resting=session&&!splash&&onboarded&&!sheet&&!inspect&&!gridOpen&&!together&&!deckAd&&!error&&!money.askingTracking&&!askFaces&&!!hand[0];
+  // Faces are looked for by themselves, after one clear yes (FacesAsk.tsx): once, with the pile at rest.
+  useEffect(()=>{if(!isNative||!resting||faces.state!=='off'||facesAsked())return;const timer=setTimeout(()=>setAskFaces(true),700);return()=>clearTimeout(timer);},[resting,faces.state]);
+  const answerFaces=(yes:boolean)=>{rememberFacesAsked();setAskFaces(false);if(yes)void faces.enable();};
   const invitable=useRef({resting,looking,assets,state});invitable.current={resting,looking,assets,state};
   useEffect(()=>{if(!resting||!mayInvite(readInvite(),decidedHere.size))return;
     // After the card that was decided has left.
@@ -916,7 +929,7 @@ export function ManoApp() {
   // iOS is about to run out of memory: save first, then the grid lets go of its thumbnails.
   useEffect(()=>{if(!isNative)return;const listener=Library.addListener('memoryWarning',()=>{gridSelection.save();dirty.current=true;void flush(true);window.dispatchEvent(new Event('cocowash:memory'));});return()=>{void listener.then(l=>l.remove()).catch(()=>{});};},[]);
   const noticeRoom=useNoticeRoom();
-  const filtersButton=<FiltersButton id="filter-trigger" active={filterSetting.off||filterChanged(filterSetting)} analysing={looking?{share:lookingShare}:undefined} open={()=>{haptic('selection');setSheetTab('filters');openFilters();}}/>;
+  const filtersButton=<FiltersButton id="filter-trigger" active={filterSetting.off||filterChanged(filterSetting)} analysing={analysis?{share:ringShown.current}:undefined} open={()=>{haptic('selection');setSheetTab('filters');openFilters();}}/>;
   const brand=<h1 id="session-heading" tabIndex={-1} className="header-brand"><BrandStatus notice={notice}/></h1>;
   const visibleError=error;
   const alert=visibleError&&!sheet?<ErrorAlert message={visibleError} clear={()=>void acknowledgeError()}/>:null;
@@ -1019,6 +1032,7 @@ export function ManoApp() {
   return <div ref={root} className={`mano-app ${isNative?'on-device':''} ${session?'in-session':'on-screen'}`} onContextMenu={blockMenu}>
     {screen}
     {/* Before Apple's tracking alert: CocoWash's explainer, one «Continuar» (Monetization.tsx). */}
+    <FacesAsk open={askFaces} answer={answerFaces}/>
     <TrackingAsk open={money.askingTracking} onContinue={money.continueTracking}/>
     <p className="sr-only" role="status" aria-live="polite">{spoken}</p>
     <FilterInvite found={found} done={!looking} open={()=>{haptic('selection');setSheetTab('filters');openFilters(found?.kind);}} close={()=>setFound(null)}/>
@@ -1047,7 +1061,7 @@ export function ManoApp() {
         <div className="sheet-back" inert={!sheetDeep}><button type="button" onClick={()=>{haptic('selection');sheetStep();}} aria-label={sheetTab==='people'?t('Volver'):t('Volver a Ajustes')}><CaretLeftIcon size={22} weight="bold" className="flip-rtl"/></button><strong>{detailName.current}</strong></div>
       </div>
       <Pages active={sheetTab} scroller={sheetScroller} swipe={sheetDeep?undefined:id=>{haptic('selection');setSheetTab(id as typeof sheetTab);}} pages={[
-        {id:'filters',keep:true,content:<><Filters people={faces.people} left={faces.left} filter={filterSetting.off?timeOrder(filterSetting):filterSetting} assets={assets} state={state} index={{unseen:index.unseen,seeing:index.looking||index.pending.vision,sized:index.sized,total:rawAssets.length,analyzed:index.analyzed,photos:index.photos,measuring:index.pending.sizes,analyzing:index.pending.vision,grouping:analyzing,grouped:analyzing&&progress.total?progress.done/progress.total:undefined,share:lookingShare}} suggested={suggested} apply={value=>{resumeContext.current=undefined;setFilter(f=>({...value,geek:f.geek,off:undefined,startAt:undefined}));setSelected([]);setLock(NO_HAND);}}/>{demo&&<button className="sheet-action secondary" onClick={()=>void resetDemo()}>{t('Reiniciar demostración')}</button>}</>},
+        {id:'filters',keep:true,content:<><Filters people={faces.people} left={faces.left} filter={filterSetting.off?timeOrder(filterSetting):filterSetting} assets={assets} state={state} index={{unseen:index.unseen,seeing:index.looking||index.pending.vision,sized:index.sized,total:rawAssets.length,analyzed:index.analyzed,photos:index.photos,measuring:index.pending.sizes,analyzing:index.pending.vision,grouping:analyzing,grouped:analyzing&&progress.total?progress.done/progress.total:undefined,analysis,share:ringShown.current,faces:{waiting:faces.waiting,fetching:faces.fetching,missing:faces.state==='missing'}}} suggested={suggested} apply={value=>{resumeContext.current=undefined;setFilter(f=>({...value,geek:f.geek,off:undefined,startAt:undefined}));setSelected([]);setLock(NO_HAND);}}/>{demo&&<button className="sheet-action secondary" onClick={()=>void resetDemo()}>{t('Reiniciar demostración')}</button>}</>},
         ...(peopleHere?[{id:'people',content:<Suspense fallback={<CocoLoader size={44}/>}><PeoplePanel faces={faces} assets={assets} page={peoplePage} setPage={setPeoplePage} seePhotos={seePerson} scroller={sheetScroller}/></Suspense>}]:[]),
         // Mounted only when shown: measured while hidden, the VHS preview laid out at zero size.
         {id:'settings',content:<Suspense fallback={<CocoLoader size={44}/>}><DisplaySettingsPanel display={display} change={setDisplay} stampWordsAuto={stampWordsAuto} geek={!!filter.geek} setGeek={value=>setFilter(f=>({...f,geek:value}))} library={libraryActions} replayIntro={()=>{setSheet(null);setOnboarded(false);haptic('selection');}} testing={isNative&&DEVELOPER?{on:testMode,set:on=>setTestMode(on),ads:!adsOff,setAds:on=>{saveAdsOff(!on);setAdsOff(!on);haptic('selection');}}:undefined} page={settingsPage} setPage={setSettingsPage} scroller={sheetScroller}/></Suspense>},

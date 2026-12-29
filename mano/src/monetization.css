@@ -134,6 +134,8 @@
 .tracking-ask-facts li + li { border-top: 1px solid var(--cw-line); }
 .tracking-ask-icon { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 9px; background: var(--cw-pick, #D9EFE7); color: var(--cw-mint-deep); }
 .tracking-ask-next { width: 100%; flex: none; margin-top: var(--cw-space-3); }
+.faces-ask-more { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--cw-space-4); }
+.faces-ask-more .text-button { min-height: 44px; margin: 0; padding-inline: var(--cw-space-1); font-size: var(--cw-text-sm); }
 @media (max-height: 640px) { .tracking-ask-card { padding-top: 60px; gap: var(--cw-space-2); } .tracking-ask-coqui { top: -46px; height: 96px !important; } .tracking-ask h2 { font-size: 1.25rem; } }
 /* Narrow phones («Vista ampliada»): the compact letter drops Coqui so it stays short. */
 @media (max-width: 360px) { .house-letter.is-compact { grid-template-columns: minmax(0, 1fr); } .house-letter.is-compact > :first-child { display: none; } }

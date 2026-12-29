@@ -15,13 +15,15 @@ export type Suggestion = { face: number; faces: number[]; photos: number };
 export type Spot = [number, number, number, number];
 export type FaceHere = { face: number; box: Spot; person?: string; sure: boolean; known: boolean };
 export type FaceQuestion = { face: number; id: string; box: Spot; left: number };
-export type Pause = 'stopped' | 'background' | 'memory' | 'heat' | 'model' | 'store';
+export type Pause = 'stopped' | 'background' | 'memory' | 'heat' | 'power' | 'model' | 'store';
 export type FacesPlugin = {
   /** `download`: the model is not on the phone yet. */
   status(): Promise<{ state: FacesState; download?: boolean }>;
+  /** The yes is kept even if the model could not be fetched: `missing` until it can. */
   enable(): Promise<{ state: FacesState }>;
   plan(options: { first: string[] }): Promise<{ total: number; left: number }>;
-  scan(options: { count: number }): Promise<{ left: number; done: number; found: number; stopped?: Pause }>;
+  /** `eager`: somebody is watching, so low power mode does not stop it. */
+  scan(options: { count: number; eager?: boolean }): Promise<{ left: number; done: number; found: number; stopped?: Pause }>;
   stop(): Promise<void>;
   people(): Promise<{ faces: number; looked: number; cloud: number; people: Person[] }>;
   suggestions(): Promise<{ suggestions: Suggestion[] }>;

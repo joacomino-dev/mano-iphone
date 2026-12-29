@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowCounterClockwiseIcon, ArrowsLeftRightIcon, CaretDownIcon, CheckIcon } from '@phosphor-icons/react';
+import type { Analysis } from './analysis';
 import { favoritesTotal, filterChanged, hasKind, initialFilter, KINDS, mixed, setSummary, LEVELS, type Asset, type Filter, type Kind, type Order, type RecordState, type SetSummary, type Smart } from './domain';
 import { haptic } from './haptics';
 import { LevelStar, levelStars, sealRest, Stamp, withStars } from './Stamp';
@@ -29,8 +30,8 @@ function DateCalendar({from,to,since,change}:{from?:string;to?:string;since:numb
 
 /** Background measuring state shown next to the sets that depend on it. */
 export type IndexProgress = { sized: number; total: number; analyzed: number; photos: number; measuring: boolean; analyzing: boolean; grouping: boolean; grouped?: number;
-  /** The whole analysis, duplicates and Vision together. */
-  share?: number;
+  /** The whole analysis, faces included, and what it is doing now (analysis.ts). */
+  share?: number; analysis?: Analysis; faces?: { waiting?: 'heat' | 'memory' | 'power'; fetching?: number; missing?: boolean };
   /** Photos and videos whose content is not known yet, and whether it is being looked at now. */
   unseen: number; seeing: boolean };
 
@@ -164,8 +165,15 @@ export function Filters({filter,assets,state,apply,index,suggested,people=NOBODY
  // What is still being looked at, and how far: the cards' rings and the line above them.
  const visionDone=index.photos?index.analyzed/index.photos:undefined,sizesDone=index.total?index.sized/index.total:undefined;
  const progressOf=(value:Smart)=>value==='heavy'?sizesDone:value==='similar'?index.grouped:index.grouping?undefined:visionDone;
- const analysing=visionPending||index.grouping||sizePending;
- const analysed=Math.min(index.photos?index.analyzed:index.sized,index.photos||index.total),analysable=index.photos||index.total;
+ const stage=index.analysis?.now,at=stage&&{done:formatNumber(Math.max(0,Math.round(stage.total-stage.left))),total:formatNumber(stage.total)};
+ const doing=()=>{switch(stage?.name){
+  case 'alike':return t('Buscando parecidas: {done} de {total}.',at);
+  case 'weights':return t('Midiendo el peso: {done} de {total}.',at);
+  case 'clean':return t('Buscando borrosas y capturas: {done} de {total}.',at);
+  case 'contents':return t('Mirando qué hay en ellas: {done} de {total}.',at);
+  case 'faces':return index.faces?.waiting==='heat'?t('El iPhone está caliente. Sigo en cuanto se enfríe.'):index.faces?.waiting==='power'?t('Ahorro de batería activado. Sigo cuando lo quites.'):index.faces?.waiting?t('El iPhone necesita memoria. Sigo en un momento.')
+   :index.faces?.missing?index.faces.fetching===undefined?t('Falta descargar el buscador de caras. Lo intento otra vez en un rato.'):t('Descargando el buscador de caras: {n} %.',{n:Math.round(index.faces.fetching*100)}):t('Buscando caras: {done} de {total}.',at);
+ }return '';};
  const pendingOf=(value:Smart)=>value==='similar'?index.grouping:value==='heavy'?sizePending:(value==='lowQuality'||value==='text')&&visionPending;
  const waits=(...values:Kind[])=>values.some(value=>kinds.includes(value)&&pendingOf(value));
  const favorites=kinds.length===1&&kinds[0]==='favorites'?favoritesTotal(assets,state,draft):0,free=only==='similar'&&count?formatBytes(freeable,locale):undefined;
@@ -194,7 +202,7 @@ export function Filters({filter,assets,state,apply,index,suggested,people=NOBODY
   </section>
   {/* The first days the library is still being looked at (user, 2026-12-23: people opened this,
       saw it empty and left): how far it is, and that they can go on meanwhile. */}
-  <Morph id={analysing?'analysis':null} className="analysis-fold"><div className="analysis" role="status"><Ring size={26} value={visionPending||index.grouping?index.share:sizePending?sizesDone:undefined}/><span><strong>{t('Analizando tus fotos')}</strong><small>{analysable&&!index.grouping?t('{done} de {total}. Puedes seguir mientras.',{done:formatNumber(analysed),total:formatNumber(analysable)}):t('Puedes seguir mientras.')}</small></span></div></Morph>
+  <Morph id={stage?'analysis':null} className="analysis-fold"><div className="analysis" role="status"><Ring size={26} value={index.share}/><span><strong>{t('Analizando tus fotos: {n} %',{n:Math.floor((index.share??0)*100)})}</strong><small>{doing()} {t('Puedes seguir mientras.')}</small></span></div></Morph>
   <div className="notes" role="group" aria-label={t('Filtros rápidos')}>{sets().map(set=><Note key={set.value} set={set} summary={summaries[set.value]} chosen={set.value==='all'?!kinds.length:kinds.includes(set.value)} measuring={sizePending} pending={pendingOf(set.value)} progress={progressOf(set.value)} choose={()=>choose(set.value)}/>)}</div>
   {/* Nothing to confirm: what is on, how many there are, and the way back to everything. */}
   <div className={`filter-foot${changed?' is-on':''}`} data-testid="filter-foot">

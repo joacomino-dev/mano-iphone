@@ -6,10 +6,11 @@ const url=process.env.APPLE_AUDIT_URL||'http://127.0.0.1:4186/native.html',code=
 const browser=await chromium.launch({channel:process.env.APPLE_BROWSER_CHANNEL||'msedge',headless:true});let failed=false;
 const calls=(page,method)=>page.evaluate(m=>window.appleFixture.calls.filter(c=>c.plugin==='CocoFaces'&&(!m||c.method===m)).map(c=>c.args??{}),method);
 const tab=(page,name)=>page.locator('.sheet-tabs').getByRole('button',{name,exact:true});
-async function run(name,body,{known=false,motion='reduce',before,language='es'}={}){
+async function run(name,body,{known=false,motion='reduce',before,language='es',ask=false}={}){
  const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,reducedMotion:motion});
  try{
   await context.addInitScript(installAppleFixture,{measured:true,language});await context.addInitScript(manyPhotos);
+  if(!ask)await context.addInitScript(()=>localStorage.setItem('coco-faces-asked','1'));
   if(known)await context.addInitScript(()=>history.replaceState(null,'','?personas=lista'));
   await context.addInitScript({content:code});if(before)await context.addInitScript(before);
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(9000);await page.goto(url);
@@ -22,6 +23,24 @@ const open=async(page,part='Personas')=>{await page.locator('#filter-trigger').c
 const settled=page=>page.waitForFunction(()=>{const b=document.querySelector('.ask-card')?.getBoundingClientRect();return b&&document.querySelector('.ask-photo img')&&Math.abs(b.x+b.width/2-195)<1;});
 const swipe=async(page,dx)=>{await settled(page);const box=await page.locator('.ask-card').boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;await page.mouse.move(x,y);await page.mouse.down();for(let i=1;i<=8;i++){await page.mouse.move(x+dx*i/8,y);await page.waitForTimeout(12);}await page.mouse.up();};
 const jobs=[
+ ['one card asks, once; a yes and it goes on by itself, with one ring for everything',async page=>{
+  const card=page.locator('.faces-ask');await card.waitFor();assert.deepEqual([...new Set((await calls(page)).length?await page.evaluate(()=>window.appleFixture.calls.filter(c=>c.plugin==='CocoFaces').map(c=>c.method)):[])],['status'],'nothing is looked at before the yes');
+  await card.getByRole('button',{name:'Buscar caras'}).click();await card.waitFor({state:'detached'});
+  // Nobody opens Personas: it looks for them anyway, and the ring on «Filtros» stands for it.
+  await page.waitForFunction(()=>window.appleFixture.calls.some(c=>c.method==='scan'));await page.locator('#filter-trigger .is-analysing').waitFor();
+  await open(page,'Filtros');await page.locator('.analysis').getByText(/^Buscando caras: \d+ de 40\. Puedes seguir mientras\.$/).waitFor();assert.match(await page.locator('.analysis strong').innerText(),/^Analizando tus fotos: \d+ %$/);
+  await page.waitForFunction(()=>!document.querySelector('.analysis')&&!document.querySelector('#filter-trigger .is-analysing'),undefined,{timeout:20000});
+  await tab(page,'Personas').click();await page.locator('.is-unknown .person').first().waitFor();
+  await page.reload();await page.locator('.photo-card.front').waitFor();await page.waitForTimeout(1500);assert.equal(await card.count(),0,'never again');
+ },{ask:true}],
+ ['«Ahora no» is final, and Personas is still there to switch it on',async page=>{
+  const card=page.locator('.faces-ask');await card.getByRole('button',{name:'Ahora no'}).click();await card.waitFor({state:'detached'});
+  await page.reload();await page.locator('.photo-card.front').waitFor();await page.waitForTimeout(1500);assert.equal(await card.count(),0);assert.equal((await calls(page,'scan')).length+(await calls(page,'enable')).length,0);
+  await open(page);await page.getByRole('button',{name:'Activar Personas'}).waitFor();
+ },{ask:true}],
+ ['said yes and the model is missing: it is fetched without asking anybody',async page=>{
+  await page.waitForFunction(()=>window.appleFixture.calls.some(c=>c.method==='scan'));assert.equal((await calls(page,'enable')).length,1);assert.equal(await page.locator('.faces-ask').count(),0);
+ },{ask:true,before:()=>{const send=window.Capacitor.nativePromise;let first=true;window.Capacitor.nativePromise=async(plugin,method,args)=>{if(plugin==='CocoFaces'&&method==='status'&&first){first=false;return {state:'missing',download:true};}return send(plugin,method,args);};}}],
  ['nothing is looked at before the yes; then it starts, says how far it is and finds who repeats',async page=>{
   await open(page);await page.locator('.people-welcome').waitFor();
   assert.deepEqual([...new Set((await page.evaluate(()=>window.appleFixture.calls.filter(c=>c.plugin==='CocoFaces').map(c=>c.method))))],['status'],'only whether it can');
@@ -30,7 +49,7 @@ const jobs=[
  }],
  ['a download that fails says so and can be tried again',async page=>{
   await open(page);await page.getByRole('button',{name:'Activar Personas'}).click();await page.getByText('No se pudo descargar').waitFor();
-  await page.evaluate(()=>{window.appleFixture.facesError={};});await page.getByRole('button',{name:'Activar Personas'}).click();await page.getByText('Mirando quién sale').waitFor();
+  await page.evaluate(()=>{window.appleFixture.facesError={};});await page.getByRole('button',{name:'Descargar de nuevo'}).click();await page.getByText('Mirando quién sale').waitFor();
  },{before:()=>{window.appleFixture.facesError={enable:true};}}],
  ['a phone that cannot has no Personas at all',async page=>{await open(page,'Filtros');await tab(page,'Ajustes').waitFor();await page.waitForTimeout(300);assert.equal(await tab(page,'Personas').count(),0);assert.equal(await page.locator('.people-strip').count(),0);},{before:()=>{window.appleFixture.facesError={status:true};}}],
  ['a group: what is not them is taken out, it gets a name, and the photos are theirs',async page=>{

@@ -14,7 +14,9 @@ export type LibraryIndex = {
   sized: number; analyzed: number; photos: number;
   measuring: boolean; analyzing: boolean;
   /** Still owed, running or waiting its turn: an empty set means «not looked at yet». */
-  pending: { sizes: boolean; vision: boolean };
+  pending: { sizes: boolean; vision: boolean; contents: boolean };
+  /** Measured photos and videos whose content was never looked at: older ones, a pass of their own. */
+  untold: number;
   /** What is in each photo or video: how many are known, how many are still to be looked at. */
   about: ReadonlyMap<string, readonly string[]>; unseen: number; looking: boolean;
 };
@@ -107,9 +109,12 @@ export function useLibraryIndex(assets: Asset[], fingerprint: string, enabled: b
     return () => { alive = false; setAnalyzing(false); setLooking(false); void Library.cancelClassify().catch(() => {}); };
   }, [enabled, sized, paused, fingerprint, generation]);
 
-  const photos = assets.reduce((n, a) => n + (a.kind === 'video' ? 0 : 1), 0);
+  const photos = useMemo(() => assets.reduce((n, a) => n + (a.kind === 'video' ? 0 : 1), 0), [assets]);
+  // Those the pass over photos will not tell by itself: it learns what is in them as it goes.
+  const untold = useMemo(() => onAndroid() ? 0 : assets.reduce((n, a) => n + (index.about.has(a.id) || index.blind.has(a.id) || a.kind !== 'video' && !flags.current.has(a.id) ? 0 : 1), 0), [assets, version, seen, looking]);
   return { version, sizes: sizes.current, flags: flags.current, sized: sizes.current.size, analyzed: Math.min(photos, flags.current.size), photos, measuring, analyzing,
-    pending: { sizes: enabled && (measuring || sized !== generation), vision: enabled && photos > 0 && (analyzing || seen !== generation) },
+    pending: { sizes: enabled && (measuring || sized !== generation), vision: enabled && photos > 0 && (analyzing || seen !== generation), contents: enabled && untold > 0 && (looking || seen !== generation) },
+    untold,
     about: index.about, looking, unseen: Math.max(0, assets.length - index.about.size) };
 }
 
