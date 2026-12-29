@@ -28,16 +28,13 @@ final class OpenVideos {
 
 /// Serves finished files from `preparedVideoFolder`, and the big ones of `OpenVideos`, in bounded chunks
 /// with correct 206 range semantics. Every WKURLSchemeTask call happens on the main thread and never
-/// after WebKit stopped the task (that raises an exception).
+/// after WebKit stopped the task (that raises an exception). The player asks for small stretches, never
+/// the whole file: a video of 3 GB takes 145 MB of memory (scripts/video-bench, 2026-12-29).
 final class PreparedVideoStreamHandler: NSObject, WKURLSchemeHandler {
     static let scheme = "cocowash-media"
     private let readQueue = DispatchQueue(label: "work.joaquin.mano.video-stream", qos: .userInitiated)
     private var active = Set<ObjectIdentifier>()
     private let chunk = 512 * 1024
-    /// WebKit asks for «everything from here on» and keeps in memory whatever it is given. It gets one
-    /// piece per request and asks for the next: a video of several GB never sits in memory whole.
-    private let piece: Int
-    init(piece: Int = 16 * 1024 * 1024) { self.piece = piece; super.init() }
 
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
         let id = ObjectIdentifier(task)
@@ -60,7 +57,7 @@ final class PreparedVideoStreamHandler: NSObject, WKURLSchemeHandler {
                 DispatchQueue.main.async { self.fail(task, URLError(.fileDoesNotExist)) }; return
             }
             let size = Int(end)
-            guard let parsed = VideoByteRange.parse(range, size: size)?.limited(to: self.piece) else {
+            guard let parsed = VideoByteRange.parse(range, size: size) else {
                 DispatchQueue.main.async {
                     guard self.active.contains(id) else { return }
                     guard let response = HTTPURLResponse(url: url, statusCode: 416, httpVersion: "HTTP/1.1", headerFields: ["Content-Range": "bytes */\(size)"]) else { self.fail(task, URLError(.badServerResponse)); return }

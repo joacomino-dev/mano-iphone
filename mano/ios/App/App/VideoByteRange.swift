@@ -7,12 +7,6 @@ struct VideoByteRange {
     let partial: Bool
     var length: Int { upper - lower + 1 }
 
-    /// Never more than `bytes` in one answer; a whole-file request (no range) is left as it is.
-    func limited(to bytes: Int) -> VideoByteRange {
-        guard partial, length > bytes else { return self }
-        return VideoByteRange(lower: lower, upper: lower + bytes - 1, partial: true)
-    }
-
     static func parse(_ header: String?, size: Int) -> VideoByteRange? {
         guard size > 0 else { return nil }
         guard let header else { return VideoByteRange(lower: 0, upper: size - 1, partial: false) }

@@ -32,13 +32,5 @@ jobs:
           swiftc -swift-version 5 -O ios/App/App/VideoByteRange.swift ios/App/App/VideoStream.swift scripts/video-bench/main.swift -o build/video-bench
       - name: Invent a video of 3 GB
         run: build/video-bench make build/big.mov 3
-      - name: Play it in answers of 16 MB, as the app does
-        run: build/video-bench play build/big.mov 16 25
-      - name: Play it in one answer, as before
-        if: always()
-        continue-on-error: true
-        run: build/video-bench play build/big.mov 0 25
-      - name: Answers of 4 MB
-        if: always()
-        continue-on-error: true
-        run: build/video-bench play build/big.mov 4 25
+      - name: Play it, and jump near the end
+        run: build/video-bench play build/big.mov 25

@@ -1,7 +1,7 @@
 // Does a video of several GB play in the app's web view without filling the memory? A Mac answers it with
 // the app's own server of videos (VideoStream.swift) and an invented video: no photo or video of anyone.
 //   video-bench make big.mov 3        an invented video of 3 GB
-//   video-bench play big.mov 16 25    25 s of it in answers of 16 MB (0: without a limit), then a jump near the end
+//   video-bench play big.mov 25       25 s of it, then a jump near the end
 import AVFoundation
 import AppKit
 import WebKit
@@ -37,8 +37,7 @@ func make(_ target: Double) async throws {
 
 /// The app's server, counting what it is asked for.
 final class Counted: NSObject, WKURLSchemeHandler {
-    let server: PreparedVideoStreamHandler; var asked: [String] = []
-    init(_ piece: Int) { server = PreparedVideoStreamHandler(piece: piece) }
+    let server = PreparedVideoStreamHandler(); var asked: [String] = []
     func webView(_ view: WKWebView, start task: WKURLSchemeTask) { asked.append(task.request.value(forHTTPHeaderField: "Range") ?? "whole"); server.webView(view, start: task) }
     func webView(_ view: WKWebView, stop task: WKURLSchemeTask) { server.webView(view, stop: task) }
 }
@@ -53,10 +52,10 @@ if args[1] == "make" {
     Task { do { try await make(Double(args[3])!); exit(0) } catch { print("FAIL \(error)"); exit(1) } }
     dispatchMain()
 }
-let piece = Int(args[3])! * 1024 * 1024, seconds = Int(args[4])!, name = String(repeating: "a", count: 64) + ".mov"
+let seconds = Int(args[3])!, name = String(repeating: "a", count: 64) + ".mov"
 guard let bytes = OpenVideos.shared.open(AVURLAsset(url: big), as: name) else { fatalError("cannot read the video") }
 let app = NSApplication.shared; app.setActivationPolicy(.regular)
-let counted = Counted(piece == 0 ? Int.max : piece), settings = WKWebViewConfiguration()
+let counted = Counted(), settings = WKWebViewConfiguration()
 settings.mediaTypesRequiringUserActionForPlayback = []; settings.setURLSchemeHandler(counted, forURLScheme: PreparedVideoStreamHandler.scheme)
 let view = WKWebView(frame: NSRect(x: 0, y: 0, width: 640, height: 360), configuration: settings)
 let window = NSWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: false)
@@ -72,8 +71,8 @@ Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
         if turn == seconds + 10 {
             played = v[0] - jumped
             print("asked: \(counted.asked.prefix(12).joined(separator: " ")) … \(counted.asked.suffix(4).joined(separator: " "))")
-            let good = before > Double(seconds) * 0.5 && played > 3 && v[4] == 0
-            print("\(good ? "PASS" : "FAIL") \(bytes / 1_000_000) MB in answers of \(piece == 0 ? "any size" : "\(piece / 1_048_576) MB"): played \(String(format: "%.1f", before)) s, after the jump \(String(format: "%.1f", played)) s, peak memory \(peak) MB")
+            let good = before > Double(seconds) * 0.5 && played > 3 && v[4] == 0 && peak < 600
+            print("\(good ? "PASS" : "FAIL") \(bytes / 1_000_000) MB: played \(String(format: "%.1f", before)) s, after the jump \(String(format: "%.1f", played)) s, peak memory \(peak) MB")
             exit(good ? 0 : 1)
         }
     }
