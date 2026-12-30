@@ -14,7 +14,7 @@ La 1.4 tiene cuatro bloques: Ver juntas, Filtros hablando, Personas y tapar cara
    pixelado o banda, siempre solo la cara, y una máscara junto a «Compartir» que la quita en esa foto. La imagen sale tapada de Swift.
    `tests/veil-flow.mjs` recorre todas las pantallas y no encuentra ninguna cara sin tapar.
 
-Además (CW-CL-116): los filtros se combinan y se aplican solos. (CW-CL-115): se reproducen vídeos de cualquier tamaño y ningún aviso tapa una foto. **1.4 (58) subida a TestFlight el 2026-12-29** (ejecución 52619205279, desde `3890292`), con los CW-CL-109 a 117, para que la pruebe el usuario. Antes, la 1.4 (57) (ejecución 52450312777), sin los 116 y 117.
+Además (CW-CL-116): los filtros se combinan y se aplican solos. (CW-CL-115): se reproducen vídeos de cualquier tamaño y ningún aviso tapa una foto. **1.4 (59) subida a TestFlight el 2026-12-30** (ejecución 52646795696, desde `1dc02e9`), con el CW-CL-118; en App Store Connect la 1.4 es un borrador con sus textos. **1.4 (58), el 2026-12-29** (ejecución 52619205279, desde `3890292`), con los CW-CL-109 a 117, para que la pruebe el usuario. Antes, la 1.4 (57) (ejecución 52450312777), sin los 116 y 117.
 
 **Para enviarla** (el usuario, 2026-12-29: «se empaqueta y se manda a la AppStore como nueva versión»): la ficha, las notas para Apple y la política están escritas.
 Faltan las tres fotos generadas de la pantalla «modo censura» (`docs/apple-readiness/storefront/CENSOR_SCREEN.md`), publicar `web/cocowash/` y que el usuario
