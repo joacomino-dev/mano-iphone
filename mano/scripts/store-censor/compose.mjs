@@ -12,9 +12,9 @@ const b=await chromium.launch({channel:process.env.STORE_BROWSER_CHANNEL});const
 const uri=(f,t)=>`data:${t};base64,${fs.readFileSync(f).toString('base64')}`;
 // A piece of a photo, in its own proportion: [left, top, size] in fractions; `mirror` turns it round, so he is on the outer side.
 const desk=await b.newPage(),cut=(name,[left,top,size],mirror=false)=>desk.evaluate(async([src,left,top,size,mirror])=>{const i=new Image();i.src=src;await i.decode();const c=document.createElement('canvas'),g=c.getContext('2d');
- c.width=Math.round(i.width*size);c.height=Math.round(i.height*size);if(mirror){g.translate(c.width,0);g.scale(-1,1);}g.drawImage(i,-left*i.width,-top*i.height);return c.toDataURL('image/jpeg',.94);},[uri(`${PHOTOS}/${name}.jpg`,'image/jpeg'),left,top,size,mirror]);
+ c.width=Math.round(i.width*size);c.height=Math.round(i.height*size);g.imageSmoothingQuality='high';if(mirror){g.translate(c.width,0);g.scale(-1,1);}g.drawImage(i,-left*i.width,-top*i.height);return c.toDataURL('image/jpeg',.94);},[uri(`${PHOTOS}/${name}.jpg`,'image/jpeg'),left,top,size,mirror]);
 // The café on the card, where their faces are apart and his cover leaves hers alone; the other two only show him.
-const cafe=await cut('x2-couple-cafe',[.1,.1,.8]),beach=await cut('x1-couple-beach',[0,.1,.835],true),park=await cut('x3-couple-park',[.078,0,.87]);await desk.close();
+const cafe=await cut('x2-couple-cafe',[.115,.14,.76]),beach=await cut('x1-couple-beach',[0,.1,.835],true),park=await cut('x3-couple-park',[.078,0,.87]);await desk.close();
 async function screen(LANG){const TEXT=[...COPY.frames['06-censor'][LANG],COPY.words[LANG].censor];
 const c=await b.newContext({viewport:{width:440,height:956},hasTouch:true,reducedMotion:'reduce',deviceScaleFactor:3});
 await c.addInitScript(()=>{window.peopleScenes=true;history.replaceState(null,'','?personas=lista');localStorage.setItem('coco-faces-asked','1');});

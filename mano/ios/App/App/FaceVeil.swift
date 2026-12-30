@@ -129,41 +129,69 @@ struct FaceOval {
     }
     /// Seen from the face: to its right, down, in half widths.
     func place(_ p: SIMD2<Double>) -> SIMD2<Double> { let d = p - middle; return SIMD2(d.x * across.x + d.y * across.y, d.x * down.x + d.y * down.y) / radius }
+    /// The oval leaves room for what the finders may have missed. These two are seen from it, as `place`, with 1 at
+    /// their edge: the face itself, from the hair line to the chin, and what tells whose it is, from the brows to
+    /// under the mouth.
+    static func face(_ p: SIMD2<Double>) -> Double { length(SIMD2(p.x / 0.85, p.y / 1.11)) }
+    static func core(_ p: SIMD2<Double>) -> Double { length(SIMD2(p.x / 0.69, (p.y - 0.12) / 0.8)) }
     static func length(_ v: SIMD2<Double>) -> Double { (v.x * v.x + v.y * v.y).squareRoot() }
 }
 
 /// Draws the covers on the pixels themselves. No Core Graphics: what is tested is what ships.
 enum FacePaint {
     /// Changes with the drawing, so copies made before are not used again.
-    static let version = 2
+    static let version = 3
     /// Eight bits per colour, red first, four bytes per pixel; the fourth is ignored.
     struct Canvas {
         var pixels: UnsafeMutablePointer<UInt8>, width: Int, height: Int, line: Int
     }
-    /// A square drawing with its transparency, already multiplied by it. `size`: half its side, in half widths
-    /// of a face, to cover it with what is drawn and not with its holes.
+    /// A square drawing with its transparency, already multiplied by it. `size`: half its side, in half widths of a
+    /// face, and `shift`, where its middle goes: the smallest that hides what tells whose face it is.
     struct Stamp {
         var side: Int, pixels: [UInt8]
-        let size: Double
-        init(side: Int, pixels: [UInt8]) { self.side = side; self.pixels = pixels; size = Stamp.fit(side, pixels) }
-        /// The smallest that leaves nothing of the oval out; one that never will (a banana) stops growing where
-        /// it covers the most without hiding the rest of the photo.
-        private static func fit(_ side: Int, _ pixels: [UInt8]) -> Double {
-            let least = FaceOval.tall * 1.08, most = FaceOval.tall * 1.5
-            var best = (size: least, much: -1.0)
-            for step in 0...12 {
-                let size = least + (most - least) * Double(step) / 12
-                var inside = 0, solid = 0
-                for y in -20...20 { for x in -20...20 {
-                    let p = SIMD2(Double(x), Double(y)) / 20; guard p.x * p.x + p.y * p.y <= 1 else { continue }
-                    let u = Int((p.x / size + 1) / 2 * Double(side)), v = Int((p.y * FaceOval.tall / size + 1) / 2 * Double(side))
-                    inside += 1; if u >= 0, v >= 0, u < side, v < side, pixels[(v * side + u) * 4 + 3] > 200 { solid += 1 }
-                } }
-                let much = Double(solid) / Double(max(1, inside))
-                if much > 0.97 { return size }
-                if much > best.much + 0.012 * (size - best.size) / 0.0455 { best = (size, much) }
+        let size: Double, shift: SIMD2<Double>
+        /// It hides it by itself. If not (a banana, a ring), a plain face goes under it.
+        let whole: Bool
+        /// The same at half the size, at a quarter and so on: drawn small from the big one, the edge comes out jagged.
+        let smaller: [(side: Int, pixels: [UInt8])]
+        init(side: Int, pixels: [UInt8]) {
+            self.side = side; self.pixels = pixels
+            var all: [(side: Int, pixels: [UInt8])] = [], last = (side: side, pixels: pixels)
+            while last.side >= 32, last.side % 2 == 0 {
+                let half = last.side / 2, line = last.side * 4; var next = [UInt8](repeating: 0, count: half * half * 4)
+                for y in 0..<half { for x in 0..<half { for c in 0..<4 {
+                    let at = 2 * y * line + 8 * x + c, sum = Int(last.pixels[at]) + Int(last.pixels[at + 4]) + Int(last.pixels[at + line]) + Int(last.pixels[at + line + 4])
+                    next[(y * half + x) * 4 + c] = UInt8((sum + 2) / 4)
+                } } }
+                last = (half, next); all.append(last)
             }
-            return best.size
+            smaller = all
+            let fit = Stamp.fit(side, pixels); size = fit?.size ?? 1.15; shift = fit?.shift ?? .zero; whole = fit != nil
+        }
+        private static func fit(_ side: Int, _ pixels: [UInt8]) -> (size: Double, shift: SIMD2<Double>)? {
+            var face: [SIMD2<Double>] = [], core: [SIMD2<Double>] = [], heart: [SIMD2<Double>] = []
+            for y in -24...24 { for x in -24...24 {
+                let p = SIMD2(Double(x), Double(y)) / 20, c = FaceOval.core(p)
+                if c <= 0.85 { heart.append(p) } else if c <= 1 { core.append(p) } else if FaceOval.face(p) <= 1 { face.append(p) }
+            } }
+            for step in 0...12 {
+                let size = 1 + Double(step) * 0.05
+                var best: (much: Double, shift: SIMD2<Double>)?
+                for down in -12...12 { for right in -2...2 {
+                    let shift = SIMD2(Double(right) * 0.08, Double(down) * 0.05)
+                    func solid(_ p: SIMD2<Double>) -> Bool {
+                        let q = ((p - shift) / size + 1) / 2 * Double(side), u = Int(q.x.rounded(.down)), v = Int(q.y.rounded(.down))
+                        return u >= 0 && v >= 0 && u < side && v < side && pixels[(v * side + u) * 4 + 3] > 200
+                    }
+                    guard heart.allSatisfy(solid) else { continue }
+                    let near = core.reduce(0) { $0 + (solid($1) ? 1 : 0) }
+                    guard Double(near) >= Double(core.count) * 0.94 else { continue }
+                    let much = Double(near + face.reduce(0) { $0 + (solid($1) ? 1 : 0) }) - 40 * (abs(shift.x) + abs(shift.y) * 0.5)
+                    if much > best?.much ?? -.infinity { best = (much, shift) }
+                } }
+                if let best { return (size, best.shift) }
+            }
+            return nil
         }
     }
     typealias Ink = SIMD3<Double>
@@ -197,24 +225,20 @@ enum FacePaint {
 
     // MARK: Squares
 
-    /// Big squares over the whole oval. Their tones are made up: of the photo there is only one colour, the
-    /// average of the face, so there is nothing to undo.
+    /// Squares over the face and no further. Their tones are made up: of the photo there is only one colour, the
+    /// average of the face, and the darker ones are where anybody has the eyes and the mouth. Nothing to undo.
     private static func mosaic(_ oval: FaceOval, _ seed: UInt64, _ canvas: Canvas) {
-        let base = average(oval, canvas), cell = max(2, oval.radius / 3.1), reach = oval.radius * FaceOval.tall + cell * 1.5
+        let base = average(oval, canvas), cell = max(2, oval.radius / 4), reach = oval.radius * 1.2 + cell * 1.5
         let count = Int((reach / cell).rounded(.up))
         for row in -count...count { for column in -count...count {
-            let from = oval.middle + SIMD2(Double(column) - 0.5, Double(row) - 0.5) * cell
-            // Whatever square touches the oval.
-            let near = SIMD2(max(from.x, min(oval.middle.x, from.x + cell)), max(from.y, min(oval.middle.y, from.y + cell)))
-            var touches = false
-            for i in 0...4 where !touches { for j in 0...4 {
-                let p = oval.place(from + SIMD2(Double(i), Double(j)) * (cell / 4))
-                if p.x * p.x + (p.y / FaceOval.tall) * (p.y / FaceOval.tall) <= 1.02 { touches = true; break }
-            } }
-            let n = oval.place(near); if n.x * n.x + (n.y / FaceOval.tall) * (n.y / FaceOval.tall) <= 1.02 { touches = true }
+            let from = oval.middle + SIMD2(Double(column) - 0.5, Double(row) - 0.5) * cell, own = oval.place(from + SIMD2(0.5, 0.5) * cell)
+            var touches = FaceOval.face(own) <= 1
+            // And whatever touches what tells whose face it is.
+            for i in 0...4 where !touches { for j in 0...4 where FaceOval.core(oval.place(from + SIMD2(Double(i), Double(j)) * (cell / 4))) <= 1 { touches = true; break } }
             guard touches else { continue }
             let dice = mix(seed &+ UInt64(bitPattern: Int64(row * 97 + column))), tone = Double(dice % 1000) / 1000 - 0.5
-            let ink = base * (1 + tone * 0.34 - Double(row) / Double(count) * 0.08)
+            func spot(_ x: Double, _ y: Double, _ wide: Double) -> Double { max(0, 1 - FaceOval.length(SIMD2((abs(own.x) - x) / wide, (own.y - y) / 0.2))) }
+            let ink = base * (1.04 + tone * 0.16 - max(spot(0.34, -0.22, 0.32), spot(0, 0.56, 0.45)) * 0.42)
             fill(canvas, Int(from.x.rounded()), Int(from.y.rounded()), Int((from.x + cell).rounded()), Int((from.y + cell).rounded())) { _ in (ink, 1) }
         } }
     }
@@ -232,63 +256,27 @@ enum FacePaint {
 
     // MARK: Emoji
 
-    /// Only the emoji. Under it the face is gone: in its place, and wherever the emoji has a hole, the tones
-    /// around it run into the one colour that is taken from it, its average.
+    /// Only the emoji, with its own edge and nothing around it. One that cannot hide a face goes over a plain one,
+    /// in the average colour of what was there.
     private static func sticker(_ oval: FaceOval, _ stamp: Stamp, _ canvas: Canvas) {
-        let half = oval.radius * stamp.size, side = Double(stamp.side), base = average(oval, canvas), ring = around(oval, canvas) ?? [base]
-        around(canvas, oval.middle, max(half * 1.5, oval.radius * FaceOval.tall * 1.3 + 2)) { point in
-            let q: SIMD2<Double> = oval.place(point) / SIMD2(1, FaceOval.tall), p: SIMD2<Double> = oval.place(point) * oval.radius
-            let r: Double = FaceOval.length(q), out: Double = (r - 1.02) * oval.radius - 1
-            // Whole inside the oval; outside, it fades into the photo.
-            let under = out <= 0 ? 1 : max(0, 1 - out / max(1, oval.radius * 0.14))
-            var below = base
-            if under > 0 {
-                let turn: Double = (atan2(q.y, q.x) / (2 * Double.pi) + 1) * Double(ring.count), i = Int(turn), f: Double = turn - Double(i)
-                let near: Double = min(1, max(0, (r - 0.35) / 0.65)), soft: Double = near * near * (3 - 2 * near)
-                let one: Ink = ring[i % ring.count] * (1 - f), next: Ink = ring[(i + 1) % ring.count] * f, rim: Ink = one + next
-                below = base + (rim - base) * soft
-            }
-            let u = (p.x / half + 1) / 2 * side - 0.5, v = (p.y / half + 1) / 2 * side - 0.5
-            guard u > -1, v > -1, u < side, v < side else { return (below, under) }
-            let ink = blend(stamp, u, v), a: Double = min(1, ink.w / 255), rest: Double = under * (1 - a), all: Double = a + rest
-            guard all > 0 else { return (below, 0) }
-            let mixed: Ink = Ink(ink.x, ink.y, ink.z) + below * rest
-            return (mixed / all, all)
-        }
-    }
-    /// The colours just outside the oval, all the way round, each the average of a patch; where the photo ends
-    /// or another face begins is not known here, so those next to it fill in.
-    private static func around(_ oval: FaceOval, _ canvas: Canvas) -> [Ink]? {
-        let count = 20
-        var some: [Ink?] = (0..<count).map { (i: Int) -> Ink? in
-            var sum = Ink.zero, seen = 0.0
-            for a in -3...3 { for b in 0...6 {
-                let turn: Double = (Double(i) + Double(a) / 6) / Double(count) * 2 * Double.pi, far: Double = oval.radius * (1.04 + Double(b) * 0.02) + 1.5
-                let x: Double = cos(turn) * far, y: Double = sin(turn) * far * FaceOval.tall, p: SIMD2<Double> = oval.middle + oval.across * x + oval.down * y
-                guard p.x >= 0, p.y >= 0, p.x < Double(canvas.width), p.y < Double(canvas.height) else { continue }
-                let at = canvas.pixels + Int(p.y) * canvas.line + Int(p.x) * 4
-                sum += Ink(Double(at[0]), Double(at[1]), Double(at[2])); seen += 1
-            } }
-            return seen >= 12 ? sum / seen : nil
-        }
-        guard some.contains(where: { $0 != nil }) else { return nil }
-        for _ in 0..<count where some.contains(where: { $0 == nil }) {
-            let last = some
-            for i in 0..<count where last[i] == nil { some[i] = last[(i + 1) % count] ?? last[(i + count - 1) % count] }
-        }
-        let all: [Ink] = some.compactMap { $0 }
-        return (0..<count).map { (i: Int) -> Ink in
-            let before: Ink = all[(i + count - 1) % count], after: Ink = all[(i + 1) % count], sum: Ink = before + after + all[i] * 2
-            return sum / 4
+        let half = oval.radius * stamp.size, base = average(oval, canvas)
+        let drawing = stamp.smaller.last { Double($0.side) >= half * 1.6 } ?? (stamp.side, stamp.pixels), side = Double(drawing.side)
+        around(canvas, oval.middle, max(half * 1.42 + FaceOval.length(stamp.shift) * oval.radius, oval.radius * 1.15) + 2) { point in
+            let place = oval.place(point), p = (place - stamp.shift) / stamp.size, u = (p.x + 1) / 2 * side - 0.5, v = (p.y + 1) / 2 * side - 0.5
+            let ink = u > -1 && v > -1 && u < side && v < side ? blend(drawing.side, drawing.pixels, u, v) : .zero
+            let under = stamp.whole ? 0 : max(0, min(1, 0.5 - (FaceOval.face(place) - 1) * oval.radius * 0.85))
+            let a: Double = min(1, ink.w / 255), rest: Double = under * (1 - a), all: Double = a + rest
+            guard all > 0 else { return (base, 0) }
+            return ((Ink(ink.x, ink.y, ink.z) + base * rest) / all, all)
         }
     }
     /// Between the four pixels around a point.
-    private static func blend(_ stamp: Stamp, _ u: Double, _ v: Double) -> SIMD4<Double> {
+    private static func blend(_ side: Int, _ pixels: [UInt8], _ u: Double, _ v: Double) -> SIMD4<Double> {
         let i = Int(u.rounded(.down)), j = Int(v.rounded(.down)), fx: Double = u - Double(i), fy: Double = v - Double(j)
         func pixel(_ x: Int, _ y: Int) -> SIMD4<Double> {
-            guard x >= 0, y >= 0, x < stamp.side, y < stamp.side else { return .zero }
-            let at = (y * stamp.side + x) * 4
-            return SIMD4<Double>(Double(stamp.pixels[at]), Double(stamp.pixels[at + 1]), Double(stamp.pixels[at + 2]), Double(stamp.pixels[at + 3]))
+            guard x >= 0, y >= 0, x < side, y < side else { return .zero }
+            let at = (y * side + x) * 4
+            return SIMD4<Double>(Double(pixels[at]), Double(pixels[at + 1]), Double(pixels[at + 2]), Double(pixels[at + 3]))
         }
         let above: SIMD4<Double> = pixel(i, j) * (1 - fx) + pixel(i + 1, j) * fx
         let under: SIMD4<Double> = pixel(i, j + 1) * (1 - fx) + pixel(i + 1, j + 1) * fx

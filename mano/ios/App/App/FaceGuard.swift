@@ -198,11 +198,12 @@ final class FaceGuard {
     }
     private final class Drawn { let stamp: FacePaint.Stamp; init(_ stamp: FacePaint.Stamp) { self.stamp = stamp } }
     private static let drawn: NSCache<NSString, Drawn> = { let c = NSCache<NSString, Drawn>(); c.countLimit = 24; return c }()
-    /// An emoji as the iPhone draws it, without the margin of its letter.
+    /// An emoji as the iPhone draws it, without the margin of its letter. Its biggest drawing is of 160 pixels: it is
+    /// taken as it is and made bigger afterwards, or its edge comes out jagged.
     private static func stamp(_ emoji: String) -> FacePaint.Stamp? {
         if let ready = drawn.object(forKey: emoji as NSString) { return ready.stamp }
         let side = 512, format = UIGraphicsImageRendererFormat(); format.scale = 1; format.opaque = false; format.preferredRange = .standard
-        let text = NSAttributedString(string: emoji, attributes: [.font: UIFont.systemFont(ofSize: 400)]), size = text.size()
+        let text = NSAttributedString(string: emoji, attributes: [.font: UIFont.systemFont(ofSize: 160)]), size = text.size()
         guard size.width > 1, size.height > 1, let letter = UIGraphicsImageRenderer(size: size, format: format).image(actions: { _ in text.draw(at: .zero) }).cgImage,
               let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
         func pixels(_ image: CGImage, _ w: Int, _ h: Int, _ at: CGRect) -> [UInt8]? {

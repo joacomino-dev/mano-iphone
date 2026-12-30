@@ -11,9 +11,9 @@ func fail(_ why: String) -> Never { print("FAILED", why); exit(1) }
 let space = CGColorSpace(name: CGColorSpace.sRGB)!
 func context(_ w: Int, _ h: Int, _ alpha: CGImageAlphaInfo) -> CGContext { CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: space, bitmapInfo: alpha.rawValue)! }
 
-/// As FaceGuard.stamp does it on the iPhone: the emoji without the margin of its letter, in a square of 512.
+/// As FaceGuard.stamp does it on the iPhone: the emoji at its own size, without the margin of its letter, in a square of 512.
 func stamp(_ emoji: String) -> FacePaint.Stamp? {
-    let text = NSAttributedString(string: emoji, attributes: [.font: NSFont.systemFont(ofSize: 400)]), size = text.size(), w = Int(size.width.rounded(.up)), h = Int(size.height.rounded(.up))
+    let text = NSAttributedString(string: emoji, attributes: [.font: NSFont.systemFont(ofSize: 160)]), size = text.size(), w = Int(size.width.rounded(.up)), h = Int(size.height.rounded(.up))
     guard w > 1, h > 1 else { return nil }
     let c = context(w, h, .premultipliedLast), before = NSGraphicsContext.current
     NSGraphicsContext.current = NSGraphicsContext(cgContext: c, flipped: false); text.draw(at: .zero); NSGraphicsContext.current = before
