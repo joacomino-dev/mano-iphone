@@ -31,7 +31,7 @@
       <div>
         <h1>Tus fotos se quedan en tu teléfono</h1>
         <p class="lead">Qué datos trata CocoWash, qué hacen Apple y Google, y cómo decides tú.</p>
-        <p class="meta">Última actualización: 7 de noviembre de 2026</p>
+        <p class="meta">Última actualización: 30 de diciembre de 2026</p>
       </div>
       <div class="hero-art" aria-hidden="true">
         <img src="./assets/coqui-wave.webp" alt="" width="230" height="230">
@@ -44,6 +44,8 @@
         <ul>
           <li><a href="#responsable">Responsable</a></li>
           <li><a href="#fotos">Tus fotos y vídeos</a></li>
+          <li><a href="#caras">Caras</a></li>
+          <li><a href="#voz">Tu voz</a></li>
           <li><a href="#lugares">Nombres de lugares</a></li>
           <li><a href="#local">Lo que se guarda en el iPhone</a></li>
           <li><a href="#anuncios">Anuncios de Google AdMob</a></li>
@@ -74,10 +76,25 @@
         <h2 id="fotos">Tus fotos y vídeos</h2>
         <p>Con tu permiso, CocoWash lee tu biblioteca de Fotos para mostrártela y ayudarte a ordenarla. El parecido entre fotos, la calidad y el texto en capturas se calculan en el iPhone con las herramientas de Apple. Las fotos, los vídeos, sus datos y esos resultados no se envían al responsable ni a Google para análisis o publicidad. La consulta opcional de lugares a Apple y el uso de Compartir se explican más abajo.</p>
         <p>Si añades el widget, muestra en tu pantalla de inicio algunas de tus fotos favoritas. Las lee en el propio teléfono, no guarda copias fuera de él ni las envía a nadie, y puedes desactivarlas al editar el widget.</p>
-        <p>La clasificación local existente puede contar las caras detectadas como señal al evaluar una imagen. No identifica personas, no crea perfiles de identidad facial ni ofrece agrupación por persona.</p>
+        <p>CocoWash también cuenta las caras de una imagen como señal para valorarla. Eso no dice de quién son.</p>
         <p>Si eliges Compartir, la hoja de iOS envía solo los elementos seleccionados a la app o al destinatario que elijas, según la privacidad de ese servicio. CocoWash no comparte tu fototeca automáticamente.</p>
         <p>Si el original de una foto está en iCloud, el iPhone lo descarga de tu propia cuenta de iCloud, igual que haría la app Fotos.</p>
         <p>Solo se elimina lo que confirmas en el aviso de la app Fotos de Apple. Lo eliminado pasa 30 días en «Eliminado recientemente» y las favoritas no se pueden marcar para eliminar. Las sugerencias de CocoWash (parecidas, borrosas, capturas) son solo eso: la decisión siempre es tuya.</p>
+
+        <h2 id="caras">Caras: «Personas» y «Tapar su cara»</h2>
+        <p>Es opcional y necesita iOS 26. Solo empieza si lo aceptas en la app.</p>
+        <ul>
+          <li><strong>Qué se analiza.</strong> CocoWash busca caras en las fotos que le dejas ver y calcula, para cada una, una serie de números que sirve para saber qué caras se parecen. El nombre lo pones tú, o lo eliges en la lista de contactos de Apple, que le da a la app solo el contacto que tocas. CocoWash no sabe quién es nadie por su cuenta.</li>
+          <li><strong>Para qué se usa.</strong> Para reunir las fotos de una persona, filtrarlas y taparle la cara si lo pides. Nada más: no se usa para publicidad, ni para medir, ni para hacer perfiles.</li>
+          <li><strong>Con quién se comparte.</strong> Con nadie. Se hace en el iPhone, con modelos que van dentro de la app. Ni las caras, ni esos números, ni los nombres salen de tu teléfono, y el SDK de anuncios de Google no recibe nada de esto.</li>
+          <li><strong>Dónde se guarda.</strong> En el espacio privado de la app, cifrado por iOS y fuera de la copia de seguridad. Se guardan la posición de cada cara, sus números, los nombres y tus respuestas; no se guardan recortes de las caras ni copias de las fotos.</li>
+          <li><strong>Cuánto tiempo.</strong> Hasta que lo borras. «Borrar todo lo de Personas» lo elimina en el momento; también puedes borrar a una sola persona. Al eliminar la app se borra todo.</li>
+          <li><strong>Tapar una cara</strong> solo cambia lo que ves en CocoWash. El original en Fotos no se modifica.</li>
+        </ul>
+        <p>Si en tus fotos salen otras personas, úsalo solo para tu propia fototeca.</p>
+
+        <h2 id="voz">Tu voz</h2>
+        <p>El micrófono de Filtros solo se abre cuando lo tocas. Tu voz se convierte en texto en el iPhone, el audio no se guarda ni se envía, y la frase solo sirve para buscar en tus fotos.</p>
 
         <h2 id="lugares">Nombres de lugares</h2>
         <p>Para escribir la ciudad junto a una foto, CocoWash pide al servicio de mapas de Apple que convierta su ubicación en un nombre de lugar. Solo se envían las coordenadas, redondeadas a aproximadamente 1 km; nunca la foto. El nombre obtenido se guarda en el iPhone para no volver a preguntarlo.</p>
@@ -135,6 +152,7 @@
         <p>Según el Reglamento General de Protección de Datos (RGPD) de la UE, su equivalente británico y la Ley Orgánica de Protección de Datos Personales de Ecuador, cada tratamiento se apoya en:</p>
         <ul>
           <li><strong>Ordenar tu biblioteca y las compras:</strong> la prestación del servicio que pides. El análisis de tus fotos ocurre en el iPhone y el responsable no recibe esos datos.</li>
+          <li><strong>Caras («Personas»):</strong> tu consentimiento, que das en la app antes de empezar y retiras cuando quieras con «Borrar todo lo de Personas». El responsable no recibe esos datos.</li>
           <li><strong>Nombres de lugares:</strong> el interés legítimo en mostrarte dónde tomaste cada foto. Puedes oponerte desactivando «Ubicación».</li>
           <li><strong>Anuncios personalizados y guardar o leer información del dispositivo para anuncios:</strong> tu consentimiento, que puedes retirar en cualquier momento sin que afecte a lo tratado antes.</li>
           <li><strong>Anuncios no personalizados, medición y prevención del fraude:</strong> el interés legítimo en ofrecer la app gratis y evitar abusos, y tu consentimiento donde la ley lo exige.</li>

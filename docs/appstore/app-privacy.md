@@ -44,8 +44,10 @@ sean siempre enviados, ni que estas etiquetas hayan sido aprobadas.
   índice local. El micrófono solo se abre al tocar su botón en Filtros y la voz se convierte en texto en
   el iPhone; no se guarda ni se envía. La frase la puede leer el modelo de Apple del propio teléfono.
   Nada de esto cambia la tabla; falta reflejarlo en la política publicada y en las notas del revisor.
-- Vision existente detecta cantidad de caras como señal de clasificación local;
-  no identifica personas ni ofrece agrupación facial/Personas/Breakup.
+- 1.4, «Personas» y «Tapar su cara» (iOS 26, tras aceptarlo): posiciones de caras y números para saber cuáles
+  se parecen, nombres y respuestas. Se calculan y se guardan en el iPhone, cifrados y fuera de la copia de
+  seguridad; no se envían a nadie y no pasan por el módulo de anuncios. Apple llama «recoger» a sacar datos del
+  dispositivo: como no salen, la tabla no cambia (ni «Datos sensibles» ni «Contactos»).
 
 ## Puertas pendientes
 

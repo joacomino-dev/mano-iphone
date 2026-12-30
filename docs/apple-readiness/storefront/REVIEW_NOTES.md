@@ -26,7 +26,12 @@ Eliminado recientemente.
 
 Los originales solo en iCloud necesitan red. La organización de archivos locales
 puede usarse sin conexión. Parecido y calidad son ayudas locales; la estética
-requiere iOS18+. No hay Personas, Breakup Mode ni identificación facial.
+requiere iOS18+.
+
+Desde la 1.4 (iOS 26, opcional): «Personas» reúne las fotos de quien la persona nombra y puede
+taparle la cara dentro de la app. Las caras se buscan en el iPhone, con modelos incluidos en la
+app; no salen de él, no se usan para publicidad y se borran con «Borrar todo lo de Personas».
+El texto que recibe Apple es `reviewNotes` (en) de `review-localizations.json`.
 
 Hay anuncios nativos identificados como publicidad en cartas de la pila y en
 resúmenes/revisión. UMP gestiona consentimiento regional y ATT precede al rastreo.
@@ -57,7 +62,10 @@ CocoWash never empties Recently Deleted.
 
 iCloud-only originals need a connection. Local media can be sorted offline.
 Similarity and quality are local suggestions; aesthetics requires iOS18 or later.
-People grouping, Breakup Mode and facial identification are not offered.
+
+Since 1.4 (iOS 26, optional): “People” gathers the photos of whoever the user names and can cover
+their face inside the app. Faces are found on the iPhone, with models bundled in the app; they never
+leave it, are not used for advertising and are erased with “Erase everything in People”.
 
 Native Google ads are labelled on letter-style cards and in review/summary.
 UMP handles regional consent and ATT precedes tracking. No ad is requested when

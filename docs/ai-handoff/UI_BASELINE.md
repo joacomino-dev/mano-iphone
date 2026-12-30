@@ -186,6 +186,14 @@ coral. Todas las sombras son marrones; no queda ningún gris verdoso. Tokens: `-
   la hoja se deslizan hacia donde va la persona (`Pages`) y todo se puede interrumpir. Con Reducir movimiento, solo fundido.
 - Controles sobre la foto al 64–66 %, sin aro ni sombra; el icono mantiene 3:1 sobre foto negra o blanca.
 
+## Censura (CW-CL-118, usuario, 2026-12-29)
+
+- Tres formas: emoji, pixelado y banda, siempre sobre la cara. Fuera el corazón y «con el pelo».
+- El emoji es solo el dibujo, sin placa detrás, y puede ser cualquiera: teclado de emojis del iPhone, con 12 a mano (los últimos elegidos primero).
+- **La máscara** (`VeilToggle.tsx`) va junto a «Compartir» en la carta, el vídeo y la barra de la vista grande, y solo si sale alguien tapado.
+  Oscura: tapada. Clara y tachada: se ve sin tapar. Afecta a esa foto y vuelve sola al pasar a otra, abrir otra pantalla o salir de la app.
+- Pie de Filtros: 12 px entre «Resetear» y las etiquetas, 8 entre filas y 12 hasta la nota (`--cw-space-*`). `filters-flow` lo mide.
+
 ## Estudio de color «Menta Coqui» (CW-CL-105, 2026-12-22)
 
 Pedido del usuario: el turquesa molesta («no me parece muy pastel»); todo más pastel, amigable y menos técnico.

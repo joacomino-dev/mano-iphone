@@ -1,6 +1,6 @@
 # CocoWash — estado vigente
 
-## Claude CW-CL-109 a 117 — 1.4 en construcción (2026-12-29; en `main` y en TestFlight, sin enviar a revisión)
+## Claude CW-CL-109 a 118 — 1.4 lista para enviar a falta de una pantalla (2026-12-30; sin enviar a revisión)
 
 La 1.4 tiene cuatro bloques: Ver juntas, Filtros hablando, Personas y tapar caras. Los tres primeros los probó el usuario en su iPhone con la 1.4 (57).
 1. **Ver juntas — hecho en código**: matriz de una pila entera, vista grande con zoom compartido y un solo Deshacer.
@@ -10,12 +10,17 @@ La 1.4 tiene cuatro bloques: Ver juntas, Filtros hablando, Personas y tapar cara
    preguntas y filtro por persona. CW-CL-114: tres modelos (57 MB); de perfil se escapa entre el 2,8 y el 4,1 % según el límite; antes, 9 a 11 %. Van los tres en la
    versión de prueba. Con fotos enteras se escapa el 0,94 % sin preguntas y el 1,25 % después. CW-CL-116: empieza sola, con una única tarjeta de permiso, y un solo anillo
    cuenta todo el análisis. El usuario: «la detección de caras funciona súper bien».
-4. **Tapar caras — hecho en código, sin iPhone** (CW-CL-117): corazón, emoji, pixelado o banda, desde la página de cada persona. La imagen sale tapada de Swift.
+4. **Tapar caras — probado por el usuario en su iPhone con la 1.4 (58)** (CW-CL-117). Con sus cambios (CW-CL-118, sin probar en iPhone): cualquier emoji y sin fondo,
+   pixelado o banda, siempre solo la cara, y una máscara junto a «Compartir» que la quita en esa foto. La imagen sale tapada de Swift.
    `tests/veil-flow.mjs` recorre todas las pantallas y no encuentra ninguna cara sin tapar.
 
-Además (CW-CL-116): los filtros se combinan y se aplican solos. (CW-CL-115): se reproducen vídeos de cualquier tamaño y ningún aviso tapa una foto. **1.4 (58) subida a TestFlight el 2026-12-29** (ejecución 52619205279, desde `3890292`), con los CW-CL-109 a 117, para que la pruebe el usuario. Lleva los modelos dentro: no enviarla a revisión. Antes, la 1.4 (57) (ejecución 52450312777), sin los 116 y 117.
+Además (CW-CL-116): los filtros se combinan y se aplican solos. (CW-CL-115): se reproducen vídeos de cualquier tamaño y ningún aviso tapa una foto. **1.4 (58) subida a TestFlight el 2026-12-29** (ejecución 52619205279, desde `3890292`), con los CW-CL-109 a 117, para que la pruebe el usuario. Antes, la 1.4 (57) (ejecución 52450312777), sin los 116 y 117.
 
-Navegador y unitarias PASS; la app entera compila para iPhone (ejecución 52600568656). A la venta sigue la 1.3 (56).
+**Para enviarla** (el usuario, 2026-12-29: «se empaqueta y se manda a la AppStore como nueva versión»): la ficha, las notas para Apple y la política están escritas.
+Faltan las tres fotos generadas de la pantalla «modo censura» (`docs/apple-readiness/storefront/CENSOR_SCREEN.md`), publicar `web/cocowash/` y que el usuario
+decida sobre SFace (licencia libre, sin decir con qué fotos se entrenó). Los modelos van dentro de la app, con sus licencias.
+
+Navegador y unitarias PASS; la app entera compila para iPhone (ejecución 52643404399, sobre `68b353f`). A la venta sigue la 1.3 (56).
 
 ## Claude CW-CL-107 — la 1.3 corregida (2026-12-23)
 

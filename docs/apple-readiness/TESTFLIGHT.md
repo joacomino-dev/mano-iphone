@@ -14,8 +14,8 @@ entitlements propios (1.4) son un grupo de llavero compartido entre la app y su 
 alguien con la cara tapada.
 `scripts/archive-apple-release.sh` sigue siendo la vía local en un Mac.
 
-**Personas (1.4)**: la opción `personas` mete los modelos de caras dentro de la app (unos 57 MB más). Es solo para probar: sin ella,
-y mientras Apple no aloje la descarga, la pestaña Personas no aparece. Una compilación así no se envía a revisión.
+**Personas (1.4)**: la opción `personas` mete los modelos de caras dentro de la app (unos 57 MB más) con sus licencias. Va marcada: sin ella no hay
+pestaña Personas ni tapar caras. Desde la 1.4 (59) es también la que se envía a revisión; que Apple aloje la descarga aparte queda para más adelante.
 
 Preparación (una vez, solo el propietario; ningún agente maneja estas claves):
 

@@ -4,10 +4,10 @@ import BackgroundAssets
 #endif
 import System
 
-/// Where the three models of FaceEye are. They never travel inside the app of the App Store (57 MB for a
-/// part most people may not use): Apple keeps them and the iPhone fetches them when somebody turns
-/// «Personas» on, from iOS 26.
-/// Builds made to be tried carry them inside (.github/workflows/build-ios-package.yml).
+/// Where the three models of FaceEye are (57 MB). They travel inside the app, the one of the App Store too
+/// (.github/workflows/appstore-testflight.yml), so «Personas» works at once and without a connection.
+/// Left for later: Apple keeping them apart, and the iPhone fetching them when somebody turns «Personas»
+/// on, from iOS 26. A build without them and without that says «unavailable».
 enum FaceModel {
     /// The folder with the three, and the name Apple keeps it under.
     static let folder = "FaceModels", pack = "FaceModels"

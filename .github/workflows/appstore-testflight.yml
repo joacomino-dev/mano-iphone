@@ -32,9 +32,9 @@ on:
         options: [xcode-27, macos-26-intel]
         default: xcode-27
       personas:
-        description: 'Llevar dentro el modelo de Personas (solo para probar en TestFlight, nunca para revisión)'
+        description: 'Llevar dentro los modelos de Personas (57 MB). Sin ellos, Personas y tapar caras no existen'
         type: boolean
-        default: false
+        default: true
 permissions:
   contents: read
 concurrency:
@@ -108,19 +108,19 @@ jobs:
             "${signing[@]}" archive > "$OUT/logs/archive.log" 2>&1 \
             || { tail -80 "$OUT/logs/archive.log"; exit 1; }
           test -d "$OUT/CocoWash.xcarchive/Products/Applications/App.app"
-      # In the App Store the iPhone fetches them from Apple (FaceModel.swift). Until that is set up, a build
-      # made to be tried carries them. The next step signs the whole app again, with them inside, and the one after
+      # They travel inside the app (FaceModel.swift). The next step signs the whole app again, with them inside, and the one after
       # checks that signature.
       - uses: actions/setup-python@v5
         if: inputs.personas
         with:
           python-version: '3.12'
-      - name: Models of Personas, only to try them
+      - name: Models of Personas
         if: inputs.personas
         run: |
           sh scripts/face-model/build.sh
           cp -R build/face-model/FaceModels "$OUT/CocoWash.xcarchive/Products/Applications/App.app/FaceModels"
-          echo '- **Solo para probar**: lleva dentro los modelos de Personas. No enviar a revisión.' >> "$GITHUB_STEP_SUMMARY"
+          cp scripts/face-model/LICENSES.txt "$OUT/CocoWash.xcarchive/Products/Applications/App.app/FaceModels/"
+          echo '- Lleva dentro los modelos de Personas (57 MB).' >> "$GITHUB_STEP_SUMMARY"
       - name: Provisional signature, without a certificate
         if: inputs.archive_signing == 'provisional'
         run: bash ../scripts/sign-archive-adhoc.sh "$OUT/CocoWash.xcarchive/Products/Applications/App.app" "$TEAM_ID" ios/App
@@ -159,6 +159,7 @@ jobs:
           test -n "$ipa"
           bash scripts/verify-appstore-ipa.sh "$ipa" "$TEAM_ID" "$VERSION" "$BUILD"
           if [ "$PERSONAS" = true ]; then
+            unzip -l "$ipa" | grep -q "App.app/FaceModels/LICENSES.txt" || { echo "REFUSED: licenses of the models missing"; exit 1; }
             for model in $(ls build/face-model/FaceModels); do unzip -l "$ipa" | grep -q "App.app/FaceModels/$model/" || { echo "REFUSED: $model missing"; exit 1; }; done
           fi
           echo "IPA_SHA256=$(shasum -a 256 "$ipa" | cut -d' ' -f1)" >> "$GITHUB_ENV"

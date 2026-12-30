@@ -12,43 +12,50 @@
       "free": "Gratis",
       "keep": "Conservar",
       "discard": "Eliminar",
-      "favorite": "Favorita"
+      "favorite": "Favorita",
+      "censor": "Modo censura"
     },
     "en": {
       "free": "Free",
       "keep": "Keep",
       "discard": "Delete",
-      "favorite": "Favorite"
+      "favorite": "Favorite",
+      "censor": "Censor mode"
     },
     "fr": {
       "free": "Gratuit",
       "keep": "Garder",
       "discard": "Supprimer",
-      "favorite": "Favori"
+      "favorite": "Favori",
+      "censor": "Mode censure"
     },
     "de": {
       "free": "Gratis",
       "keep": "Behalten",
       "discard": "Löschen",
-      "favorite": "Favorit"
+      "favorite": "Favorit",
+      "censor": "Zensurmodus"
     },
     "it": {
       "free": "Gratis",
       "keep": "Tieni",
       "discard": "Elimina",
-      "favorite": "Preferita"
+      "favorite": "Preferita",
+      "censor": "Modalità censura"
     },
     "ar": {
       "free": "مجاني",
       "keep": "احتفاظ",
       "discard": "حذف",
-      "favorite": "مفضلة"
+      "favorite": "مفضلة",
+      "censor": "وضع الحجب"
     },
     "ja": {
       "free": "無料",
       "keep": "残す",
       "discard": "削除",
-      "favorite": "お気に入り"
+      "favorite": "お気に入り",
+      "censor": "顔隠しモード"
     }
   },
   "frames": {
@@ -201,6 +208,37 @@
         "どれだけ<em>空いたか</em>、ひと目で",
         "無料。写真がiPhoneの外に出ることはありません。CocoWashは月額サブスクが大嫌いです。"
       ]
+    },
+    "06-censor": {
+      "es": [
+        "¿Ya no quieres <em>verle la cara</em>?",
+        "Reconoce su cara en tus fotos y la tapa con el emoji que elijas."
+      ],
+      "en": [
+        "Don’t want to <em>see that face</em> anymore?",
+        "It finds that face in your photos and covers it with any emoji."
+      ],
+      "fr": [
+        "Plus envie de <em>voir sa tête</em> ?",
+        "Reconnaît son visage dans tes photos et le cache avec un emoji."
+      ],
+      "de": [
+        "Keine Lust mehr auf <em>dieses Gesicht</em>?",
+        "Erkennt es in deinen Fotos und verdeckt es mit einem Emoji."
+      ],
+      "it": [
+        "Non vuoi più <em>vedere quella faccia</em>?",
+        "La riconosce nelle tue foto e la copre con l’emoji che scegli."
+      ],
+      "ar": [
+        "لا تريد رؤية <em>هذا الوجه</em> بعد الآن؟",
+        "يتعرّف على الوجه في صورك ويغطيه بالإيموجي الذي تختاره."
+      ],
+      "ja": [
+        "もう<em>見たくない顔</em>、ありませんか?",
+        "写真の中の顔を見つけて、好きな絵文字で隠します。"
+      ]
     }
-  }
+  },
+  "pending": "06-censor is not in «order» yet: it waits for the generated photos of the couple (CENSOR_SCREEN.md). It goes second, after 01-keep."
 }

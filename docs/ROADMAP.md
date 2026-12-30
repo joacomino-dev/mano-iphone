@@ -287,13 +287,16 @@ textos con hablantes nativos, 1.0.1 para lo que salga.
   Pendiente: iPhone (viaje de las cartas, zoom, memoria con grupos grandes) y VoiceOver.
 - **R-96 · Vídeos de cualquier tamaño y avisos que nunca tapan la foto (usuario, 2026-12-29) — Hecho en código · CL.** CW-CL-115.
   Pendiente: iPhone con un vídeo de más de 512 MB (también desde iCloud) y Android en un teléfono.
-- **R-95 · Personas y Modo ex: reconocer a una persona y taparle la cara (usuario, 2026-12-24 y 2026-12-25) — En curso · CL.** CW-CL-112, CW-CL-113, CW-CL-114, CW-CL-115, CW-CL-116, CW-CL-117.
+- **R-95 · Personas y Modo ex: reconocer a una persona y taparle la cara (usuario, 2026-12-24 y 2026-12-25) — En curso · CL.** CW-CL-112, CW-CL-113, CW-CL-114, CW-CL-115, CW-CL-116, CW-CL-117, CW-CL-118.
   Medido: [informe](ai-handoff/PERSONAS_MEDIDAS.md). Personas hecho en código: motor, grupos, preguntas, contactos y filtro.
   Desde CW-CL-114, tres modelos en vez de uno: de perfil se escapa entre el 2,8 y el 4,8 % según el límite y la medida (antes, 9 a 11 %).
   Pendiente:
   - Medir en iPhone: perfil, niños, gafas, parecidos, velocidad y batería.
-  - Tapar caras (hecho en código, CW-CL-117): probarlo en iPhone con fotos propias, incluidos vídeos, Live, compartir y el widget.
-  - Para la App Store: descarga del modelo alojada por Apple, política de privacidad, App Privacy y notas para el revisor.
+  - Tapar caras: el usuario lo probó en su iPhone con la 1.4 (58) («está espectacular… lo hace muy bien»). Sus cambios (CW-CL-118) están hechos en código:
+    sin corazón, cualquier emoji sin fondo, siempre solo la cara y la máscara junto a «Compartir». Falta probarlos en iPhone.
+  - Para la App Store: tres fotos generadas para la pantalla nueva (`apple-readiness/storefront/CENSOR_SCREEN.md`), publicar la política en la web y la
+    decisión del usuario sobre SFace. Hechos: ficha y novedades en 7 idiomas, notas para el revisor, App Privacy y licencias de los modelos.
+  - Más adelante: que Apple aloje los modelos aparte (57 MB). La 1.4 los lleva dentro.
 - **R-97 · Filtros combinables que se aplican solos y caras sin activar nada (usuario, 2026-12-29) — Hecho en código · CL.** CW-CL-116.
   Pendiente: iPhone y Android en un teléfono.
 - **R-90 · Seguir el tamaño de letra del sistema en la interfaz web (auditoría, 2026-12-22) — Pendiente · CL.**
@@ -534,3 +537,4 @@ Ya resuelto: responsable legal/contacto, mantener monetización, dos hosts de tr
 - 2026-12-29 · Claude · CW-CL-117 · R-95: tapar caras con corazón, emoji, pixelado o banda. Prueba que busca caras sin tapar en todas las pantallas PASS con personas dibujadas; tapas medidas con fotos públicas; sin iPhone.
 - 2026-12-29 · Claude · CW-CL-115 · 1.4 (57) en TestFlight con los modelos de Personas dentro, solo para probar. Apple rechazó el primer intento por la firma; el segundo entró.
 - 2026-12-29 · Claude · CW-CL-117 · 1.4 (58) en TestFlight con tapar caras, filtros combinables y Personas automática (ejecución 52619205279). La subida ya no gasta certificados de desarrollo. Falta la prueba del usuario en su iPhone.
+- 2026-12-30 · Claude · CW-CL-118 · R-95: cualquier emoji y sin fondo, máscara junto a «Compartir», pie de Filtros, maqueta de la pantalla de la tienda y ficha, política y notas de la 1.4. Unitarias y 26 recorridos PASS; compila para iPhone; sin probar en uno.

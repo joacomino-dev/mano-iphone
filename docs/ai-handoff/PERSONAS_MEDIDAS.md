@@ -154,6 +154,9 @@ Con el código de la app (`FaceVeil.swift`). «Encontrada»: YuNet sigue viendo 
 - **La banda no esconde a nadie.** La app lo avisa al elegirla.
 - El pixelado no guarda la cara: los cuadros llevan tonos generados.
 - Medido con modelos, en Linux. Un conocido puede reconocer a alguien por la ropa o el lugar.
+- **Desde CW-CL-118** ya no existen el corazón ni «con el pelo», y el emoji va sin la placa clara: debajo lleva el color medio de la
+  cara y los de su borde, difuminados, sin ningún rasgo. Comprobado con caras de prueba (324 tapas, `tests/swift-faces/veil`), que no
+  dejan ver nada de dentro; **no se ha repetido la medida con los reconocedores**, porque las fotos públicas ya se borraron.
 
 ## Diseño propuesto
 

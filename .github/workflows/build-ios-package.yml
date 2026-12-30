@@ -59,6 +59,7 @@ jobs:
           mkdir -p build/package/Payload
           cp -R build/ios/Build/Products/Release-iphoneos/App.app build/package/Payload/Mano.app
           cp -R build/face-model/FaceModels build/package/Payload/Mano.app/FaceModels
+          cp scripts/face-model/LICENSES.txt build/package/Payload/Mano.app/FaceModels/
           cd build/package
           ditto -c -k --keepParent Payload Mano-unsigned.ipa
       - name: Record verification boundary
