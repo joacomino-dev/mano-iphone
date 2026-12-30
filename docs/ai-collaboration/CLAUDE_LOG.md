@@ -1520,5 +1520,5 @@ El usuario, al ver la pantalla de la tienda: «está difuminada por los lados y 
 - La 1.4 (59) lleva el dibujo anterior: **no se envía**. La que va es la 1.4 (60), en TestFlight desde el 2026-12-30 (52661087661). Capturas y textos, en el borrador de la tienda (52661211053).
 - 213 unitarias, 46 de Python, runtime 28, tipos, las dos compilaciones y todos los `*-flow` PASS.
 - Web: Codex publicó los cuatro HTML de `web/cocowash/` el 2026-12-30, con copia de seguridad y sin tocar `app-ads.txt`. Comprobado desde aquí: idénticos a `11fd4bb`.
-- Pendiente: enviar la 1.4 (60) a revisión.
+- **1.4 (60) enviada a revisión el 2026-12-30** con el sí del usuario (52665435394): WAITING_FOR_REVIEW y publicación automática al aprobarse. Se puede retirar con el paso `withdraw`.
 - **Sin probar en un iPhone.**

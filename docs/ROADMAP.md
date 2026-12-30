@@ -540,3 +540,4 @@ Ya resuelto: responsable legal/contacto, mantener monetización, dos hosts de tr
 - 2026-12-30 · Claude · CW-CL-118 · R-95: cualquier emoji y sin fondo, máscara junto a «Compartir», pie de Filtros, maqueta de la pantalla de la tienda y ficha, política y notas de la 1.4. Unitarias y 26 recorridos PASS; compila para iPhone; sin probar en uno.
 - 2026-12-30 · Claude · CW-CL-119 · R-95: pantalla «modo censura» de la App Store con el código de la app (💩, banda y pixelado) en siete idiomas, segunda en la ficha. Falta publicar la política web para enviar la 1.4.
 - 2026-12-30 · Claude · CW-CL-120 · R-95: las tapas miden lo que la cara, sin difuminado y sin tocar la de al lado (petición del usuario). 540 caras de prueba PASS en Linux y macOS; sin probar en iPhone. Va en la 1.4 (60).
+- 2026-12-30 · Claude · R-95: política web publicada por Codex y comprobada; 1.4 (60) enviada a revisión de Apple (52665435394), WAITING_FOR_REVIEW.
