@@ -1,6 +1,6 @@
 # CocoWash — estado vigente
 
-## Claude CW-CL-109 a 119 — 1.4 lista para enviar a falta de publicar la política (2026-12-30; sin enviar a revisión)
+## Claude CW-CL-109 a 120 — 1.4 lista para enviar a falta de publicar la política (2026-12-30; sin enviar a revisión)
 
 La 1.4 tiene cuatro bloques: Ver juntas, Filtros hablando, Personas y tapar caras. Los tres primeros los probó el usuario en su iPhone con la 1.4 (57).
 1. **Ver juntas — hecho en código**: matriz de una pila entera, vista grande con zoom compartido y un solo Deshacer.
@@ -11,7 +11,8 @@ La 1.4 tiene cuatro bloques: Ver juntas, Filtros hablando, Personas y tapar cara
    versión de prueba. Con fotos enteras se escapa el 0,94 % sin preguntas y el 1,25 % después. CW-CL-116: empieza sola, con una única tarjeta de permiso, y un solo anillo
    cuenta todo el análisis. El usuario: «la detección de caras funciona súper bien».
 4. **Tapar caras — probado por el usuario en su iPhone con la 1.4 (58)** (CW-CL-117). Con sus cambios (CW-CL-118, sin probar en iPhone): cualquier emoji y sin fondo,
-   pixelado o banda, siempre solo la cara, y una máscara junto a «Compartir» que la quita en esa foto. La imagen sale tapada de Swift.
+   pixelado o banda, siempre solo la cara, y una máscara junto a «Compartir» que la quita en esa foto. La imagen sale tapada de Swift. Desde el CW-CL-120, justo sobre la cara,
+   sin difuminado y sin tocar la de al lado.
    `tests/veil-flow.mjs` recorre todas las pantallas y no encuentra ninguna cara sin tapar.
 
 Además (CW-CL-116): los filtros se combinan y se aplican solos. (CW-CL-115): se reproducen vídeos de cualquier tamaño y ningún aviso tapa una foto. **1.4 (59) subida a TestFlight el 2026-12-30** (ejecución 52646795696, desde `1dc02e9`), con el CW-CL-118; en App Store Connect la 1.4 es un borrador con sus textos. **1.4 (58), el 2026-12-29** (ejecución 52619205279, desde `3890292`), con los CW-CL-109 a 117, para que la pruebe el usuario. Antes, la 1.4 (57) (ejecución 52450312777), sin los 116 y 117.

@@ -6,8 +6,7 @@ termina con alguien y ya no quiere verle la cara. **Estado: hecha en siete idiom
 ## Qué cuenta
 
 1. Titular: «¿Ya no quieres **verle la cara**?». Subtítulo: «Reconoce su cara en tus fotos y la censura: emoji, barra negra o pixelado.»
-2. En la carta, una pareja en una cafetería: ella sonríe, él lleva un 💩. Es la app de verdad, con sus botones. En la foto
-   de la playa las caras están tan juntas que el emoji tapaba también la de ella.
+2. En la carta, una pareja en una cafetería: ella sonríe, él lleva un 💩. Es la app de verdad, con sus botones.
 3. A los lados asoman otras dos fotos de la misma pareja: a la izquierda, en la playa, él con la barra negra; a la derecha,
    en el parque, pixelado.
    Son las otras dos censuras de la app, y el código de la app lo encuentra en las tres. Pedido por el usuario el

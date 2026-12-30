@@ -158,6 +158,22 @@ Con el código de la app (`FaceVeil.swift`). «Encontrada»: YuNet sigue viendo 
   cara y los de su borde, difuminados, sin ningún rasgo. Comprobado con caras de prueba (324 tapas, `tests/swift-faces/veil`), que no
   dejan ver nada de dentro; **no se ha repetido la medida con los reconocedores**, porque las fotos públicas ya se borraron.
 
+## Las tapas, justas sobre la cara (CW-CL-120, 2026-12-30)
+
+El usuario: «tiene que ser más bien precisa». Antes se tapaba un óvalo con pelo y cuello, y el emoji llevaba alrededor un difuminado; con dos
+caras juntas invadía la otra. Ahora la medida es la cara, de la raíz del pelo a la barbilla, y lo que **siempre** queda debajo va de las cejas
+a debajo de la boca y de sien a sien. Pueden asomar un poco de frente o de barbilla.
+
+- El emoji se ajusta a su forma: el tamaño más pequeño, y el sitio, que esconden eso. 🤡, 😎, 💩 y 🎃 miden lo que la cara; 🦊, 1,1 veces; ❤️, 1,15; 🌻, 1,3 (medido aquí con
+  los dibujos de Google; los de Apple cambian un poco).
+- Los que no pueden taparla (🍌, un anillo) llevan debajo una cara lisa del color medio, con su borde.
+- El pixelado no pasa de la cara. Los cuadros oscuros están donde cualquiera tiene los ojos y la boca: no salen de la foto.
+- Tres fotos generadas de la misma persona (parecido según SFace; sin tapar, de 0,72 a 0,86): emojis, de −0,05 a 0,25; pixelado, de 0,04 a 0,18;
+  banda, de 0,25 a 0,29. YuNet «encuentra» una cara en 💩 y a veces en 😎 y 🎃: es la del emoji. **Son tres fotos**, no la medida de 45
+  personas de arriba, que no se ha repetido.
+- `tests/swift-faces/veil`: 540 caras; nada reconocible debajo y ni un píxel cambiado fuera de la tapa.
+- Tiempo por cara en Linux: miniatura, de 5,2 a 1,7 ms; foto de 12 millones de píxeles, de 465 a 120 ms.
+
 ## Diseño propuesto
 
 1. **Motor**: AuraFace a 6 bits en Core ML. Descarga al activar Personas, con Background Assets alojado por Apple: incluido en la cuenta de desarrollador, desde **iOS 26**. En iOS 27, `FaceGroupAnalyzer` como segunda opinión si las medidas mejoran.

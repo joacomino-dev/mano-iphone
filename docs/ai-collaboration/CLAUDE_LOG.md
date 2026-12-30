@@ -1504,10 +1504,18 @@ El usuario, tras probar la 1.4 (58): «está espectacular! Me encanta como tapa 
 El usuario: «Controla la computadora y has todo para generar imágenes y tenerlas», y después: «que la principal sea la censura del emoji y que sea el emoji de la caca. A la izquierda la censura de la barra negra y a la derecha la censura pixelada».
 - **Tres fotos** de una pareja inventada, generadas con Gemini en el ordenador del usuario (`storefront/library/x1…x3`, 1728×2304). Aparte en `manifest.json`: no entran en el carrete del simulador ni en las otras capturas.
 - **`mano/scripts/store-censor/cover.swift`**: se señala a la persona en la primera foto; `FaceEye` y `FaceSearch` la encuentran en las otras dos y `FacePaint` pinta 💩, banda y pixelado. Si no la reconoce, el trabajo falla. Corre en un Mac (`store-censor.yml`) para que el emoji sea el de Apple. Lo encontró en las dos (13,3 y 14,7; ella, −0,8 y −0,4).
-- **La cafetería va en la carta**: en la de la playa las caras están pegadas y el 💩 tapaba media cara de ella. La playa asoma por la izquierda, en espejo, con la banda.
+- **La cafetería va en la carta**, con las dos caras a la vista. La playa asoma por la izquierda, en espejo, con la banda.
 - **Textos**: subtítulo de la pantalla y texto promocional nombran las tres censuras, en siete idiomas.
 - **Orden**: segunda, detrás de «Conserva» (`SCREENS` de `asc_publish.py`, `order` de `store-frames.json`).
 - **SFace se queda.** El usuario lo dejó a mi criterio: licencia Apache 2.0, viaja con la app y es el que reconoce de perfil (AuraFace aporta poco ahí). Riesgo asumido: su ficha no dice con qué fotos se entrenó y el artículo del que sale usa bases pensadas para investigar.
 - **La web publicada sigue siendo la del 2026-11-06**: comprobado, no habla de caras ni de voz. Cambian los cuatro HTML de `web/cocowash/`; estilos, imágenes y `app-ads.txt` no. La publica quien tenga acceso al servidor del usuario; desde aquí no lo hay.
-- Evidencia: ejecución 52658423429; siete imágenes de 1320×2868 revisadas una a una. Unitarias 213, runtime y ficha PASS. El código de la app no cambia: sigue valiendo la 1.4 (59).
-- Pendiente: publicar esos cuatro archivos y, después, enviar la 1.4 (59) a revisión.
+- Evidencia: siete imágenes de 1320×2868 revisadas una a una. Unitarias 213, runtime y ficha PASS. Se rehace con el dibujo del CW-CL-120.
+- Pendiente: publicar esos cuatro archivos y, después, enviar la 1.4 a revisión.
+
+## CW-CL-120 — Las tapas, justas sobre la cara (2026-12-30)
+El usuario, al ver la pantalla de la tienda: «está difuminada por los lados y le tapa la cara a los dos… tiene que ser más bien precisa para indicar hasta la precisión que ofrecemos. No me gusta ese blur que tiene alrededor». Lo pintaba así la app, no solo la imagen.
+- **`FaceVeil.swift`**: fuera el difuminado. El emoji mide lo que la cara y se coloca según su forma; el pixelado no sale de ella. Detalle y medidas en `docs/ai-handoff/PERSONAS_MEDIDAS.md`. `FacePaint.version` 3: las copias guardadas se rehacen solas.
+- **Bordes**: el emoji de Apple se pide a su tamaño (160) y se amplía suavizado; antes se pedía a 400 y salía dentado (`FaceGuard.stamp`).
+- La pantalla de la tienda, rehecha con este dibujo en los siete idiomas (ejecución 52660268472). El motor pasa en macOS y el Swift compila para iPhone (52660268744).
+- La 1.4 (59) lleva el dibujo anterior: **no se envía**. La que va es la 1.4 (60).
+- **Sin probar en un iPhone.**
