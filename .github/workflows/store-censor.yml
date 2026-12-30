@@ -1,0 +1,61 @@
+name: App Store screen of the censor mode
+# The generated photos of docs/apple-readiness/storefront/library, covered by the code of the app (FaceEye finds him
+# in each one, FacePaint draws) with Apple's emoji, and the seven screens composed with the fonts of Apple.
+# They come out in the log, in base64, with their SHA-256. Nothing is published from here.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'mano/scripts/store-censor/**'
+      - '.github/workflows/store-censor.yml'
+permissions:
+  contents: read
+concurrency:
+  group: store-censor-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  screens:
+    if: github.event.repository.private == false
+    runs-on: macos-26-intel
+    timeout-minutes: 40
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      STORE_BROWSER_CHANNEL: chrome
+    defaults:
+      run:
+        working-directory: mano
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/cache@v4
+        with:
+          path: |
+            mano/build/face-model/packages
+            mano/build/face-model/FaceModels
+          key: facemodels-${{ hashFiles('mano/scripts/face-model/convert.py') }}
+      - name: Models for Core ML
+        run: sh scripts/face-model/build.sh
+      - name: Cover him, as the app does
+        run: |
+          mkdir -p build/censor && cp scripts/store-censor/cover.swift build/censor/main.swift
+          swiftc -swift-version 5 -O ios/App/App/FaceMath.swift ios/App/App/FaceVeil.swift ios/App/App/FaceStore.swift ios/App/App/FaceEye.swift build/censor/main.swift -o build/censor/cover
+          library=../docs/apple-readiness/storefront/library
+          build/censor/cover build/face-model/FaceModels 🤡 0.62 build/censor/photos "$library/x1-couple-beach.webp" "$library/x2-couple-cafe.webp" "$library/x3-couple-park.webp"
+      - name: Compose the seven screens
+        run: |
+          npx vite --port 4186 --host 127.0.0.1 > build/censor/vite.log 2>&1 &
+          for i in $(seq 1 60); do curl -s -o /dev/null http://127.0.0.1:4186/native.html && break; sleep 1; done
+          STORE_PHOTOS="$PWD/build/censor/photos" node scripts/store-censor/compose.mjs build/censor/out 🤡
+          test "$(ls build/censor/out/*-06-censor.jpg | wc -l)" -eq 7
+      - name: Out in the log
+        run: |
+          cd build/censor/out
+          for f in *-06-censor.jpg; do echo "IMG $f $(shasum -a 256 "$f" | cut -d' ' -f1)"; base64 -b 6000 -i "$f" | sed 's/^/B64 /'; done
