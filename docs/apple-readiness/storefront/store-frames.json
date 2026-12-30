@@ -212,31 +212,31 @@
     "06-censor": {
       "es": [
         "¿Ya no quieres <em>verle la cara</em>?",
-        "Reconoce su cara en tus fotos y la tapa con el emoji que elijas."
+        "Reconoce su cara en tus fotos y la censura: emoji, barra negra o pixelado."
       ],
       "en": [
         "Don’t want to <em>see that face</em> anymore?",
-        "It finds that face in your photos and covers it with any emoji."
+        "It finds that face in your photos and censors it: emoji, black bar or pixels."
       ],
       "fr": [
         "Plus envie de <em>voir sa tête</em> ?",
-        "Reconnaît son visage dans tes photos et le cache avec un emoji."
+        "Reconnaît son visage dans tes photos et le censure : emoji, bandeau noir ou pixels."
       ],
       "de": [
         "Keine Lust mehr auf <em>dieses Gesicht</em>?",
-        "Erkennt es in deinen Fotos und verdeckt es mit einem Emoji."
+        "Erkennt es in deinen Fotos und zensiert es: Emoji, Balken oder Pixel."
       ],
       "it": [
         "Non vuoi più <em>vedere quella faccia</em>?",
-        "La riconosce nelle tue foto e la copre con l’emoji che scegli."
+        "La riconosce nelle tue foto e la censura: emoji, banda nera o pixel."
       ],
       "ar": [
         "لا تريد رؤية <em>هذا الوجه</em> بعد الآن؟",
-        "يتعرّف على الوجه في صورك ويغطيه بالإيموجي الذي تختاره."
+        "يتعرّف على الوجه في صورك ويحجبه: إيموجي أو شريط أسود أو بكسل."
       ],
       "ja": [
         "もう<em>見たくない顔</em>、ありませんか?",
-        "写真の中の顔を見つけて、好きな絵文字で隠します。"
+        "写真の中の顔を見つけて、絵文字・黒い目線・モザイクで隠します。"
       ]
     }
   },

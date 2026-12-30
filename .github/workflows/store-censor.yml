@@ -48,12 +48,12 @@ jobs:
           mkdir -p build/censor && cp scripts/store-censor/cover.swift build/censor/main.swift
           swiftc -swift-version 5 -O ios/App/App/FaceMath.swift ios/App/App/FaceVeil.swift ios/App/App/FaceStore.swift ios/App/App/FaceEye.swift build/censor/main.swift -o build/censor/cover
           library=../docs/apple-readiness/storefront/library
-          build/censor/cover build/face-model/FaceModels 🤡 0.62 build/censor/photos "$library/x1-couple-beach.webp" "$library/x2-couple-cafe.webp" "$library/x3-couple-park.webp"
+          build/censor/cover build/face-model/FaceModels 0.6 build/censor/photos "$library/x1-couple-beach.webp=emoji:💩" "$library/x2-couple-cafe.webp=band" "$library/x3-couple-park.webp=pixels"
       - name: Compose the seven screens
         run: |
           npx vite --port 4186 --host 127.0.0.1 > build/censor/vite.log 2>&1 &
           for i in $(seq 1 60); do curl -s -o /dev/null http://127.0.0.1:4186/native.html && break; sleep 1; done
-          STORE_PHOTOS="$PWD/build/censor/photos" node scripts/store-censor/compose.mjs build/censor/out 🤡
+          node scripts/store-censor/compose.mjs build/censor/photos build/censor/out
           test "$(ls build/censor/out/*-06-censor.jpg | wc -l)" -eq 7
       - name: Out in the log
         run: |

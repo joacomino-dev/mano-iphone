@@ -2,11 +2,11 @@ import AppKit
 import CoreGraphics
 import Foundation
 import ImageIO
-// macOS: covers him in the photos of the store screen with the code of the app, and with Apple's emoji.
+// macOS: covers him in the photos of the store screen with the code of the app, each with its own cover, and with Apple's emoji.
 // He is pointed at once, in the first photo (the face nearest to that fraction of its width); in the others
 // the app has to find him by itself, or this fails. The couple is generated: nobody real.
-//   swiftc FaceMath.swift FaceVeil.swift FaceStore.swift FaceEye.swift main.swift && ./cover FaceModels 🤡 0.7 outdir one.webp two.webp ...
-let a = CommandLine.arguments, emoji = a[2], place = Double(a[3])!, out = URL(fileURLWithPath: a[4]), files = a[5...].map { URL(fileURLWithPath: $0) }
+//   swiftc FaceMath.swift FaceVeil.swift FaceStore.swift FaceEye.swift main.swift && ./cover FaceModels 0.6 outdir one.webp=emoji:💩 two.webp=band three.webp=pixels
+let a = CommandLine.arguments, place = Double(a[2])!, out = URL(fileURLWithPath: a[3]), wanted = a[4...].map { $0.split(separator: "=").map(String.init) }, files = wanted.map { URL(fileURLWithPath: $0[0]) }
 func fail(_ why: String) -> Never { print("FAILED", why); exit(1) }
 let space = CGColorSpace(name: CGColorSpace.sRGB)!
 func context(_ w: Int, _ h: Int, _ alpha: CGImageAlphaInfo) -> CGContext { CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: space, bitmapInfo: alpha.rawValue)! }
@@ -39,14 +39,14 @@ guard first.count == 2, let him = first.min(by: { abs(of[$0].face.box[0] + of[$0
 var crowd = FaceCrowd([], of: table); crowd.measure(table)
 var search = FaceSearch(yes: [him], no: []); search.run(table, crowd, clear)
 for i in of.indices { print("photo \(of[i].photo + 1), face at \(String(format: "%.2f", of[i].face.box[0] + of[i].face.box[2] / 2)): \(i == him ? "pointed at" : "\(search.verdict(i)) (\(String(format: "%.1f", search.scores[i])))")") }
-guard let veil = FaceVeil("emoji:" + emoji), let drawing = stamp(emoji) else { fail("the emoji") }
 try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
 for (n, image) in images.enumerated() {
     let his = of.indices.filter { of[$0].photo == n && search.verdict($0) == .sure }
     guard his.count == 1 else { fail("found \(his.count) times in photo \(n + 1)") }
+    guard let veil = FaceVeil(wanted[n][1]) else { fail("no such cover: \(wanted[n][1])") }
     let face = of[his[0]].face, c = context(image.width, image.height, .noneSkipLast)
     c.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
-    FacePaint.paint([FaceCover(box: face.box, points: face.points, veil: veil, seed: 1)], on: .init(pixels: c.data!.assumingMemoryBound(to: UInt8.self), width: image.width, height: image.height, line: c.bytesPerRow), stamp: { _ in drawing })
+    FacePaint.paint([FaceCover(box: face.box, points: face.points, veil: veil, seed: 1)], on: .init(pixels: c.data!.assumingMemoryBound(to: UInt8.self), width: image.width, height: image.height, line: c.bytesPerRow), stamp: { emoji in stamp(emoji) ?? fail("the emoji") })
     let to = out.appendingPathComponent(files[n].deletingPathExtension().lastPathComponent + ".jpg")
     guard let file = CGImageDestinationCreateWithURL(to as CFURL, "public.jpeg" as CFString, 1, nil), let image = c.makeImage() else { fail("cannot write") }
     CGImageDestinationAddImage(file, image, [kCGImageDestinationLossyCompressionQuality: 0.92] as CFDictionary)
