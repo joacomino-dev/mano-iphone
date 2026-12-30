@@ -1499,3 +1499,15 @@ El usuario, tras probar la 1.4 (58): «está espectacular! Me encanta como tapa 
 - `widget-probe.yml` falla en los dos Mac (52637493789 y 52639882560, sobre `cbb4c7f`): el pellizco simulado sigue sin abrir la cuadrícula, igual que el 2026-12-23, y la parte del widget se cae por el simulador, por un motivo distinto en cada uno. El widget de la 1.4 queda sin comprobar en simulador.
 - Pendiente del usuario: las tres fotos, publicar la política y decidir sobre SFace (Apache 2.0, pero su ficha no dice con qué fotos se entrenó).
 - Impacto para Codex: `isBare(id)`/`useUncovered(id)` (`src/veil.ts`) dicen si una foto se está viendo destapada. Lo que abra otra pantalla sobre la foto debe pasar por `useCoverOnLeaving`.
+
+## CW-CL-119 — La pantalla «modo censura» de la tienda, con el código de la app (2026-12-30)
+El usuario: «Controla la computadora y has todo para generar imágenes y tenerlas», y después: «que la principal sea la censura del emoji y que sea el emoji de la caca. A la izquierda la censura de la barra negra y a la derecha la censura pixelada».
+- **Tres fotos** de una pareja inventada, generadas con Gemini en el ordenador del usuario (`storefront/library/x1…x3`, 1728×2304). Aparte en `manifest.json`: no entran en el carrete del simulador ni en las otras capturas.
+- **`mano/scripts/store-censor/cover.swift`**: se señala a la persona en la primera foto; `FaceEye` y `FaceSearch` la encuentran en las otras dos y `FacePaint` pinta 💩, banda y pixelado. Si no la reconoce, el trabajo falla. Corre en un Mac (`store-censor.yml`) para que el emoji sea el de Apple. Lo encontró en las dos (13,3 y 14,7; ella, −0,8 y −0,4).
+- **La cafetería va en la carta**: en la de la playa las caras están pegadas y el 💩 tapaba media cara de ella. La playa asoma por la izquierda, en espejo, con la banda.
+- **Textos**: subtítulo de la pantalla y texto promocional nombran las tres censuras, en siete idiomas.
+- **Orden**: segunda, detrás de «Conserva» (`SCREENS` de `asc_publish.py`, `order` de `store-frames.json`).
+- **SFace se queda.** El usuario lo dejó a mi criterio: licencia Apache 2.0, viaja con la app y es el que reconoce de perfil (AuraFace aporta poco ahí). Riesgo asumido: su ficha no dice con qué fotos se entrenó y el artículo del que sale usa bases pensadas para investigar.
+- **La web publicada sigue siendo la del 2026-11-06**: comprobado, no habla de caras ni de voz. Cambian los cuatro HTML de `web/cocowash/`; estilos, imágenes y `app-ads.txt` no. La publica quien tenga acceso al servidor del usuario; desde aquí no lo hay.
+- Evidencia: ejecución 52658423429; siete imágenes de 1320×2868 revisadas una a una. Unitarias 213, runtime y ficha PASS. El código de la app no cambia: sigue valiendo la 1.4 (59).
+- Pendiente: publicar esos cuatro archivos y, después, enviar la 1.4 (59) a revisión.

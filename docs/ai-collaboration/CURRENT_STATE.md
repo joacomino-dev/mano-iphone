@@ -1,6 +1,6 @@
 # CocoWash — estado vigente
 
-## Claude CW-CL-109 a 118 — 1.4 lista para enviar a falta de una pantalla (2026-12-30; sin enviar a revisión)
+## Claude CW-CL-109 a 119 — 1.4 lista para enviar a falta de publicar la política (2026-12-30; sin enviar a revisión)
 
 La 1.4 tiene cuatro bloques: Ver juntas, Filtros hablando, Personas y tapar caras. Los tres primeros los probó el usuario en su iPhone con la 1.4 (57).
 1. **Ver juntas — hecho en código**: matriz de una pila entera, vista grande con zoom compartido y un solo Deshacer.
@@ -17,8 +17,8 @@ La 1.4 tiene cuatro bloques: Ver juntas, Filtros hablando, Personas y tapar cara
 Además (CW-CL-116): los filtros se combinan y se aplican solos. (CW-CL-115): se reproducen vídeos de cualquier tamaño y ningún aviso tapa una foto. **1.4 (59) subida a TestFlight el 2026-12-30** (ejecución 52646795696, desde `1dc02e9`), con el CW-CL-118; en App Store Connect la 1.4 es un borrador con sus textos. **1.4 (58), el 2026-12-29** (ejecución 52619205279, desde `3890292`), con los CW-CL-109 a 117, para que la pruebe el usuario. Antes, la 1.4 (57) (ejecución 52450312777), sin los 116 y 117.
 
 **Para enviarla** (el usuario, 2026-12-29: «se empaqueta y se manda a la AppStore como nueva versión»): la ficha, las notas para Apple y la política están escritas.
-Faltan las tres fotos generadas de la pantalla «modo censura» (`docs/apple-readiness/storefront/CENSOR_SCREEN.md`), publicar `web/cocowash/` y que el usuario
-decida sobre SFace (licencia libre, sin decir con qué fotos se entrenó). Los modelos van dentro de la app, con sus licencias.
+La pantalla «modo censura» está hecha en siete idiomas (CW-CL-119, `docs/apple-readiness/storefront/CENSOR_SCREEN.md`) y SFace se queda. **Falta publicar los cuatro
+HTML de `web/cocowash/`** en el servidor del usuario: la política en línea es la del 2026-11-06 y no habla de caras. Los modelos van dentro de la app, con sus licencias.
 
 Navegador y unitarias PASS; la app entera compila para iPhone (ejecución 52643404399, sobre `68b353f`). A la venta sigue la 1.3 (56).
 
