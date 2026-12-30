@@ -1517,5 +1517,7 @@ El usuario, al ver la pantalla de la tienda: «está difuminada por los lados y 
 - **`FaceVeil.swift`**: fuera el difuminado. El emoji mide lo que la cara y se coloca según su forma; el pixelado no sale de ella. Detalle y medidas en `docs/ai-handoff/PERSONAS_MEDIDAS.md`. `FacePaint.version` 3: las copias guardadas se rehacen solas.
 - **Bordes**: el emoji de Apple se pide a su tamaño (160) y se amplía suavizado; antes se pedía a 400 y salía dentado (`FaceGuard.stamp`).
 - La pantalla de la tienda, rehecha con este dibujo en los siete idiomas (ejecución 52660268472). El motor pasa en macOS y el Swift compila para iPhone (52660268744).
-- La 1.4 (59) lleva el dibujo anterior: **no se envía**. La que va es la 1.4 (60).
+- La 1.4 (59) lleva el dibujo anterior: **no se envía**. La que va es la 1.4 (60), en TestFlight desde el 2026-12-30 (52661087661). Capturas y textos, en el borrador de la tienda (52661211053).
+- 213 unitarias, 46 de Python, runtime 28, tipos, las dos compilaciones y todos los `*-flow` PASS.
+- Pendiente: publicar los cuatro HTML de `web/cocowash/` y, después, enviar la 1.4 (60) a revisión.
 - **Sin probar en un iPhone.**
