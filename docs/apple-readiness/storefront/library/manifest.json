@@ -6,6 +6,7 @@
     "r1-receipt and r2-parking: real photos taken by the owner, no personal data."
   ],
   "order": "Newest first. capturedAt (UTC) becomes the Photos creation date, so with 'Newest' each language's session opens on k1-beach-dog.",
+  "censor": {"note": "The couple of the censor screen (CENSOR_SCREEN.md). Generated on 2026-12-30 with a Google image model, nobody real. Not in «items»: they never go into the simulator's camera roll.", "files": ["x1-couple-beach.webp", "x2-couple-cafe.webp", "x3-couple-park.webp"]},
   "items": [
     {
       "file": "k1-beach-dog.webp",

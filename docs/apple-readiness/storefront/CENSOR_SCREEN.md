@@ -1,20 +1,21 @@
 # Pantalla de la App Store: modo censura
 
 Pedida por el usuario el 2026-12-29: «este es nuestro feature clave», con la historia de una chica que
-termina con alguien y ya no quiere verle la cara. **Estado: maqueta hecha; faltan las tres fotos.**
+termina con alguien y ya no quiere verle la cara. **Estado: hecha en siete idiomas.**
 
 ## Qué cuenta
 
-1. Titular: «¿Ya no quieres **verle la cara**?». Subtítulo: «Reconoce su cara en tus fotos y la tapa con el emoji que elijas.»
-2. En la carta, una pareja en la playa: ella se ríe, él lleva un 🤡. Es la app de verdad, con sus botones.
-3. A los lados asoman otras dos fotos de la misma pareja, con el mismo 🤡: no es un retoque, la app lo reconoce en todas.
+1. Titular: «¿Ya no quieres **verle la cara**?». Subtítulo: «Reconoce su cara en tus fotos y la censura: emoji, barra negra o pixelado.»
+2. En la carta, una pareja en la playa: ella se ríe, él lleva un 💩. Es la app de verdad, con sus botones.
+3. A los lados asoman otras dos fotos de la misma pareja: a la izquierda, él con la barra negra; a la derecha, pixelado.
+   Son las otras dos censuras de la app, y el código de la app lo encuentra en las tres. Pedido por el usuario el
+   2026-12-30: que no parezca que solo hay emojis.
 4. La máscara, ampliada sobre su botón, y el sello «Modo censura».
 
 Va la segunda, después de «Conserva»: la búsqueda de la App Store enseña las tres primeras y la
 primera tiene que decir qué hace la app. Textos en siete idiomas: `store-frames.json`, `06-censor`.
 
-No promete que tape todas las caras (alguna se escapa, `docs/ai-handoff/PERSONAS_MEDIDAS.md`) ni enseña la banda,
-con la que la persona se sigue reconociendo.
+No promete que tape todas las caras (alguna se escapa, `docs/ai-handoff/PERSONAS_MEDIDAS.md`).
 
 ## Las tres fotos
 
@@ -45,12 +46,14 @@ Lado largo de 1536 px o más. Pedirlas en la misma conversación, una detrás de
 > denim jacket. Both faces complete and facing the camera, he is entirely inside the right half. Candid, soft
 > daylight, no text, no logos.
 
-## Al tenerlas
+## Cómo se hace
 
-1. A `library/` como webp y a `manifest.json`, anotadas como generadas.
-2. En un Mac de GitHub, para que el emoji sea el de Apple: tapar la cara con el mismo dibujo que usa la app
-   (`FacePaint`, en `FaceVeil.swift`), capturar y componer con `mano/scripts/store-censor/`.
-3. `06-censor` en `order` de `store-frames.json` y en `SCREENS` de `scripts/asc_publish.py`, detrás de `01-keep`.
-4. Revisar las siete imágenes y subirlas con la versión: Apple solo deja cambiarlas antes de enviar.
+`.github/workflows/store-censor.yml`, en un Mac de GitHub para que el emoji sea el de Apple:
 
-Maqueta: `node scripts/store-censor/draft.mjs <carpeta> 🤡 es`, desde `mano/`, con `npx vite --port 4186` en marcha.
+1. `mano/scripts/store-censor/cover.swift` señala a la persona en la primera foto; `FaceEye` y `FaceSearch` la
+   encuentran en las otras dos y `FacePaint` la tapa. Si no la reconoce, el trabajo falla.
+2. `compose.mjs` abre la app con esa foto en la carta y monta las siete imágenes.
+3. Salen en el registro, en base64 y con su SHA-256. Van a `screens/<idioma>-06-censor.jpg`.
+
+El orden de la ficha está en `SCREENS`, en `scripts/asc_publish.py`. Apple solo deja cambiar las capturas antes de
+enviar la versión. Las tres fotos no están en `items` de `manifest.json`: no entran en el carrete del simulador.

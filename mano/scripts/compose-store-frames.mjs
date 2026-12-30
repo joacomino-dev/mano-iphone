@@ -170,7 +170,7 @@ const standInFinal = process.env.STORE_STAND_IN_FINAL === '1';
 const browser = await chromium.launch({ channel: process.env.STORE_BROWSER_CHANNEL || (process.platform === 'win32' ? 'msedge' : undefined) });
 const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
 let made = 0, pending = 0;
-for (const lang of langs) for (const screen of copy.order) {
+for (const lang of langs) for (const screen of copy.order.filter(s => s !== '06-censor')) { // that one: store-censor/compose.mjs
   const file = path.join(rawDir, `${lang}-${screen}.png`);
   const raw = fs.existsSync(file) ? uri(file, 'image/png') : null;
   if (!raw) pending++;

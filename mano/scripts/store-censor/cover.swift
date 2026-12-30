@@ -44,9 +44,10 @@ for (n, image) in images.enumerated() {
     let his = of.indices.filter { of[$0].photo == n && search.verdict($0) == .sure }
     guard his.count == 1 else { fail("found \(his.count) times in photo \(n + 1)") }
     guard let veil = FaceVeil(wanted[n][1]) else { fail("no such cover: \(wanted[n][1])") }
+    if wanted[n][1].hasPrefix("emoji:"), stamp(String(wanted[n][1].dropFirst(6))) == nil { fail("the emoji") }
     let face = of[his[0]].face, c = context(image.width, image.height, .noneSkipLast)
     c.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
-    FacePaint.paint([FaceCover(box: face.box, points: face.points, veil: veil, seed: 1)], on: .init(pixels: c.data!.assumingMemoryBound(to: UInt8.self), width: image.width, height: image.height, line: c.bytesPerRow), stamp: { emoji in stamp(emoji) ?? fail("the emoji") })
+    FacePaint.paint([FaceCover(box: face.box, points: face.points, veil: veil, seed: 1)], on: .init(pixels: c.data!.assumingMemoryBound(to: UInt8.self), width: image.width, height: image.height, line: c.bytesPerRow), stamp: { stamp($0) })
     let to = out.appendingPathComponent(files[n].deletingPathExtension().lastPathComponent + ".jpg")
     guard let file = CGImageDestinationCreateWithURL(to as CFURL, "public.jpeg" as CFString, 1, nil), let image = c.makeImage() else { fail("cannot write") }
     CGImageDestinationAddImage(file, image, [kCGImageDestinationLossyCompressionQuality: 0.92] as CFDictionary)
