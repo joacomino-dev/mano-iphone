@@ -60,6 +60,8 @@ try{
  const join=page.locator('.filter-join');assert.equal((await join.innerText()).trim(),'Duplicadas o Capturas');assert.match(await facts(page,'screenshots'),/1 foto/,'each card still says what it holds');
  await page.waitForFunction(()=>/\/6$/.test(document.querySelector('.pile-count')?.textContent.trim()??''));
  await join.click();assert.equal((await join.innerText()).trim(),'Duplicadas y Capturas');assert.equal(await count(),'0 fotos');assert.match(await page.locator('.filter-foot').innerText(),/No hay ninguna así/);
+ // Air between the way back, what is on and what is said about it (user, 2026-12-29: they were touching).
+ const air=await page.evaluate(()=>{const box=e=>e.getBoundingClientRect(),tags=[...document.querySelectorAll('.filter-said li')].map(box),reset=box(document.querySelector('.filter-reset')),note=box(document.querySelector('.filter-foot p'));return [Math.min(...tags.map(t=>t.top))-reset.bottom,note.top+parseFloat(getComputedStyle(document.querySelector('.filter-foot p')).paddingTop)-Math.max(...tags.map(t=>t.bottom))];});assert.ok(air.every(gap=>gap>=8),`nothing touches in the foot: ${air}`);
  await join.click();await page.locator('[data-set=similar]').click();assert.equal(await count(),'1 foto');assert.equal(await join.count(),0);
  await page.locator('[data-set=all]').click();assert.equal(await pressed(),'all');assert.equal(await count(),'12 fotos');assert.equal(await page.locator('.filter-reset.is-on').count(),0);
  await page.waitForFunction(()=>!JSON.parse(localStorage.getItem('cocowash-library-session-v1')??'{}').filter?.kinds);

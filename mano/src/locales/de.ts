@@ -704,7 +704,6 @@ const table: Record<string, string> = {
   // Tapar su cara (VeilPicker.tsx, InspectorFaces.tsx, ShareAsk.tsx)
   'Mirando quién sale…': 'Ich schaue, wer zu sehen ist …',
   'Pon el óvalo sobre la cara': 'Leg das Oval auf das Gesicht',
-  'Mantén pulsado para ver la cara': 'Gedrückt halten, um das Gesicht zu sehen',
   'Es {name}': 'Das ist {name}',
   'No es {name}': 'Nicht {name}',
   'Su perfil': 'Profil',
@@ -721,16 +720,20 @@ const table: Record<string, string> = {
   'Compartir tapada': 'Verdeckt teilen',
   'Compartir el resto': 'Den Rest teilen',
   'Compartir todo sin tapar': 'Alles unverdeckt teilen',
-  'Corazón': 'Herz',
   'Emoji': 'Emoji',
   'Pixelado': 'Pixel',
   'Banda': 'Balken',
   'Tapar su cara': 'Gesicht verdecken',
   'Sin tapar': 'Offen',
   'Uno distinto en cada foto': 'In jedem Foto ein anderes',
-  'Cuánto se tapa': 'Wie viel verdeckt wird',
-  'Con el pelo': 'Mit Haaren',
-  'Solo la cara': 'Nur das Gesicht',
   'Con la banda se la reconoce casi siempre. Para que no se sepa quién es, elige otra.': 'Mit dem Balken bleibt die Person fast immer erkennbar. Damit niemand weiß, wer es ist, nimm etwas anderes.',
+  // Any emoji, and the censorship of one photo (VeilPicker.tsx, VeilToggle.tsx)
+  'Buscar cualquier emoji': 'Beliebiges Emoji suchen',
+  'Elige un emoji': 'Wähle ein Emoji',
+  'Escribe o pega un emoji': 'Emoji eintippen oder einfügen',
+  'Este iPhone tiene apagado el teclado de emojis. Se enciende en Ajustes › General › Teclado › Teclados.': 'Die Emoji-Tastatur ist auf diesem iPhone aus. Du schaltest sie unter Einstellungen › Allgemein › Tastatur › Tastaturen ein.',
+  'Ver sin tapar': 'Unverdeckt ansehen',
+  'Volver a tapar': 'Wieder verdecken',
+  'No se pudo abrir esta foto.': 'Dieses Foto ließ sich nicht öffnen.',
 };
 export default table;

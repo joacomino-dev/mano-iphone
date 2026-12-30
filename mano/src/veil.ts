@@ -26,3 +26,14 @@ export const isCovering = () => covering;
 export const useVeilTurn = () => useSyncExternalStore(subscribeVeils, () => turn);
 /** The name under which the pictures of a photo are kept. */
 export const pictureKey = (asset: Pick<Asset, 'id' | 'modified'>) => { const version = veilVersion(asset.id); return `${asset.id}:${asset.modified ?? 0}${version ? `:v${version}` : ''}`; };
+
+/** The one photo that is seen as it is, because its censorship was turned off on it (uncover.ts). `src` comes a moment later. */
+let bare: { id: string; src: string } | null = null;
+const watching = new Set<() => void>();
+export const setBare = (next: { id: string; src: string } | null) => { if (!bare && !next) return; bare = next; for (const one of [...watching]) one(); };
+export const subscribeBare = (listener: () => void) => { watching.add(listener); return () => { watching.delete(listener); }; };
+export const isBare = (id: string | undefined) => !!bare?.src && bare.id === id;
+/** Its picture, without covers. */
+export const useBare = (id: string | undefined) => useSyncExternalStore(subscribeBare, () => bare && bare.id === id ? bare.src : '');
+/** Off, or about to be. */
+export const useUncovered = (id: string | undefined) => useSyncExternalStore(subscribeBare, () => !!bare && bare.id === id);

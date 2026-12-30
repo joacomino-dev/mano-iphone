@@ -46,9 +46,11 @@ export type FacesPlugin = {
   veil(options: { person: string; veil?: Veil }): Promise<void>;
   /** A face the app did not see, pointed at in a photo: it is theirs. */
   point(options: { person: string; id: string; box: Spot }): Promise<void>;
-  /** Of these, those where somebody covered comes out. */
-  hidden(options: { ids: string[] }): Promise<{ photos: string[]; videos: string[] }>;
-  /** The photo without covers, while a finger is down; without `id`, that is over. */
+  /** The iPhone's keyboard of emojis: any there is. Nothing if none was chosen; `keyboard` false, this iPhone has it off. */
+  emoji(options: { title: string; cancel: string }): Promise<{ emoji?: string; keyboard?: boolean }>;
+  /** Of these, those where somebody covered comes out. `look`: only one, on screen; it waits to be sure. */
+  hidden(options: { ids: string[]; look?: boolean }): Promise<{ photos: string[]; videos: string[] }>;
+  /** One photo without covers for as long as it is on screen (uncover.ts); without `id`, that is over. */
   glimpse(options: { id?: string; size?: number }): Promise<{ src?: string }>;
   contact(): Promise<{ contact?: string; name?: string }>;
   erase(): Promise<void>;

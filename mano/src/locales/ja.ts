@@ -708,7 +708,6 @@ const table: Record<string, string> = {
   // Tapar su cara (VeilPicker.tsx, InspectorFaces.tsx, ShareAsk.tsx)
   'Mirando quién sale…': '誰が写っているか確認中…',
   'Pon el óvalo sobre la cara': '楕円を顔に合わせてください',
-  'Mantén pulsado para ver la cara': '長押しすると顔が見えます',
   'Es {name}': '{name}です',
   'No es {name}': '{name}ではない',
   'Su perfil': 'プロフィール',
@@ -725,16 +724,20 @@ const table: Record<string, string> = {
   'Compartir tapada': '隠したまま共有',
   'Compartir el resto': '残りを共有',
   'Compartir todo sin tapar': 'すべて隠さずに共有',
-  'Corazón': 'ハート',
   'Emoji': '絵文字',
   'Pixelado': 'モザイク',
   'Banda': '目線',
   'Tapar su cara': '顔を隠す',
   'Sin tapar': '隠さない',
   'Uno distinto en cada foto': '写真ごとに違う絵文字',
-  'Cuánto se tapa': '隠す範囲',
-  'Con el pelo': '髪も隠す',
-  'Solo la cara': '顔だけ',
   'Con la banda se la reconoce casi siempre. Para que no se sepa quién es, elige otra.': '目線だけでは、ほとんどの場合誰なのかわかります。わからないようにするには、ほかを選んでください。',
+  // Any emoji, and the censorship of one photo (VeilPicker.tsx, VeilToggle.tsx)
+  'Buscar cualquier emoji': '好きな絵文字を探す',
+  'Elige un emoji': '絵文字を選ぶ',
+  'Escribe o pega un emoji': '絵文字を入力またはペースト',
+  'Este iPhone tiene apagado el teclado de emojis. Se enciende en Ajustes › General › Teclado › Teclados.': 'このiPhoneでは絵文字キーボードがオフです。設定 › 一般 › キーボード › キーボードでオンにできます。',
+  'Ver sin tapar': '隠さずに見る',
+  'Volver a tapar': 'もう一度隠す',
+  'No se pudo abrir esta foto.': 'この写真を開けませんでした。',
 };
 export default table;

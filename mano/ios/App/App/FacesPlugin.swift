@@ -11,7 +11,7 @@ import UIKit
 final class CocoFacesPlugin: CAPPlugin, CAPBridgedPlugin, CNContactPickerDelegate {
     let identifier = "CocoFacesPlugin"
     let jsName = "CocoFaces"
-    let pluginMethods: [CAPPluginMethod] = ["status", "enable", "plan", "scan", "stop", "people", "suggestions", "around", "here", "learn", "question", "answer", "rename", "forget", "ignore", "crop", "veil", "point", "hidden", "glimpse", "contact", "erase"]
+    let pluginMethods: [CAPPluginMethod] = ["status", "enable", "plan", "scan", "stop", "people", "suggestions", "around", "here", "learn", "question", "answer", "rename", "forget", "ignore", "crop", "veil", "emoji", "point", "hidden", "glimpse", "contact", "erase"]
         .compactMap { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
 
     /// It has the book and the eye, and is the one that decides what picture can be shown.
@@ -24,8 +24,9 @@ final class CocoFacesPlugin: CAPPlugin, CAPBridgedPlugin, CNContactPickerDelegat
     private let crops: NSCache<NSString, NSString> = { let c = NSCache<NSString, NSString>(); c.countLimit = 240; return c }()
     private var watches: [NSObjectProtocol] = []
     private var picking: CAPPluginCall?
-    /// A face is being shown while a finger is down: what is on screen is not to be seen anywhere else.
-    private var glimpsing = false, curtain: UIView?
+    private var typing: EmojiAsk?
+    /// A photo is being shown as it is: what is on screen is not to be seen anywhere else.
+    private var glimpsing = false, glimpses = 0, curtain: UIView?
 
     override func load() {
         desk.wake()
@@ -44,10 +45,11 @@ final class CocoFacesPlugin: CAPPlugin, CAPBridgedPlugin, CNContactPickerDelegat
             center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in self?.set { self?.away = false } },
             // The iPhone keeps a picture of the screen for the app switcher.
             center.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
+                self?.typing?.end(nil)
                 guard let self, self.glimpsing, self.curtain == nil, let view = self.bridge?.viewController?.view else { return }
                 let curtain = UIView(frame: view.bounds); curtain.autoresizingMask = [.flexibleWidth, .flexibleHeight]
                 curtain.backgroundColor = UIColor(red: 0.953, green: 0.925, blue: 0.882, alpha: 1); view.addSubview(curtain); self.curtain = curtain
-                self.glimpsing = false; self.notifyListeners("glimpseOver", data: [:])
+                self.glimpsing = false; self.set { self.glimpses += 1; self.desk.uncovered = nil }; self.notifyListeners("glimpseOver", data: [:])
             },
             center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in self?.curtain?.removeFromSuperview(); self?.curtain = nil },
         ]
@@ -177,7 +179,7 @@ final class CocoFacesPlugin: CAPPlugin, CAPBridgedPlugin, CNContactPickerDelegat
                 var one: [String: Any] = ["id": r.person.id, "name": r.person.name, "sure": r.sure, "unsure": r.unsure, "questions": r.questions]
                 if let contact = r.person.contact { one["contact"] = contact }
                 if let cover = r.cover { one["cover"] = cover }
-                if let veil = r.person.veil { one["veil"] = veil }
+                if let veil = r.person.veil { one["veil"] = FaceVeil.kept(veil).text }
                 return one
             }]
         }
@@ -237,12 +239,23 @@ final class CocoFacesPlugin: CAPPlugin, CAPBridgedPlugin, CNContactPickerDelegat
 
     // MARK: Covering
 
-    /// How somebody is covered in the whole app («heart», «pixels», «band», «emoji:😎», and « head»); without
-    /// `veil`, not any more.
+    /// How somebody is covered in the whole app («pixels», «band», «emoji:😎»); without `veil`, not any more.
     @objc func veil(_ call: CAPPluginCall) {
         let person = call.getString("person") ?? "", text = call.getString("veil"), veil = text.flatMap { FaceVeil($0) }
         guard text == nil || veil != nil else { call.reject("No se conoce esa forma de tapar.", "INVALID_REQUEST"); return }
         change(call) { book in try book.veil(person, veil); return [:] }
+    }
+    /// Any emoji there is, on the iPhone's own keyboard of emojis: the first one touched is the one. Without
+    /// `emoji`, nothing was chosen; `keyboard` false: that keyboard is not among those of this iPhone.
+    @objc func emoji(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard self.typing == nil, let view = self.bridge?.viewController?.view else { call.resolve([:]); return }
+            guard EmojiAsk.possible else { call.resolve(["keyboard": false]); return }
+            let ask = EmojiAsk(title: call.getString("title") ?? "", cancel: call.getString("cancel") ?? "") { [weak self] emoji in
+                self?.typing = nil; call.resolve(emoji.map { ["emoji": $0] } ?? [:])
+            }
+            self.typing = ask; ask.show(over: view)
+        }
     }
     /// A face that nobody saw, pointed at in a photo: left, top, width and height in fractions of it.
     @objc func point(_ call: CAPPluginCall) {
@@ -252,9 +265,15 @@ final class CocoFacesPlugin: CAPPlugin, CAPBridgedPlugin, CNContactPickerDelegat
         change(call) { book in try book.point(person, id, box, pixels: box[2] * Double(item.pixelWidth)); return [:] }
     }
     /// Of these, the photos and the videos where somebody covered comes out: asked before sharing them.
+    /// `look`: for the one on screen, which is about to be looked at anyway, it waits to be sure.
     @objc func hidden(_ call: CAPPluginCall) {
         let ids = call.getArray("ids", String.self) ?? []
         guard desk.active, !ids.isEmpty else { call.resolve(["photos": [], "videos": []]); return }
+        if call.getBool("look") == true, ids.count == 1, let item = PHAsset.fetchAssets(withLocalIdentifiers: ids, options: nil).firstObject {
+            // A video is watched when it is about to be played (FaceGuard.hides), not for this.
+            guard item.mediaType == .image else { pictures.async { call.resolve(["photos": [], "videos": self.desk.said(item) == true ? ids : []]) }; return }
+            desk.covers(item) { some in call.resolve(["photos": some?.isEmpty == false || self.desk.said(item) == true ? ids : [], "videos": []]) }; return
+        }
         pictures.async {
             var photos: [String] = [], videos: [String] = []
             PHAsset.fetchAssets(withLocalIdentifiers: ids, options: nil).enumerateObjects { item, _, _ in
@@ -265,12 +284,18 @@ final class CocoFacesPlugin: CAPPlugin, CAPBridgedPlugin, CNContactPickerDelegat
             call.resolve(["photos": photos, "videos": videos])
         }
     }
-    /// The photo without covers, while a finger is down on it; without `id`, that is over. Never on disk.
+    /// One photo without covers, until something else is on screen; without `id`, that is over. Never on disk.
+    /// Its video, or the one of a Live Photo, can be played meanwhile (PhotoLibrary.hand).
     @objc func glimpse(_ call: CAPPluginCall) {
-        guard let id = call.getString("id") else { DispatchQueue.main.async { self.glimpsing = false; call.resolve([:]) }; return }
+        // Over means over before the next thing the web side asks for, and whatever was still on its way.
+        let id = call.getString("id"); var mine = 0
+        set { glimpses += 1; mine = glimpses; if id == nil { desk.uncovered = nil } }
+        guard let id else { DispatchQueue.main.async { self.glimpsing = false; call.resolve([:]) }; return }
         let side = CGFloat(min(2400, max(400, call.getInt("size") ?? 1400)))
         DispatchQueue.main.async {
             guard UIApplication.shared.applicationState == .active else { call.resolve([:]); return }
+            var still = false; self.set { still = self.glimpses == mine; if still { self.desk.uncovered = id } }
+            guard still else { call.resolve([:]); return }
             self.glimpsing = true
             self.pictures.async { autoreleasepool {
                 guard let item = PHAsset.fetchAssets(withLocalIdentifiers: [id], options: nil).firstObject, let (image, _) = FaceGuard.picture(item, side),
@@ -334,4 +359,56 @@ final class CocoFacesPlugin: CAPPlugin, CAPBridgedPlugin, CNContactPickerDelegat
         let name = [part(CNContactNicknameKey) { contact.nickname }, part(CNContactGivenNameKey) { contact.givenName }, part(CNContactFamilyNameKey) { contact.familyName }].first { !$0.isEmpty } ?? ""
         picking?.resolve(["contact": contact.identifier, "name": Self.clean(name)]); picking = nil
     }
+}
+
+/// The iPhone's keyboard of emojis over the app, with a bar that says what it is for. One touch and it goes.
+private final class EmojiAsk: NSObject, UITextFieldDelegate {
+    /// A field that always opens on the emojis.
+    private final class Field: UITextField {
+        static var emojis: UITextInputMode? { UITextInputMode.activeInputModes.first { $0.primaryLanguage == "emoji" } }
+        override var textInputContextIdentifier: String? { "" }
+        override var textInputMode: UITextInputMode? { Field.emojis ?? super.textInputMode }
+        override func caretRect(for position: UITextPosition) -> CGRect { .zero }
+        override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool { false }
+    }
+    static var possible: Bool { Field.emojis != nil }
+    private let layer = UIControl(), field = Field()
+    private var then: ((String?) -> Void)?
+
+    init(title: String, cancel: String, then: @escaping (String?) -> Void) {
+        self.then = then; super.init()
+        let ink = UIColor(red: 0.18, green: 0.114, blue: 0.082, alpha: 1)
+        layer.backgroundColor = UIColor(red: 0.18, green: 0.114, blue: 0.082, alpha: 0.28); layer.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        layer.addTarget(self, action: #selector(leave), for: .touchUpInside); layer.accessibilityLabel = cancel; layer.isAccessibilityElement = true; layer.accessibilityTraits = .button
+        field.delegate = self; field.alpha = 0.02; field.tintColor = .clear; field.autocorrectionType = .no; field.spellCheckingType = .no; field.accessibilityLabel = title
+        let bar = UIView(frame: CGRect(x: 0, y: 0, width: 320, height: 52)), name = UILabel(), close = UIButton(type: .system)
+        bar.backgroundColor = UIColor(red: 1, green: 0.992, blue: 0.969, alpha: 1); bar.autoresizingMask = .flexibleWidth
+        name.text = title; name.textColor = ink; name.font = .preferredFont(forTextStyle: .headline); name.adjustsFontSizeToFitWidth = true; name.minimumScaleFactor = 0.7
+        close.setTitle(cancel, for: .normal); close.setTitleColor(ink, for: .normal); close.titleLabel?.font = .preferredFont(forTextStyle: .body); close.addTarget(self, action: #selector(leave), for: .touchUpInside)
+        close.setContentCompressionResistancePriority(.required, for: .horizontal); close.setContentHuggingPriority(.required, for: .horizontal)
+        for part in [name, close] { part.translatesAutoresizingMaskIntoConstraints = false; bar.addSubview(part) }
+        NSLayoutConstraint.activate([
+            name.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: 20), name.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+            close.leadingAnchor.constraint(greaterThanOrEqualTo: name.trailingAnchor, constant: 12), close.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -20),
+            close.topAnchor.constraint(equalTo: bar.topAnchor), close.bottomAnchor.constraint(equalTo: bar.bottomAnchor)
+        ])
+        field.inputAccessoryView = bar
+    }
+    func show(over view: UIView) {
+        layer.frame = view.bounds; view.addSubview(layer); layer.addSubview(field); field.frame = CGRect(x: 0, y: view.bounds.height - 1, width: 1, height: 1)
+        layer.alpha = 0; UIView.animate(withDuration: 0.2) { self.layer.alpha = 1 }
+        if !field.becomeFirstResponder() { end(nil) }
+    }
+    @objc private func leave() { end(nil) }
+    func end(_ emoji: String?) {
+        guard let then else { return }; self.then = nil
+        field.resignFirstResponder(); UIView.animate(withDuration: 0.18, animations: { self.layer.alpha = 0 }) { _ in self.layer.removeFromSuperview() }
+        then(emoji)
+    }
+    func textField(_ textField: UITextField, shouldChangeCharactersIn range: NSRange, replacementString string: String) -> Bool {
+        if let emoji = FaceVeil.emoji(in: string) { end(emoji) }; return false
+    }
+    func textFieldShouldReturn(_ textField: UITextField) -> Bool { end(nil); return false }
+    /// Put away by itself: nothing was chosen.
+    func textFieldDidEndEditing(_ textField: UITextField) { end(nil) }
 }

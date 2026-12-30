@@ -190,7 +190,7 @@ final class FaceBook {
         var out: [FaceCover] = []
         // As they come back from the disk, so that the same face always has the same name (FaceCover.key).
         func cover(_ person: Int, _ box: [Double], _ points: [Double], _ face: Int64) {
-            if let veil = people[person].veil.flatMap({ FaceVeil($0) }) { out.append(FaceCover(box: box.map { Double(Float($0)) }, points: points.map { Double(Float($0)) }, veil: veil, seed: UInt64(bitPattern: face))) }
+            if let veil = people[person].veil.map(FaceVeil.kept) { out.append(FaceCover(box: box.map { Double(Float($0)) }, points: points.map { Double(Float($0)) }, veil: veil, seed: UInt64(bitPattern: face))) }
         }
         for (row, o) in theirs.sorted(by: { $0.key < $1.key }) { cover(o.person, rows[row].box, rows[row].points, rows[row].id) }
         var here = Set(theirs.values.map { $0.person })

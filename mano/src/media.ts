@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import type { Asset } from './domain';
 import { Library, isNative, thumbnailInfo, inCloudError, clearThumbnailReferences } from './library';
-import { pictureKey } from './veil';
+import { isBare, pictureKey } from './veil';
 import { cardPixels, cloudDownloads, zoomPixels } from './preview';
 import { videoWindow } from './video-plan';
 import { t } from './i18n';
@@ -252,7 +252,8 @@ export type VideoState = { status: 'idle' | 'queued' | 'loading' | 'ready' | 'er
   looking?: boolean };
 type Job = { asset: Asset; requestId: string; cancelled: boolean };
 const idle: VideoState = { status: 'idle', progress: 0 };
-const videoKey = pictureKey;
+/** Seen as it is, a video is another one: what was refused is asked for again, and what is playing is let go of. */
+const videoKey = (asset: Asset) => `${pictureKey(asset)}${isBare(asset.id) ? ':bare' : ''}`;
 const failureFor = (error: unknown): VideoFailure | 'busy' | 'cancelled' => {
   const code = (error as { code?: string })?.code ?? '';
   const message = error instanceof Error ? error.message : '';
@@ -313,7 +314,7 @@ export class VideoStore {
     this.pump();
   }
 
-  /** Somebody's face was covered or uncovered (veil.ts): the videos it touches are asked for again. */
+  /** Somebody's face was covered or uncovered, everywhere or in one photo (veil.ts): the videos it touches are asked for again. */
   recheck() { if (!this.disposed && [...this.wanted].some(([key, asset]) => videoKey(asset) !== key)) this.want(this.candidates, this.visible); }
 
   get(asset: Asset): VideoState { return this.states.get(videoKey(asset)) ?? idle; }

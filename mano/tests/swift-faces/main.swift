@@ -88,7 +88,7 @@ check(try book.results().map { Set($0.sure) } == before && book.people.map(\.nam
 // Covered: the certain ones, the doubts, and whoever was too small to tell at the same party; nobody else.
 func covered(_ asset: String) throws -> [FaceCover] { try book.covers(asset) }
 check(try book.covered().isEmpty && !book.veils, "nobody is covered until it is asked for")
-let heart = FaceVeil(.heart); try book.veil(id, heart); check(book.veils && book.people[0].veil == "heart" && book.people[1].veil == nil, "one style for each person")
+let fox = FaceVeil(.emoji("🦊")); try book.veil(id, fox); check(book.veils && book.people[0].veil == "emoji:🦊" && book.people[1].veil == nil, "one style for each person")
 func matches() throws -> Bool { let all = try book.covered(); return try book.seen.keys.allSatisfy { try covered($0) == all[$0] ?? [] } }
 var hidden = try book.covered(); let known = try book.results()[0]
 check(Set(known.sure + known.unsure).isSubset(of: hidden.keys) && !known.sure.isEmpty, "everywhere she is, doubts included")
@@ -110,8 +110,8 @@ check(try book.hides("any", in: [face("any", photo(of: ana))]) && !book.hides("a
 // What it was, for the next time it opens; and closed and opened, the same.
 try book.keep(["dot": "x", "new": "y"]); try book.keep(["dot": ""]); hidden = try book.covered(); book = try FaceBook(support: root)
 check(try book.covered() == hidden && matches(), "kept on disk"); check(try FaceStore(support: root).veiled() == ["new": "y"], "the summary too")
-try book.veil(evaId, FaceVeil(.pixels, head: true)); check(Set(try book.covered().values.joined().map { $0.veil.text }) == ["heart", "pixels head"], "each with their own")
-try book.veil(id, nil); try book.veil(evaId, nil); check(try book.covered().isEmpty, "and uncovered"); try book.veil(id, heart)
+try book.veil(evaId, FaceVeil(.pixels)); check(Set(try book.covered().values.joined().map { $0.veil.text }) == ["emoji:🦊", "pixels"], "each with their own")
+try book.veil(id, nil); try book.veil(evaId, nil); check(try book.covered().isEmpty, "and uncovered"); try book.veil(id, fox)
 
 // Edited: the same face keeps its answers. Gone: it is not counted.
 let example = book.people[0].cover!, where_ = book.spot(example)!.asset

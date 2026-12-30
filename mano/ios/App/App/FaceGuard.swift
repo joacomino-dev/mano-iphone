@@ -26,7 +26,7 @@ final class FaceGuard {
     private let lock = NSLock()                         // For all of what follows.
     private var on: Bool, loaded = false
     private var seen: [String: SeenPhoto] = [:], covers: [String: [FaceCover]] = [:]
-    private var turn = 0
+    private var turn = 0, bared: String?
     private var line: [Waiting] = []
     private struct Waiting { var item: PHAsset, image: CGImage, cancelled: () -> Bool, then: (Shown?) -> Void }
     private let now = DispatchQueue(label: "work.joaquin.mano.faces-now", qos: .userInitiated)
@@ -39,6 +39,8 @@ final class FaceGuard {
 
     /// Somebody is covered.
     var active: Bool { locked { on } }
+    /// The photo that whoever is looking has asked to see as it is, for as long as it is on screen (FacesPlugin.glimpse).
+    var uncovered: String? { get { locked { bared } } set { locked { bared = newValue } } }
     /// Another number every time a photo that could be on screen is covered in another way.
     var version: Int { locked { turn } }
     var agreed: Bool { UserDefaults.standard.bool(forKey: Self.consent) }
@@ -163,6 +165,13 @@ final class FaceGuard {
             guard let last = seen[id], last.stamp == stamp, last.small == 0 || Double(side) <= Double(last.small) * 1.25, last.small != 1 else { return nil }
             return covers[id] ?? []
         }
+    }
+    /// The faces covered in a photo, once somebody has looked at it: what is about to be shown is looked at first.
+    func covers(_ item: PHAsset, then: @escaping ([FaceCover]?) -> Void) {
+        now.async { autoreleasepool {
+            if self.known(item) == nil { _ = try? self.look(item) }
+            then(self.locked { self.covers[item.localIdentifier] })
+        } }
     }
     /// The last word before a picture is shown. Nothing: it could not be looked at. The latest one asked for
     /// goes first: it is what is on screen.

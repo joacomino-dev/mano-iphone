@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { CaretLeftIcon, CheckIcon, EyeIcon, EyeSlashIcon, PlusCircleIcon, UserFocusIcon, XIcon } from '@phosphor-icons/react';
+import { CaretLeftIcon, CheckIcon, EyeSlashIcon, PlusCircleIcon, UserFocusIcon, XIcon } from '@phosphor-icons/react';
 import { CardNote } from './CardNote';
 import type { Asset } from './domain';
 import { Faces, type FaceHere, type Spot } from './faces';
 import { haptic } from './haptics';
 import { t } from './i18n';
-import { zoomPixels } from './preview';
-import { useVeilVersion } from './veil';
+import { useCovered } from './uncover';
+import { useBare, useVeilVersion } from './veil';
+import { VeilToggle } from './VeilToggle';
 
 /** «¿Quién sale?» on the photo held large. `name` of somebody known; `open` their page, or the one to say
  * who it is; `covered`: those whose face is covered in the app; `say` whether a face is theirs; `point`: at
@@ -17,7 +18,7 @@ export type WhoIsHere = { name: (id: string) => string; open: (face: FaceHere) =
 /** Its middle and its width, in fractions of the photo. */
 type Oval = { x: number; y: number; w: number };
 /** How much taller than wide a face is (FaceVeil.swift). */
-const TALL = 1.3, LEAST = .03, MOST = .9, LONGEST_MS = 6000, HINT_MS = 2600;
+const TALL = 1.3, LEAST = .03, MOST = .9, HINT_MS = 2600;
 const START: Oval = { x: .5, y: .4, w: .24 };
 type Mode = 'plain' | 'face' | 'place' | 'whose';
 
@@ -26,27 +27,13 @@ export function usePhotoFaces(asset: Asset, who: WhoIsHere | undefined, active: 
   const veil = useVeilVersion(asset.id), able = !!who && active && asset.kind !== 'video', veils = able && who.covered.length > 0;
   const [here, setHere] = useState<FaceHere[] | null>(null), [seeking, setSeeking] = useState(false), [chosen, setChosen] = useState<number>();
   const [mode, setMode] = useState<Mode>('plain'), [oval, setOval] = useState(START), [busy, setBusy] = useState(false);
-  const [covered, setCovered] = useState(false), [bare, setBare] = useState(''), [hint, setHint] = useState<'hold' | 'failed'>();
+  const covered = useCovered(asset, !!who && active), bare = useBare(asset.id), [hint, setHint] = useState<'closed' | 'failed'>();
   const face = here?.find(one => one.face === chosen);
 
-  // Whether there is something under a cover here.
-  useEffect(() => { if (!veils) { setCovered(false); return; } let on = true; Faces.hidden({ ids: [asset.id] }).then(({ photos }) => { if (on) setCovered(photos.length > 0); }).catch(() => {}); return () => { on = false; }; }, [veils, asset.id, veil]);
   const look = async () => { try { setHere((await Faces.here({ id: asset.id })).faces); } catch { setHere([]); } };
   useEffect(() => { if (here) void look(); }, [veil]);
   useEffect(() => { if (!hint) return; const timer = window.setTimeout(() => setHint(undefined), HINT_MS); return () => window.clearTimeout(timer); }, [hint]);
   const seek = () => { haptic('selection'); if (here) { setHere(null); setChosen(undefined); return; } if (seeking) return; setSeeking(true); wholeView(); void look().finally(() => setSeeking(false)); };
-
-  // The photo as it is, while a finger is down and never for long.
-  const held = useRef({ since: 0, timer: 0 });
-  const cover = () => { const h = held.current; if (!h.since) return; window.clearTimeout(h.timer); h.since = 0; setBare(''); void Faces.glimpse({}).catch(() => {}); };
-  const uncover = () => { const since = performance.now(), h = held.current; if (h.since) return; h.since = since; haptic('soft'); setHint(undefined); h.timer = window.setTimeout(cover, LONGEST_MS);
-    Faces.glimpse({ id: asset.id, size: zoomPixels(asset) }).then(({ src }) => { if (src && held.current.since === since) setBare(src); }).catch(() => cover()); };
-  const letGo = () => { const h = held.current; if (h.since && performance.now() - h.since < 320) setHint('hold'); cover(); };
-  useEffect(() => {
-    if (!covered) return; const away = () => { if (document.hidden) cover(); }, over = Faces.addListener('glimpseOver', cover); over.catch(() => {});
-    document.addEventListener('visibilitychange', away);
-    return () => { cover(); document.removeEventListener('visibilitychange', away); void over.then(one => one.remove()).catch(() => {}); };
-  }, [covered, asset.id]);
 
   const press = (one: FaceHere) => { haptic('selection'); if (one.person) { const next = chosen === one.face && mode === 'face' ? undefined : one.face; setChosen(next); setMode(next === undefined ? 'plain' : 'face'); } else who?.open(one); };
   const attempt = async (work: () => Promise<void>) => { if (busy) return; setBusy(true); try { await work(); haptic('success'); setMode('plain'); setChosen(undefined); } catch { haptic('error'); setHint('failed'); } finally { setBusy(false); } };
@@ -66,11 +53,12 @@ export function usePhotoFaces(asset: Asset, who: WhoIsHere | undefined, active: 
   const note = (at: HTMLElement | null) => mode === 'place' ? <CardNote at={at}><span role="status">{t('Pon el óvalo sobre la cara')}</span></CardNote>
     : mode === 'whose' ? <CardNote at={at}><span role="status">{t('¿Quién es?')}</span></CardNote>
     : here && !here.length && veils ? <CardNote at={at}><span role="status">{t('No veo caras aquí')}</span></CardNote>
-    : hint ? <CardNote at={at}><span role={hint === 'failed' ? 'alert' : 'status'}>{hint === 'failed' ? t('No se pudo guardar. Prueba otra vez.') : t('Mantén pulsado para ver la cara')}</span></CardNote> : null;
+    : hint ? <CardNote at={at}><span role="alert">{hint === 'failed' ? t('No se pudo guardar. Prueba otra vez.') : t('No se pudo abrir esta foto.')}</span></CardNote> : null;
   /** The buttons of the dock. */
   const dock = (close: () => void): ReactNode => {
     const shut = (small: boolean) => <button className="inspection-close" onClick={close} aria-label={small ? t('Cerrar') : undefined}><XIcon size={18} weight="bold"/>{!small && t('Cerrar')}</button>;
-    if (!able) return shut(false);
+    const mask = covered && <VeilToggle asset={asset} className="inspection-close dock-mask" size={20} failed={() => setHint('closed')}/>;
+    if (!able) return covered ? <div className="dock-set">{mask}{shut(false)}</div> : shut(false);
     const name = face?.person ? who.name(face.person) : '';
     return <motion.div key={mode} className="dock-set" initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: .16 }}>
       {mode === 'face' && face ? <>
@@ -85,8 +73,7 @@ export function usePhotoFaces(asset: Asset, who: WhoIsHere | undefined, active: 
         <button className="inspection-close" onClick={() => setMode('place')} aria-label={t('Volver')}><CaretLeftIcon size={18} weight="bold" className="flip-rtl"/></button>
         <div className="dock-names">{who.covered.map(one => <button key={one.id} className="inspection-close dock-name" disabled={busy} onClick={() => theirs(one.id)}><span>{one.name}</span></button>)}</div></>
       : <>
-        {covered && !here && <button className="inspection-close dock-eye" aria-label={t('Mantén pulsado para ver la cara')} aria-pressed={!!bare} onPointerDown={e => { if (!e.isPrimary) return; e.currentTarget.setPointerCapture(e.pointerId); uncover(); }} onPointerUp={letGo} onPointerCancel={cover} onContextMenu={e => e.preventDefault()}
-          onKeyDown={e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); uncover(); } }} onKeyUp={e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); cover(); } }} onBlur={cover}><EyeIcon size={20} weight="bold"/></button>}
+        {!here && mask}
         <button className="inspection-close inspection-who" aria-pressed={!!here?.length} aria-busy={seeking} aria-label={here && veils ? t('¿Quién sale?') : undefined} onClick={seek}><UserFocusIcon size={19} weight="bold"/>{!(here && veils) && <span aria-live="polite">{here && !here.length ? t('No veo caras aquí') : t('¿Quién sale?')}</span>}</button>
         {here && veils && <button className="inspection-close" onClick={() => { haptic('selection'); setOval(START); setMode('place'); }}><PlusCircleIcon size={18} weight="bold"/>{t('Falta una cara')}</button>}
         {shut(covered || (!!here && veils))}</>}

@@ -52,7 +52,9 @@ import { personName } from './PeopleBits';
 import { useFaces } from './useFaces';
 import { Faces, facesPossible, followVeils, type FaceHere, type Spot } from './faces';
 import { ShareAsk, type ShareChoice, type ShareQuestion } from './ShareAsk';
-import { isCovering, setCovering, subscribeVeils, useVeilTurn, useVeilVersion, veilVersion } from './veil';
+import { isBare, isCovering, setCovering, subscribeBare, subscribeVeils, useVeilTurn, useVeilVersion, veilVersion } from './veil';
+import { useCoverOnLeaving, useCovered } from './uncover';
+import { BarePhoto, VeilToggle } from './VeilToggle';
 
 type SheetTab = 'filters' | 'people' | 'settings' | 'support';
 import { gridSelection } from './gridSelection';
@@ -255,12 +257,12 @@ function HandCard({ id, index, follow, reduced, register, children, style, ...pr
 }
 /** Live state of one video's preparation; the card on top jumps the queue. */
 function useVideoStore(get: () => VideoStore, asset: Asset | undefined): VideoState {
-  const [state, setState] = useState<VideoState>({ status: 'idle', progress: 0 }), veil = useVeilVersion(asset?.id);
+  const [state, setState] = useState<VideoState>({ status: 'idle', progress: 0 }), veil = useVeilVersion(asset?.id), open = useSyncExternalStore(subscribeBare, () => isBare(asset?.id));
   useEffect(() => {
     if (!asset || (asset.kind !== 'video'&&(asset.kind!=='live'||onAndroid()))) { setState({ status: 'idle', progress: 0 }); return; }
     const store = get(); const unsubscribe = store.subscribe(asset, setState); if(asset.kind==='video')store.ensure(asset);
     return unsubscribe;
-  }, [asset?.id, asset?.modified, asset?.kind, veil]);
+  }, [asset?.id, asset?.modified, asset?.kind, veil, open]);
   return state;
 }
 export function ManoApp() {
@@ -380,7 +382,7 @@ export function ManoApp() {
   useEffect(()=>{document.title=`CocoWash: ${t('Lo que importa, se queda')}`;installErrorReporting();},[]);
   // Somebody's face covered or uncovered (veil.ts): the pictures of those photos are asked for again, here and in what is on its way.
   useVeilTurn();
-  useEffect(()=>{const stop=followVeils(),off=subscribeVeils(()=>{preloader.current?.recheck();videos.current?.recheck();});return()=>{off();stop();};},[]);
+  useEffect(()=>{const stop=followVeils(),off=subscribeVeils(()=>{preloader.current?.recheck();videos.current?.recheck();}),bare=subscribeBare(()=>videos.current?.recheck());return()=>{bare();off();stop();};},[]);
   const appliedPolicy=useRef('');
   useEffect(()=>{saveDisplay(display);setHapticsEnabled(display.haptics);setPreviewSizing({plain:!display.photo.polaroid,quality:display.quality,cloud:display.cloud,scale:typeof window!=='undefined'?window.devicePixelRatio||2:2});
     const key=previewPolicyKey();if(appliedPolicy.current&&appliedPolicy.current!==key){resetPreviewPolicy();preloader.current?.invalidate();videos.current?.reconcilePolicy();}appliedPolicy.current=key;},[display]);
@@ -888,6 +890,9 @@ export function ManoApp() {
   // «Una última mirada» carries a fixed letter above «Recuperar todo» when one is ready.
   useEffect(()=>{if(sheet==='review'&&reviewAssets.length)money.reviewing();else money.release('review');},[sheet,reviewAssets.length>0,money.placement,money.house]);
   const frontVideo=useVideoStore(getVideos,active);
+  // The censorship can be turned off on the photo in front, and on again; another one, or anything over it, and it is on.
+  const coveredHere=useCovered(active,connected,frontVideo.status);const veilToggle=active&&coveredHere?<VeilToggle asset={active} className="card-share card-mask" size={20} failed={()=>setNotice(t('No se pudo abrir esta foto.'))}/>:undefined;
+  useCoverOnLeaving(inspect?.id??(sheet||gridOpen||together?undefined:active?.id));
   const inspectedLive=useVideoStore(getVideos,inspect?.kind==='live'&&!onAndroid()?inspect:undefined);
   useEffect(()=>{if(liveRequested&&hand[0]?.id!==liveRequested&&inspect?.id!==liveRequested)setLiveRequested(null);},[windowHandKey,liveRequested,inspect?.id]);
   const requestLive=(asset:Asset)=>{if(onAndroid())return;const motion=motionAsset(asset);setLiveRequested(asset.id);getVideos().want([motion,...videoAhead],motion);getVideos().ensure(motion);};
@@ -980,9 +985,10 @@ export function ManoApp() {
             transition={reduced?{duration:0}:CARD_SPRING}
             onPointerDown={e=>start(e,asset)} onPointerMove={move} onPointerUp={end} onPointerCancel={cancel}
             tabIndex={index===0?0:-1} aria-hidden={index!==0} aria-label={`${t('{kind} {n} de {total}',{kind:kindLabel,n:index+1,total:hand.length})}${picked?t(', seleccionada'):''}${tape?t('. Toca o pulsa Intro para pausar o reproducir.'):hand.length>1?t('. Intro para ver la siguiente; espacio para seleccionar.'):''}`} onKeyDown={e=>{if(e.target!==e.currentTarget)return;if(e.key===' '){e.preventDefault();select(asset.id);}if(e.key==='Enter'){e.preventDefault();index===0?(tape?videoControl.current?.toggle():cycle()):select(asset.id);}}}>
-            <div className="photo-window">{(tape||(asset.kind==='live'&&!onAndroid()))&&index===0?<InlineVideo key={asset.id} tools={tape&&isNative&&!demo?<CardShare asset={asset} sharing={sharing} share={shareActive}/>:undefined} asset={asset} state={frontVideo} request={()=>requestLive(asset)} active={!inspect&&!sheet&&!sharing&&!gridOpen} retry={()=>getVideos().retry(motionAsset(asset))} download={()=>{requestLive(asset);getVideos().download(motionAsset(asset));}} fullscreen={()=>{if(tape)void play(asset);}} openSettings={openSettings} meta={tape?display.video:undefined} place={frontPlace} sound={tape?videoSound:false} onSound={tape?()=>setVideoSound(v=>!v):undefined} onOsd={tape?()=>setDisplay(d=>({...d,video:{...d.video,osd:!d.video.osd}})):undefined} control={videoControl}><Photo asset={asset} quiet={tape} pool={preloader.current}/></InlineVideo>:<Photo asset={asset} quiet={tape} pool={preloader.current}/>}</div>
+            <div className="photo-window">{(tape||(asset.kind==='live'&&!onAndroid()))&&index===0?<InlineVideo key={asset.id} tools={tape&&(veilToggle||isNative&&!demo)?<>{veilToggle}{isNative&&!demo&&<CardShare asset={asset} sharing={sharing} share={shareActive}/>}</>:undefined} asset={asset} state={frontVideo} request={()=>requestLive(asset)} active={!inspect&&!sheet&&!sharing&&!gridOpen} retry={()=>getVideos().retry(motionAsset(asset))} download={()=>{requestLive(asset);getVideos().download(motionAsset(asset));}} fullscreen={()=>{if(tape)void play(asset);}} openSettings={openSettings} meta={tape?display.video:undefined} place={frontPlace} sound={tape?videoSound:false} onSound={tape?()=>setVideoSound(v=>!v):undefined} onOsd={tape?()=>setDisplay(d=>({...d,video:{...d.video,osd:!d.video.osd}})):undefined} control={videoControl}><Photo asset={asset} quiet={tape} pool={preloader.current}/>{coveredHere&&<BarePhoto id={asset.id}/>}</InlineVideo>:<Photo asset={asset} quiet={tape} pool={preloader.current}/>}{index===0&&!tape&&asset.kind!=='live'&&coveredHere&&<BarePhoto id={asset.id}/>}</div>
             {index===0&&!tape&&display.photo.polaroid&&<PolaroidCaption asset={asset} settings={display.photo} place={frontPlace} pending={display.photo.location&&!!asset.hasLocation&&frontPlace===undefined}/>}
             {hand.length>1&&<button tabIndex={index===0?0:-1} className={`pick-toggle ${picked?'selected':''}`} aria-label={picked?t('Deseleccionar {kind} {n}',{kind:kindLabel,n:index+1}):t('Seleccionar {kind} {n}',{kind:kindLabel,n:index+1})} aria-pressed={picked} onPointerDown={e=>e.stopPropagation()} onClick={()=>{haptic('selection');select(asset.id);}}><CheckIcon size={16} weight="bold"/></button>}
+            {index===0&&!tape&&veilToggle}
             {index===0&&!tape&&isNative&&!demo&&<CardShare asset={asset} sharing={sharing} share={shareActive}/>}
             {index===0&&<button className="zoom-access" onPointerDown={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();openPinned(asset,e.currentTarget.closest('article')!);}}><PushPinIcon size={16} weight="bold"/>{t('Anclar')}</button>}
             {index===0&&filter.geek&&<button className="geek-access" aria-label={t('Ver datos del archivo')} onPointerDown={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();openPinned(asset,e.currentTarget.closest('article')!);}}><InfoIcon size={18} weight="bold"/></button>}

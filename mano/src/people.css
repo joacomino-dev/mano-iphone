@@ -152,7 +152,7 @@
 .veil-mark svg{width:16px;height:16px}
 .is-large .veil-mark{inset-inline-end:3px;bottom:3px;width:32px;height:32px}
 .is-large .veil-mark svg{width:20px;height:20px}
-.veil-looks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--cw-space-1)}
+.veil-looks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--cw-space-1)}
 .veil-look{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:0;border:0;background:transparent;color:var(--cw-ink);transition:transform var(--cw-fast) var(--cw-ease)}
 .veil-look:active{transform:scale(.96)}
 .veil-look .strip-ring{width:min(100%,60px)}
@@ -166,6 +166,10 @@
 .veil-emojis button{display:grid;place-items:center;min-height:44px;padding:0;border:0;border-radius:12px;background:transparent;color:var(--cw-ink);font-size:1.625rem;line-height:1;transition:background-color var(--cw-fast) linear,transform var(--cw-fast) var(--cw-ease)}
 .veil-emojis button:active{transform:scale(.92)}
 .veil-emojis button[aria-pressed=true]{background:var(--cw-pick);box-shadow:inset 0 0 0 1.5px var(--cw-pick-edge)}
+.veil-emojis .is-seek{background:var(--cw-paper-light);box-shadow:inset 0 0 0 1px var(--cw-line)}
+.veil-write{grid-column:1/-1;display:grid;gap:6px;padding:2px 4px 6px}
+.veil-write input{width:100%;min-height:var(--cw-touch);padding:0 14px;border:0;border-radius:12px;background:var(--cw-paper-light);box-shadow:inset 0 0 0 1.5px var(--cw-pick-edge);color:var(--cw-ink);font:500 1rem/1.2 var(--cw-font);text-align:center}
+.veil-write span{font:400 var(--cw-text-sm)/1.35 var(--cw-font);color:var(--cw-ink-soft)}
 .mano-sheet-body .veil-emojis .veil-any{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:7px;font:600 var(--cw-text-sm)/1.2 var(--cw-font)}
 .shot-wrong{display:flex;flex-direction:column;align-items:center;gap:var(--cw-space-3)}
 .shot-wrong .person-ring{width:112px}
@@ -180,9 +184,14 @@
 .inspection-dock .dock-set .dock-name{flex:0 1 auto;min-width:0}
 .dock-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .inspection-dock .dock-set .inspection-close[aria-label]{width:var(--cw-touch);padding:0!important}
-.inspection-dock .dock-set .is-go,.inspection-dock .dock-eye[aria-pressed=true]{background:var(--cw-mint)!important;color:var(--cw-on-mint)!important}
+.inspection-dock .dock-set .is-go{background:var(--cw-mint)!important;color:var(--cw-on-mint)!important}
 .inspection-dock .dock-set button:disabled{opacity:.6}
-.dock-eye{touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+/* The mask turns the censorship of a photo off and on: ink while it is on, as on whoever is covered; off,
+   paper with a stroke across. */
+.inspection-dock .dock-mask:not(.is-off){background:var(--cw-ink)!important;color:var(--cw-paper-light)!important;box-shadow:inset 0 0 0 1px rgba(255,253,247,.3)}
+.veil-toggle::before{content:"";position:absolute;inset:50% auto auto 50%;width:22px;height:2.5px;margin:-1.25px 0 0 -11px;border-radius:2px;background:currentColor;box-shadow:0 0 0 1.5px var(--cw-paper);opacity:0;transform:rotate(45deg) scaleX(.2);transition:opacity .12s linear,transform var(--cw-base) var(--cw-ease)}
+.veil-toggle.is-off::before{opacity:1;transform:rotate(45deg)}
+.inspection-dock .dock-mask{position:relative}
 .dock-names{display:flex;gap:var(--cw-space-2);min-width:0;overflow-x:auto;scrollbar-width:none;border-radius:var(--cw-radius-pill)}
 .dock-names::-webkit-scrollbar{display:none}
 .inspection-dock .dock-names .dock-name{flex:none;max-width:160px}

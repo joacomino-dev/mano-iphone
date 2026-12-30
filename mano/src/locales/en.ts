@@ -721,7 +721,6 @@ const table: Record<string, string> = {
   // Tapar su cara (VeilPicker.tsx, InspectorFaces.tsx, ShareAsk.tsx)
   'Mirando quién sale…': 'Checking who’s in it…',
   'Pon el óvalo sobre la cara': 'Put the oval over the face',
-  'Mantén pulsado para ver la cara': 'Hold to see the face',
   'Es {name}': 'It’s {name}',
   'No es {name}': 'Not {name}',
   'Su perfil': 'Profile',
@@ -738,16 +737,20 @@ const table: Record<string, string> = {
   'Compartir tapada': 'Share covered',
   'Compartir el resto': 'Share the rest',
   'Compartir todo sin tapar': 'Share everything uncovered',
-  'Corazón': 'Heart',
   'Emoji': 'Emoji',
   'Pixelado': 'Pixels',
   'Banda': 'Bar',
   'Tapar su cara': 'Cover their face',
   'Sin tapar': 'Uncovered',
   'Uno distinto en cada foto': 'A different one in each photo',
-  'Cuánto se tapa': 'How much is covered',
-  'Con el pelo': 'With the hair',
-  'Solo la cara': 'Just the face',
   'Con la banda se la reconoce casi siempre. Para que no se sepa quién es, elige otra.': 'With the bar they can still be recognised almost every time. So nobody can tell who it is, choose another.',
+  // Any emoji, and the censorship of one photo (VeilPicker.tsx, VeilToggle.tsx)
+  'Buscar cualquier emoji': 'Find any emoji',
+  'Elige un emoji': 'Choose an emoji',
+  'Escribe o pega un emoji': 'Type or paste an emoji',
+  'Este iPhone tiene apagado el teclado de emojis. Se enciende en Ajustes › General › Teclado › Teclados.': 'The emoji keyboard is off on this iPhone. Turn it on in Settings › General › Keyboard › Keyboards.',
+  'Ver sin tapar': 'See uncovered',
+  'Volver a tapar': 'Cover again',
+  'No se pudo abrir esta foto.': 'Couldn’t open this photo.',
 };
 export default table;

@@ -24,10 +24,9 @@ function hair({ style, hair: c }: Look) {
 }
 /** What covers a face, drawn as FaceVeil.swift would: over the ellipse at 50, 54. */
 function cover(veil: Veil, look: Look, seed: number) {
-  const { look: kind, emoji, head } = readVeil(veil), k = head ? 1.42 : 1, over = (inner: string) => `<g transform="translate(50 ${head ? 47 : 54}) scale(${k})">${inner}</g>`;
+  const { look: kind, emoji } = readVeil(veil), over = (inner: string) => `<g transform="translate(50 54)">${inner}</g>`;
   switch (kind) {
-    case 'heart': return over('<path d="M0 37C-22 23-39 8-37-13-35-31-13-37 0-22 13-37 35-31 37-13 39 8 22 23 0 37z" fill="#E4574F" stroke="#fff" stroke-width="2.400"/>');
-    case 'emoji': return over(`<text x="0" y="23" font-size="66" text-anchor="middle">${emoji === ANY_EMOJI ? VEIL_EMOJIS[seed % VEIL_EMOJIS.length] : emoji}</text>`);
+    case 'emoji': return over(`<text x="0" y="25" font-size="70" text-anchor="middle">${emoji === ANY_EMOJI ? VEIL_EMOJIS[seed % VEIL_EMOJIS.length] : emoji}</text>`);
     case 'band': return '<rect x="23" y="45" width="54" height="16" rx="1" fill="#111"/>';
     default: return over(`<g>${Array.from({ length: 42 }, (_, i) => { const x = i % 6, y = Math.floor(i / 6); if ((x === 0 || x === 5) && (y === 0 || y === 6)) return ''; const c = y < 2 ? look.hair : look.skin; return `<rect x="${-27 + x * 9}" y="${-31 + y * 9}" width="9.200" height="9.200" fill="${c}"/><rect x="${-27 + x * 9}" y="${-31 + y * 9}" width="9.200" height="9.200" fill="#000" opacity="${((x * 7 + y * 5 + seed) % 5) * .05}"/>`; }).join('')}</g>`);
   }
@@ -104,6 +103,7 @@ export const demoFaces: FacesPlugin = {
   veil: async ({ person, veil }) => retell(() => { const one = known.find(k => k.id === person); if (one) one.veil = veil; }),
   point: async ({ person, id }) => retell(() => { const one = known.find(k => k.id === person); for (const { who, take } of inPhoto(id)) if (who === one?.who) { missed.delete(face(who, take)); denied.delete(face(who, take)); } }),
   hidden: async ({ ids }) => ({ photos: ids.filter(id => inPhoto(id).some(one => veilOf(one.who, one.take)) && demoAssets.find(a => a.id === id)?.kind !== 'video'), videos: ids.filter(id => inPhoto(id).some(one => veilOf(one.who, one.take)) && demoAssets.find(a => a.id === id)?.kind === 'video') }),
+  emoji: async () => ({ keyboard: false }),
   glimpse: async ({ id }) => id ? { src: demoScene(id, true) } : {},
   contact: async () => ({ contact: 'demo', name: 'Luis' }),
   erase: async () => { retell(() => { state = 'off'; left = demoAssets.length; known = []; ignored.clear(); denied.clear(); }); },

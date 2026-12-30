@@ -3,36 +3,43 @@ import Foundation
 /// How somebody's face is covered in the app. The photo in Photos is never touched: this is drawn on the
 /// copy that is about to be shown, before anything outside this code gets it.
 struct FaceVeil: Hashable, Codable {
-    enum Look: Hashable { case heart, pixels, band, emoji(String) }
+    enum Look: Hashable { case pixels, band, emoji(String) }
     var look: Look
-    /// The hair as well, not only from the forehead to the chin.
-    var head = false
 
     /// Another one in each photo, always the same in the same photo.
     static let any = "*"
     static let emojis = ["😎", "🥸", "🐸", "🐵", "🦊", "🐼", "🐷", "🐙", "🌻", "🎃", "👽", "🤖"]
 
-    init(_ look: Look, head: Bool = false) { self.look = look; self.head = head }
-    /// As it is kept and as the web side says it: «heart», «pixels», «band», «emoji:😎», and « head».
+    init(_ look: Look) { self.look = look }
+    /// As it is kept and as the web side says it: «pixels», «band», «emoji:😎», any emoji there is, or «emoji:*».
+    /// Up to 1.4 (58) there was a heart too, and « head» for the hair: whoever had them is still covered.
     init?(_ text: String) {
         let parts = text.split(separator: " ").map(String.init)
         guard let first = parts.first, parts.count == 1 || parts.count == 2 && parts[1] == "head" else { return nil }
         switch first {
-        case "heart": look = .heart
+        case "heart": look = .emoji(FaceVeil.emojis[0])
         case "pixels": look = .pixels
         case "band": look = .band
         default:
             guard first.hasPrefix("emoji:") else { return nil }
             let emoji = String(first.dropFirst(6))
-            guard emoji.count == 1, emoji.utf8.count <= 32 else { return nil }
+            guard emoji == FaceVeil.any || emoji.count == 1 && FaceVeil.emoji(in: emoji) == emoji else { return nil }
             look = .emoji(emoji)
         }
-        head = parts.count == 2
     }
+    /// Of what is kept about somebody. Something from another version that means nothing here still covers.
+    static func kept(_ text: String) -> FaceVeil { FaceVeil(text) ?? FaceVeil(.pixels) }
     var text: String {
-        let name: String
-        switch look { case .heart: name = "heart"; case .pixels: name = "pixels"; case .band: name = "band"; case .emoji(let e): name = "emoji:" + e }
-        return head ? name + " head" : name
+        switch look { case .pixels: return "pixels"; case .band: return "band"; case .emoji(let e): return "emoji:" + e }
+    }
+    /// The first emoji of what was typed, whole: a flag, a family or a tone of skin are several characters
+    /// inside. A digit or a letter is not one, even if Unicode lists it for its keycap.
+    static func emoji(in text: String) -> String? {
+        text.first { one in
+            guard one.utf8.count <= 64, let first = one.unicodeScalars.first else { return false }
+            let rest = one.unicodeScalars.dropFirst()
+            return first.properties.isEmojiPresentation || first.properties.isEmoji && rest.contains { $0.value == 0xFE0F || $0.value == 0x20E3 || $0.properties.isEmojiModifier }
+        }.map { String($0) }
     }
     init(from decoder: Decoder) throws {
         let text = try decoder.singleValueContainer().decode(String.self)
@@ -103,12 +110,11 @@ struct FaceOval {
         }
         across = right; eyes = look; brow = unit * 0.4
         let along = SIMD2(-right.y, right.x)
-        // From the hair line (or over the hair) to under the chin, seen from the eyes.
-        let top = cover.veil.head ? -2.25 : -1.35, bottom = 1.85
+        // From the hair line to under the chin, seen from the eyes.
+        let top = -1.35, bottom = 1.85
         let half = (bottom - top) / 2 * unit, own = look + along * ((top + bottom) / 2 * unit)
         // And at least what was seen as a face, whatever the points say.
-        let seen: SIMD2<Double> = cover.veil.head ? centre - along * (0.45 * unit) : centre
-        middle = own * 0.7 + seen * 0.3
+        middle = own * 0.7 + centre * 0.3
         radius = half / FaceOval.tall
         let place = middle
         func reach(_ q: SIMD2<Double>) -> Double {
@@ -129,65 +135,54 @@ struct FaceOval {
 /// Draws the covers on the pixels themselves. No Core Graphics: what is tested is what ships.
 enum FacePaint {
     /// Changes with the drawing, so copies made before are not used again.
-    static let version = 1
+    static let version = 2
     /// Eight bits per colour, red first, four bytes per pixel; the fourth is ignored.
     struct Canvas {
         var pixels: UnsafeMutablePointer<UInt8>, width: Int, height: Int, line: Int
     }
-    /// A square drawing with its transparency, already multiplied by it.
-    struct Stamp { var side: Int, pixels: [UInt8] }
+    /// A square drawing with its transparency, already multiplied by it. `size`: half its side, in half widths
+    /// of a face, to cover it with what is drawn and not with its holes.
+    struct Stamp {
+        var side: Int, pixels: [UInt8]
+        let size: Double
+        init(side: Int, pixels: [UInt8]) { self.side = side; self.pixels = pixels; size = Stamp.fit(side, pixels) }
+        /// The smallest that leaves nothing of the oval out; one that never will (a banana) stops growing where
+        /// it covers the most without hiding the rest of the photo.
+        private static func fit(_ side: Int, _ pixels: [UInt8]) -> Double {
+            let least = FaceOval.tall * 1.08, most = FaceOval.tall * 1.5
+            var best = (size: least, much: -1.0)
+            for step in 0...12 {
+                let size = least + (most - least) * Double(step) / 12
+                var inside = 0, solid = 0
+                for y in -20...20 { for x in -20...20 {
+                    let p = SIMD2(Double(x), Double(y)) / 20; guard p.x * p.x + p.y * p.y <= 1 else { continue }
+                    let u = Int((p.x / size + 1) / 2 * Double(side)), v = Int((p.y * FaceOval.tall / size + 1) / 2 * Double(side))
+                    inside += 1; if u >= 0, v >= 0, u < side, v < side, pixels[(v * side + u) * 4 + 3] > 200 { solid += 1 }
+                } }
+                let much = Double(solid) / Double(max(1, inside))
+                if much > 0.97 { return size }
+                if much > best.much + 0.012 * (size - best.size) / 0.0455 { best = (size, much) }
+            }
+            return best.size
+        }
+    }
     typealias Ink = SIMD3<Double>
-    static let coral = Ink(228, 88, 92), paper = Ink(255, 253, 247), black = Ink(17, 13, 11), sand = Ink(236, 226, 208)
+    static let black = Ink(17, 13, 11), sand = Ink(236, 226, 208)
 
     static func paint(_ covers: [FaceCover], on canvas: Canvas, stamp: (String) -> Stamp?) {
         for cover in covers {
             guard let oval = FaceOval(cover, width: Double(canvas.width), height: Double(canvas.height)) else { blank(canvas); return }
             switch cover.veil.look {
-            case .heart: heart(oval, canvas)
             case .pixels: mosaic(oval, cover.seed, canvas)
             case .band: band(oval, canvas)
             case .emoji(let one):
                 let emoji = one == FaceVeil.any ? FaceVeil.emojis[Int(mix(cover.seed) % UInt64(FaceVeil.emojis.count))] : one
-                if let stamp = stamp(emoji) { sticker(oval, stamp, canvas) } else { heart(oval, canvas) }
+                if let stamp = stamp(emoji) { sticker(oval, stamp, canvas) } else { mosaic(oval, cover.seed, canvas) }
             }
         }
     }
-    /// Nothing of the photo: nobody has been able to look at it yet.
-    static func blank(_ canvas: Canvas) {
-        fill(canvas, 0, 0, canvas.width, canvas.height) { _ in (sand, 1) }
-        let side = Double(min(canvas.width, canvas.height))
-        shape(canvas, SIMD2(Double(canvas.width) / 2, Double(canvas.height) / 2), side * 0.09, SIMD2(1, 0))
-    }
-
-    // MARK: Heart
-
-    /// A heart that is one high, with its tip at (0, 0) and up being up: how far a point is from its edge,
-    /// less than zero inside.
-    static func heartEdge(_ q: SIMD2<Double>) -> Double {
-        let p = SIMD2(abs(q.x), q.y)
-        func far(_ v: SIMD2<Double>) -> Double { v.x * v.x + v.y * v.y }
-        if p.x + p.y > 1 { return far(p - SIMD2(0.25, 0.75)).squareRoot() - 0.125.squareRoot() }
-        let m = 0.5 * max(p.x + p.y, 0)
-        return min(far(p - SIMD2(0, 1)), far(p - SIMD2(m, m))).squareRoot() * (p.x > p.y ? 1 : -1)
-    }
-    /// For an oval one wide each way: how big the heart is, where in it the oval's middle goes, how much
-    /// its edge is rounded and how wide its white border is: the smallest with nothing of the oval out (tests/swift-faces).
-    static let heartSize = 1.97, heartMiddle = 0.57, heartRound = 0.16, heartBorder = 0.05
-    static func heartCovers(_ p: SIMD2<Double>) -> Double { heartEdge(SIMD2(p.x / heartSize, heartMiddle - p.y / heartSize)) - heartRound }
-    private static func heart(_ oval: FaceOval, _ canvas: Canvas) { shape(canvas, oval.middle, oval.radius, oval.across) }
-    private static func shape(_ canvas: Canvas, _ middle: SIMD2<Double>, _ radius: Double, _ across: SIMD2<Double>) {
-        let down = SIMD2(-across.y, across.x), scale = heartSize * radius
-        around(canvas, middle, radius * 2.6) { point in
-            let d = point - middle, p = SIMD2(d.x * across.x + d.y * across.y, d.x * down.x + d.y * down.y) / radius
-            // The soft edge goes outwards: on a tiny face half a pixel of skin would show under it.
-            let edge = heartCovers(p) * scale, out = edge - heartBorder * scale - 1
-            guard out < 0.5 else { return (paper, 0) }
-            // A little light from above, as on the other stickers.
-            let light = max(0, min(1, 0.5 - p.y * 0.35)), red = coral + (Ink(repeating: 255) - coral) * (0.16 * light)
-            let inside = max(0, min(1, 0.5 - edge))
-            return (paper + (red - paper) * inside, max(0, min(1, 0.5 - out)))
-        }
-    }
+    /// Nothing of the photo: where the face is makes no sense.
+    static func blank(_ canvas: Canvas) { fill(canvas, 0, 0, canvas.width, canvas.height) { _ in (sand, 1) } }
 
     // MARK: Bar
 
@@ -237,18 +232,54 @@ enum FacePaint {
 
     // MARK: Emoji
 
-    /// The emoji over a white plate that by itself covers everything: some of them have holes.
+    /// Only the emoji. Under it the face is gone: in its place, and wherever the emoji has a hole, the tones
+    /// around it run into the one colour that is taken from it, its average.
     private static func sticker(_ oval: FaceOval, _ stamp: Stamp, _ canvas: Canvas) {
-        let half = oval.radius * FaceOval.tall * 1.12, side = Double(stamp.side)
-        around(canvas, oval.middle, half * 1.5) { point in
-            let d = point - oval.middle, p = SIMD2(d.x * oval.across.x + d.y * oval.across.y, d.x * oval.down.x + d.y * oval.down.y)
-            let e = (p.x * p.x + (p.y / FaceOval.tall) * (p.y / FaceOval.tall)).squareRoot() - oval.radius * 1.02 - 1
-            let plate = max(0, min(1, 0.5 - e)), u = (p.x / half + 1) / 2 * side - 0.5, v = (p.y / half + 1) / 2 * side - 0.5
-            guard u > -1, v > -1, u < side, v < side else { return (paper, plate) }
-            let ink = blend(stamp, u, v), a: Double = ink.w / 255, below: Double = plate * (1 - a), all: Double = a + below
-            guard all > 0 else { return (paper, 0) }
-            let mixed: Ink = Ink(ink.x, ink.y, ink.z) + paper * below
+        let half = oval.radius * stamp.size, side = Double(stamp.side), base = average(oval, canvas), ring = around(oval, canvas) ?? [base]
+        around(canvas, oval.middle, max(half * 1.5, oval.radius * FaceOval.tall * 1.3 + 2)) { point in
+            let q: SIMD2<Double> = oval.place(point) / SIMD2(1, FaceOval.tall), p: SIMD2<Double> = oval.place(point) * oval.radius
+            let r: Double = FaceOval.length(q), out: Double = (r - 1.02) * oval.radius - 1
+            // Whole inside the oval; outside, it fades into the photo.
+            let under = out <= 0 ? 1 : max(0, 1 - out / max(1, oval.radius * 0.14))
+            var below = base
+            if under > 0 {
+                let turn: Double = (atan2(q.y, q.x) / (2 * Double.pi) + 1) * Double(ring.count), i = Int(turn), f: Double = turn - Double(i)
+                let near: Double = min(1, max(0, (r - 0.35) / 0.65)), soft: Double = near * near * (3 - 2 * near)
+                let one: Ink = ring[i % ring.count] * (1 - f), next: Ink = ring[(i + 1) % ring.count] * f, rim: Ink = one + next
+                below = base + (rim - base) * soft
+            }
+            let u = (p.x / half + 1) / 2 * side - 0.5, v = (p.y / half + 1) / 2 * side - 0.5
+            guard u > -1, v > -1, u < side, v < side else { return (below, under) }
+            let ink = blend(stamp, u, v), a: Double = min(1, ink.w / 255), rest: Double = under * (1 - a), all: Double = a + rest
+            guard all > 0 else { return (below, 0) }
+            let mixed: Ink = Ink(ink.x, ink.y, ink.z) + below * rest
             return (mixed / all, all)
+        }
+    }
+    /// The colours just outside the oval, all the way round, each the average of a patch; where the photo ends
+    /// or another face begins is not known here, so those next to it fill in.
+    private static func around(_ oval: FaceOval, _ canvas: Canvas) -> [Ink]? {
+        let count = 20
+        var some: [Ink?] = (0..<count).map { (i: Int) -> Ink? in
+            var sum = Ink.zero, seen = 0.0
+            for a in -3...3 { for b in 0...6 {
+                let turn: Double = (Double(i) + Double(a) / 6) / Double(count) * 2 * Double.pi, far: Double = oval.radius * (1.04 + Double(b) * 0.02) + 1.5
+                let x: Double = cos(turn) * far, y: Double = sin(turn) * far * FaceOval.tall, p: SIMD2<Double> = oval.middle + oval.across * x + oval.down * y
+                guard p.x >= 0, p.y >= 0, p.x < Double(canvas.width), p.y < Double(canvas.height) else { continue }
+                let at = canvas.pixels + Int(p.y) * canvas.line + Int(p.x) * 4
+                sum += Ink(Double(at[0]), Double(at[1]), Double(at[2])); seen += 1
+            } }
+            return seen >= 12 ? sum / seen : nil
+        }
+        guard some.contains(where: { $0 != nil }) else { return nil }
+        for _ in 0..<count where some.contains(where: { $0 == nil }) {
+            let last = some
+            for i in 0..<count where last[i] == nil { some[i] = last[(i + 1) % count] ?? last[(i + count - 1) % count] }
+        }
+        let all: [Ink] = some.compactMap { $0 }
+        return (0..<count).map { (i: Int) -> Ink in
+            let before: Ink = all[(i + count - 1) % count], after: Ink = all[(i + 1) % count], sum: Ink = before + after + all[i] * 2
+            return sum / 4
         }
     }
     /// Between the four pixels around a point.

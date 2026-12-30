@@ -1009,6 +1009,11 @@
 .card-share svg,.video-toggles button svg{width:18px;height:18px}
 .video-toggles button[aria-pressed=true]{background:var(--cw-ctl-bg-on)}
 .photo-card>.card-share{position:absolute;top:var(--cw-ctl-edge);right:var(--cw-ctl-edge)}
+/* The mask, beside «Compartir»: its censorship is on while it is ink. */
+.photo-card:has(>.card-share:not(.card-mask))>.card-mask{right:calc(var(--cw-ctl-edge) + var(--cw-ctl) + var(--cw-ctl-gap))}
+.card-share.card-mask{background:color-mix(in srgb,var(--cw-ink) 84%,transparent);box-shadow:inset 0 0 0 1px rgba(255,253,247,.34);color:var(--cw-paper-light)}
+.card-share.card-mask.is-off{background:rgba(255,253,247,.86);box-shadow:inset 0 0 0 1px var(--cw-ctl-ring);color:var(--cw-ink)}
+.photo-window .photo-bare{position:absolute;inset:0;animation:cw-cut .16s linear}
 .video-toggles{top:var(--cw-ctl-inset);right:var(--cw-ctl-inset);gap:var(--cw-ctl-gap)}
 .pick-toggle,.geek-access{width:calc(var(--cw-ctl) + 8px);height:calc(var(--cw-ctl) + 8px)}
 .pick-toggle{left:calc(var(--cw-ctl-edge) - 4px);top:calc(var(--cw-ctl-edge) - 4px)}
@@ -1608,14 +1613,14 @@ button.inspect-set{left:0;right:0;margin-inline:auto;width:fit-content;transform
 .filter-reset.is-on{opacity:1;transform:none}
 .filter-reset svg{flex:none}
 .filter-fold{grid-column:1/-1}
-.filter-said{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0;padding:0 0 6px;list-style:none;font:500 var(--cw-text-sm)/1.2 var(--cw-font);color:var(--cw-ink-soft)}
+.filter-said{display:flex;flex-wrap:wrap;align-items:center;gap:var(--cw-space-2);margin:0;padding:var(--cw-space-3) 0 2px;list-style:none;font:500 var(--cw-text-sm)/1.2 var(--cw-font);color:var(--cw-ink-soft)}
 .filter-said li{display:flex;min-width:0}
 .filter-said span{display:inline-flex;align-items:center;min-height:30px;padding:0 11px;border-radius:var(--cw-radius-pill);background:color-mix(in srgb,var(--cw-ink) 6%,transparent)}
 .filter-join{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 11px;border:0;border-radius:var(--cw-radius-pill);background:var(--cw-pick);box-shadow:inset 0 0 0 1.5px var(--cw-pick-edge);color:var(--cw-teal-800);font:600 var(--cw-text-sm)/1.15 var(--cw-font);text-align:start}
 .filter-join::after{content:"";position:absolute;inset:-7px 0}
 .filter-join svg{flex:none;opacity:.7}
 .filter-join:active{transform:scale(.97)}
-.filter-fold p{margin:0;padding-bottom:4px;font:400 var(--cw-text-sm)/1.35 var(--cw-font);color:var(--cw-ink-soft)}
+.filter-fold p{margin:0;padding:10px 0 2px;font:400 var(--cw-text-sm)/1.35 var(--cw-font);color:var(--cw-ink-soft)}
 @media (prefers-reduced-motion:reduce){.marker,.sheet-bar>*,.filter-reset,.filter-tick,.note-check,.note{transition:none}.ring.is-turning{animation:none}}
 /* The ring on «Filtros» while the library is analysed: the icon makes room for it inside. */
 .filters-icon>svg:not(.ring){transition:transform var(--cw-move) var(--cw-ease-move)}

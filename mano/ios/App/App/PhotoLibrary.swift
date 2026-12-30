@@ -862,7 +862,7 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
     @objc func preview(_ call: CAPPluginCall) {
         guard allowed(call), let item = asset(call) else { return }
         // Another player, another window: only what is known to have nobody covered in it.
-        if FaceGuard.shared.active, FaceGuard.shared.said(item) != false { rejectVeiled(call); return }
+        if FaceGuard.shared.active, FaceGuard.shared.uncovered != item.localIdentifier, FaceGuard.shared.said(item) != false { rejectVeiled(call); return }
         if item.mediaType == .video {
             // Fullscreen fallback: a prepared local copy starts instantly; otherwise
             // AVFoundation streams/downloads through Photos with its own buffering.
@@ -909,7 +909,7 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
         let network = call.getBool("network") ?? true
         videoQueue.async {
             guard self.videoJobs[token] == nil else { call.reject("Ese vídeo ya se está preparando.", "PREPARATION_BUSY"); return }
-            if FaceGuard.shared.said(item) == true { self.rejectVeiled(call); return }
+            if FaceGuard.shared.said(item) == true, FaceGuard.shared.uncovered != item.localIdentifier { self.rejectVeiled(call); return }
             do {
                 try FileManager.default.createDirectory(at: self.videoFolder, withIntermediateDirectories: true)
                 // A killed app cannot run its cancellation cleanup. Remove only
@@ -1209,7 +1209,8 @@ public class PhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin, PHPhotoLibraryChan
     /// With somebody covered, a video is handed over once it is known that they do not come out in it.
     private let watchQueue = DispatchQueue(label: "work.joaquin.mano.video-watch", qos: .userInitiated)
     private func hand(_ call: CAPPluginCall, _ id: String, _ video: AVURLAsset, _ data: [String: Any]) {
-        guard FaceGuard.shared.active else { call.resolve(data); return }
+        // Nobody is covered, or this one is being seen as it is.
+        guard FaceGuard.shared.active, FaceGuard.shared.uncovered != id else { call.resolve(data); return }
         let token = call.getString("requestId")
         watchQueue.async {
             guard let item = PHAsset.fetchAssets(withLocalIdentifiers: [id], options: nil).firstObject else { self.rejectVeiled(call); return }
