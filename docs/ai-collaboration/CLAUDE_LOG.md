@@ -1519,5 +1519,6 @@ El usuario, al ver la pantalla de la tienda: «está difuminada por los lados y 
 - La pantalla de la tienda, rehecha con este dibujo en los siete idiomas (ejecución 52660268472). El motor pasa en macOS y el Swift compila para iPhone (52660268744).
 - La 1.4 (59) lleva el dibujo anterior: **no se envía**. La que va es la 1.4 (60), en TestFlight desde el 2026-12-30 (52661087661). Capturas y textos, en el borrador de la tienda (52661211053).
 - 213 unitarias, 46 de Python, runtime 28, tipos, las dos compilaciones y todos los `*-flow` PASS.
-- Pendiente: publicar los cuatro HTML de `web/cocowash/` y, después, enviar la 1.4 (60) a revisión.
+- Web: Codex publicó los cuatro HTML de `web/cocowash/` el 2026-12-30, con copia de seguridad y sin tocar `app-ads.txt`. Comprobado desde aquí: idénticos a `11fd4bb`.
+- Pendiente: enviar la 1.4 (60) a revisión.
 - **Sin probar en un iPhone.**

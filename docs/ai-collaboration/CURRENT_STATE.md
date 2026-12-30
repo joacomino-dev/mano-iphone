@@ -18,8 +18,8 @@ La 1.4 tiene cuatro bloques: Ver juntas, Filtros hablando, Personas y tapar cara
 Además (CW-CL-116): los filtros se combinan y se aplican solos. (CW-CL-115): se reproducen vídeos de cualquier tamaño y ningún aviso tapa una foto. **1.4 (60), el 2026-12-30** (ejecución 52661087661, desde `0a47dce`), con el CW-CL-120: es la que va a la tienda. En App Store Connect la 1.4 es un borrador con sus textos y seis capturas por idioma (52661211053). 1.4 (59), el mismo día (52646795696), con las tapas antiguas: no se envía. **1.4 (58), el 2026-12-29** (ejecución 52619205279, desde `3890292`), con los CW-CL-109 a 117, para que la pruebe el usuario. Antes, la 1.4 (57) (ejecución 52450312777), sin los 116 y 117.
 
 **Para enviarla** (el usuario, 2026-12-29: «se empaqueta y se manda a la AppStore como nueva versión»): la ficha, las notas para Apple y la política están escritas.
-La pantalla «modo censura» está hecha en siete idiomas (CW-CL-119, `docs/apple-readiness/storefront/CENSOR_SCREEN.md`) y SFace se queda. **Falta publicar los cuatro
-HTML de `web/cocowash/`** en el servidor del usuario: la política en línea es la del 2026-11-06 y no habla de caras. Los modelos van dentro de la app, con sus licencias.
+La pantalla «modo censura» está hecha en siete idiomas (CW-CL-119, `docs/apple-readiness/storefront/CENSOR_SCREEN.md`) y SFace se queda. Los cuatro HTML de
+`web/cocowash/` están publicados desde el 2026-12-30, con la política que habla de caras; **falta enviar la 1.4 (60) a revisión**. Los modelos van dentro de la app, con sus licencias.
 
 Navegador y unitarias PASS; la app entera compila para iPhone (ejecución 52643404399, sobre `68b353f`). A la venta sigue la 1.3 (56).
 
