@@ -6,8 +6,10 @@ termina con alguien y ya no quiere verle la cara. **Estado: hecha en siete idiom
 ## Qué cuenta
 
 1. Titular: «¿Ya no quieres **verle la cara**?». Subtítulo: «Reconoce su cara en tus fotos y la censura: emoji, barra negra o pixelado.»
-2. En la carta, una pareja en la playa: ella se ríe, él lleva un 💩. Es la app de verdad, con sus botones.
-3. A los lados asoman otras dos fotos de la misma pareja: a la izquierda, él con la barra negra; a la derecha, pixelado.
+2. En la carta, una pareja en una cafetería: ella sonríe, él lleva un 💩. Es la app de verdad, con sus botones. En la foto
+   de la playa las caras están tan juntas que el emoji tapaba también la de ella.
+3. A los lados asoman otras dos fotos de la misma pareja: a la izquierda, en la playa, él con la barra negra; a la derecha,
+   en el parque, pixelado.
    Son las otras dos censuras de la app, y el código de la app lo encuentra en las tres. Pedido por el usuario el
    2026-12-30: que no parezca que solo hay emojis.
 4. La máscara, ampliada sobre su botón, y el sello «Modo censura».
@@ -23,7 +25,7 @@ Generadas, como las demás de `library/`. Nunca fotos de personas reales. Vertic
 personas en las tres, las dos caras enteras, de frente o casi, sin gafas de sol y sin que nada las cruce.
 Lado largo de 1536 px o más. Pedirlas en la misma conversación, una detrás de otra:
 
-**1 · `x1-couple-beach`** (la carta)
+**1 · `x1-couple-beach`** (asoma por la izquierda, en espejo)
 
 > Vertical 3:4 smartphone photo, natural and candid, not a studio shot. A couple in their late twenties taking a
 > selfie on a beach at golden hour. On the left, a woman with long dark brown hair and a coral t-shirt, laughing
@@ -32,7 +34,7 @@ Lado largo de 1536 px o más. Pedirlas en la misma conversación, una detrás de
 > picture; sky and sea fill the upper third. Real skin texture, slight phone-camera grain. No text, no logos, no
 > sunglasses. Both people are invented and do not resemble anyone real.
 
-**2 · `x2-couple-cafe`** (asoma por la izquierda: él tiene que estar a la izquierda)
+**2 · `x2-couple-cafe`** (la carta: las dos caras separadas)
 
 > Same two people as in the previous photo, same faces and hair. Vertical 3:4 smartphone photo taken by a friend
 > across the table of a bright café: the man on the left, the woman on the right, coffee cups on a wooden table, plants
